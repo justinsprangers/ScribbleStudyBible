@@ -34,7 +34,7 @@ def load_rows():
     if not SRC.exists():
         DATA.mkdir(exist_ok=True)
         print("downloading", URL)
-        req = urllib.request.Request(URL, headers={"User-Agent": "InkBible-build"})
+        req = urllib.request.Request(URL, headers={"User-Agent": "Scribble-build"})
         with urllib.request.urlopen(req) as r:
             SRC.write_bytes(r.read())
     with open(SRC, encoding="utf-8-sig", newline="") as f:

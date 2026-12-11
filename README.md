@@ -1,6 +1,6 @@
 # Scribble Study Bible
 
-"Scribble" for short. (Formerly InkBible; internal names such as the `inkbible` database and cache keys keep the old name so existing notes carry over.)
+"Scribble" for short. (Formerly InkBible: on first start the app copies notes from the old `inkbible` database into `scribble`.)
 
 A Bible you can write on with a pen (S Pen), with full-text search. It aims to combine Samsung Notes-style handwriting with Olive Tree-style search. Runs in the browser and works offline once installed.
 
@@ -48,7 +48,7 @@ The **Reading** button (calendar icon) has three tabs:
 Chapters are logged automatically when you reach the end of one after spending a fair share of its reading time on it (about 40% of the time at 250 words a minute, between 15 seconds and 2 minutes). Turn this off in Settings. Plans and the log sync with your account.
 
 ## Running it
-- **Online:** https://justinsprangers.github.io/InkBible/ (GitHub Pages, from this repo's `main` branch).
+- **Online:** https://justinsprangers.github.io/ScribbleStudyBible/ (GitHub Pages, from this repo's `main` branch).
 - **On a phone or tablet:** open that link in Chrome (Android) or Safari (iPhone/iPad), then *Add to Home screen* (Chrome menu ⋮, or Safari's Share button). It then opens like an app and works offline. Sign in (Settings ⚙ → Account and sync) with the same Google account on each device to keep your notes in step.
 - **Updates:** after a new version is pushed, reopen the app; it picks up the new version on the next load.
 - **On the PC (local):** run `python -m http.server 8820` in this folder and open http://localhost:8820.

@@ -4,10 +4,34 @@ import { LAYOUT, r1 } from './core.js';
 let dbp;
 function db() {
   return dbp ||= new Promise((res, rej) => {
-    const r = indexedDB.open('inkbible', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('ink');
-    r.onsuccess = () => res(r.result);
+    const r = indexedDB.open('scribble', 1);
+    let fresh = false;
+    r.onupgradeneeded = () => { r.result.createObjectStore('ink'); fresh = true; };
+    r.onsuccess = async () => { if (fresh) await copyOld(r.result).catch(() => {}); res(r.result); };
     r.onerror = () => rej(r.error);
+  });
+}
+// The app used to be called InkBible and kept its data in a database of that name: copy it over once.
+// (The old database is left in place as a safety copy.)
+async function copyOld(dbNew) {
+  if (indexedDB.databases && !(await indexedDB.databases()).some(d => d.name === 'inkbible')) return;
+  const old = await new Promise((res, rej) => {
+    const r = indexedDB.open('inkbible');
+    r.onupgradeneeded = () => r.transaction.abort();   // didn't exist: don't create it
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => res(null);
+  });
+  if (!old || !old.objectStoreNames.contains('ink')) { if (old) old.close(); return; }
+  const rows = await new Promise((res, rej) => {
+    const out = [], c = old.transaction('ink').objectStore('ink').openCursor();
+    c.onsuccess = () => { const k = c.result; if (k) { out.push([k.key, k.value]); k.continue(); } else res(out); };
+    c.onerror = () => rej(c.error);
+  });
+  old.close();
+  await new Promise((res, rej) => {
+    const tx = dbNew.transaction('ink', 'readwrite'), s = tx.objectStore('ink');
+    for (const [k, v] of rows) s.put(v, k);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
   });
 }
 export async function idb(mode, fn) {

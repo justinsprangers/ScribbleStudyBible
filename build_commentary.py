@@ -26,7 +26,7 @@ IDS = ["matthew-henry", "jamieson-fausset-brown", "adam-clarke", "john-gill", "b
 def get(url, tries=4):
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "InkBible-build/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Scribble-build/1.0"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:

@@ -35,7 +35,7 @@ def get(url):
         return json.loads(f.read_text(encoding="utf-8"))
     for k in range(4):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "InkBible-build/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Scribble-build/1.0"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 d = json.load(r)
             break
