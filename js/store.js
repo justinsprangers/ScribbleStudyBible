@@ -21,14 +21,21 @@ export async function idb(mode, fn) {
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
+// Sync (sync.js) listens here: every local write reports its keys, so they can be sent to the cloud.
+export const writeHooks = [];
+const wrote = keys => { for (const h of writeHooks) h(keys); };
+// Writes from the cloud go through these, so they aren't reported back.
+export const rawPut = (key, val) => idb('readwrite', s => s.put(val, key));
+export const rawDelete = key => idb('readwrite', s => s.delete(key));
+
 export const loadRecord = key => idb('readonly', s => s.get(key)).then(migrate);
 export const saveRecord = (key, strokes, texts, notes = []) => idb('readwrite', s => (strokes.length || texts.length || notes.length)
   ? s.put({ v: LAYOUT, updated: Date.now(), strokes, texts, notes }, key)
-  : s.delete(key));
+  : s.delete(key)).then(r => (wrote([key]), r));
 
 // Non-chapter data lives under keys starting with "_" (e.g. "_marks"), so backups include it.
 export const getMeta = key => idb('readonly', s => s.get(key));
-export const putMeta = (key, val) => idb('readwrite', s => s.put(val, key));
+export const putMeta = (key, val) => idb('readwrite', s => s.put(val, key)).then(r => (wrote([key]), r));
 
 export async function allRecords() {
   const all = {};
@@ -39,7 +46,7 @@ export async function allRecords() {
   });
   return all;
 }
-export const putRecords = recs => idb('readwrite', s => { for (const [k, v] of Object.entries(recs)) s.put(v, k); return null; });
+export const putRecords = recs => idb('readwrite', s => { for (const [k, v] of Object.entries(recs)) s.put(v, k); return null; }).then(() => wrote(Object.keys(recs)));
 
 // Layout 1 had the text at x 50–650 and the margin at 690–1000; layout 2 has the margin at 0–320
 // and the text at 360–960. Move each old item with whichever column its middle was in.
@@ -57,4 +64,4 @@ function migrate(rec) {
 }
 // Every record whose key starts with prefix (e.g. "_sermon/").
 export const getPrefix = prefix => idb('readonly', s => s.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff')));
-export const deleteKeys = keys => idb('readwrite', s => { for (const k of keys) s.delete(k); return null; });
+export const deleteKeys = keys => idb('readwrite', s => { for (const k of keys) s.delete(k); return null; }).then(() => wrote(keys));

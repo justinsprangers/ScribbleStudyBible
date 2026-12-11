@@ -1,12 +1,12 @@
 // Offline cache. App files: network first (so updates show up), cached copy when offline.
-// The AI library from cdn.jsdelivr.net (pinned version): cache first, kept across app updates.
+// The AI library from cdn.jsdelivr.net and the Firebase SDK from gstatic (pinned versions): cache first, kept across app updates.
 // Study texts (texts/<tr>/<BOOK>.json) are cached the first time each book is opened.
 // Commentaries not on the device load from bible.helloao.org, cached in inkbible-comm.
 // The AI model files are cached by Transformers.js itself ("transformers-cache"); leave that alone.
-const VERSION = 'inkbible-v21';
+const VERSION = 'inkbible-v22';
 const LIB = 'inkbible-lib';
 const COMM = 'inkbible-comm';      // commentary chapters loaded online (public domain), kept across app updates
-const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/store.js', 'js/geometry.js', 'js/page.js', 'js/textboxes.js', 'js/notes.js', 'js/marks.js', 'js/sermons.js', 'js/mystuff.js', 'js/viewer.js', 'js/lasso.js', 'js/ink.js', 'js/search.js', 'js/apibible.js', 'js/translations.js', 'js/notebooks.js', 'js/words.js', 'js/commentary.js', 'js/parallels.js', 'js/theme.js', 'js/study.js', 'js/ui.js', 'js/main.js', 'bible.js', 'topics.js', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/store.js', 'js/geometry.js', 'js/page.js', 'js/textboxes.js', 'js/notes.js', 'js/marks.js', 'js/sermons.js', 'js/mystuff.js', 'js/viewer.js', 'js/lasso.js', 'js/ink.js', 'js/search.js', 'js/apibible.js', 'js/translations.js', 'js/notebooks.js', 'js/words.js', 'js/commentary.js', 'js/parallels.js', 'js/theme.js', 'js/study.js', 'js/sync.js', 'js/firebase-config.js', 'js/ui.js', 'js/main.js', 'bible.js', 'topics.js', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('inkbible-v') && k !== VERSION).map(k => caches.delete(k))))
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
-  if (u.hostname === 'cdn.jsdelivr.net') {
+  if (u.hostname === 'cdn.jsdelivr.net' || (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/'))) {
     e.respondWith(caches.open(LIB).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => {
       if (r.ok) c.put(e.request, r.clone());
       return r;

@@ -81,6 +81,12 @@
   <div class="dhead"><b>Menu</b><button class="close" data-close="menu">✕</button></div>
   <button id="exportBtn">Export my notes (backup file)</button>
   <label class="btn">Import notes…<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+  <h3>Account and sync</h3>
+  <p class="fine" id="syncStatus"></p>
+  <button id="syncIn">Sign in with Google</button>
+  <button id="syncNow" hidden>Sync now</button>
+  <button id="syncOut" hidden>Sign out</button>
+  <button id="syncDel" hidden>Delete my cloud data</button>
   <label>Margin side <select id="marginSide"><option value="left">Left</option><option value="right">Right</option></select></label>
   <label class="chk"><input id="contain" type="checkbox"> Keep ink inside its column (the line between the margin and the text blocks the pen). Leave this on so switching sides keeps everything lined up.</label>
   <label class="chk">Theme <select id="theme"><option value="auto">Match device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
@@ -120,6 +126,7 @@
     <p><b>Study panel:</b> tap <i>Study</i> (top) to open it beside the page. It follows the verse you're reading; tap a verse number on the page to focus that verse (‹ › step through verses). <i>Parallel</i> shows the chapter in the translations you pick (BSB, BLB, KJV, WEB, YLT, and the NIV online); tap a verse number there to bring the page to it. <i>Cross-refs</i> lists related passages for the focus verse, most helpful first; tap one to go there and ⮌ to come back. Each book's texts download the first time you open it.</p>
     <p><b>NIV:</b> add your API.Bible key in the menu, then pick NIV in the Study panel's Parallel tab or make an NIV notebook (the translation button, top left). It needs internet and it isn't saved (API.Bible's rules). Your ink always sits on the BSB page.</p>
     <p><b>Back up:</b> notes are saved in this browser on this device. Use Menu → Export now and then, and keep the file somewhere safe (Drive). Import restores it, even on another device.</p>
+    <p><b>Sync:</b> menu ☰ → Sign in with Google, using the same account on each device. Your notes still save on the device first and work offline; changes go up when you're online and other devices get them within seconds. If the same chapter is changed on two devices before they sync, the newer change wins for that chapter. Sign out keeps your notes on the device. Delete my cloud data removes the cloud copy. Your API.Bible key and BibleNotes link stay on each device.</p>
     <p><b>Install:</b> in Chrome, menu → <i>Add to Home screen</i> / <i>Install app</i>. It then works offline.</p>
   </div>
 </div></div>

@@ -44,6 +44,25 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
 - **Updates:** after a new version is pushed, reopen the app; it picks up the new version on the next load.
 - **On the PC (local):** run `python -m http.server 8820` in this folder and open http://localhost:8820.
 
+## Sync (Firebase)
+
+Sign-in and sync use a free Firebase project (`scribble-study-bible`, Spark plan, no card). Its web config is in `js/firebase-config.js`; that config is public by design. What keeps each person's notes private is the Firestore rules below. Paste them in the Firebase console → Firestore Database → **Rules** → **Publish**:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/docs/{key} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+- Each record (a chapter's ink, `_marks`, `_notebooks`, a sermon) is one document at `users/<uid>/docs/<key>`. The newest change to a record wins. The BibleNotes cache, the API.Bible key and the BibleNotes link don't sync.
+- Sign-in: Firebase console → Authentication → Sign-in method → Google. The site's domain must be listed under Authentication → Settings → **Authorized domains** (`localhost` is there by default).
+- Free limits (not re-checked; confirm at firebase.google.com/pricing): 1 GiB stored, 50k reads and 20k writes a day. One person's notes are far below this.
+
 ## Rebuilding the Bible text
 `python build.py` regenerates `bible.js` from the BSB USFM files in `../BiblePDF/data/bsb_usfm/`. Run it only if those files change.
 

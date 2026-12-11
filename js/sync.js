@@ -1,0 +1,198 @@
+// Sign-in and sync (Firebase Auth + Firestore). Everything still lives on the device first (IndexedDB,
+// store.js) and works offline. When you're signed in, each changed record is copied to Firestore at
+// users/<uid>/docs/<key> as {k, t, v: JSON | del: true, st: server time}, and changes from your other
+// devices come back live. Per record (a chapter page, _marks, a sermon...), the newest change wins.
+// The Firebase SDK loads from gstatic (pinned version, cached by sw.js) only once you've signed in.
+import { $, toast, ask } from './core.js';
+import { writeHooks, allRecords, idb, rawPut, rawDelete } from './store.js';
+import { reload, pages } from './viewer.js';
+import { loadMarks } from './marks.js';
+import { loadNotebooks } from './notebooks.js';
+import { loadSermons } from './sermons.js';
+import { firebaseConfig } from './firebase-config.js';
+
+const CDN = 'https://www.gstatic.com/firebasejs/13.5.0/';
+const SKIP = k => k === '_bnotes' || k.startsWith('_sync');   // the BibleNotes copy stays per device
+const MAX = 900000;                                             // Firestore documents max out at 1 MiB
+
+// Local changes not yet in the cloud {key: time}. Kept across restarts (and while signed out).
+const dirty = JSON.parse(localStorage.getItem('ib.syncDirty') || '{}');
+const saveDirty = () => localStorage.setItem('ib.syncDirty', JSON.stringify(dirty));
+writeHooks.push(keys => {
+  const t = Date.now();
+  for (const k of keys) if (!SKIP(k)) dirty[k] = t;
+  saveDirty(); pushSoon();
+});
+
+let fb = null, auth, db, user = null, unsub = null, state = null, lastSync = 0, err = '';
+// Per account: seen = newest server time already read; known = {key: time} of what this device has.
+const saveState = () => user && localStorage.setItem('ib.sync.' + user.uid, JSON.stringify(state));
+
+async function load() {
+  if (fb) return fb;
+  const [app, au, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(CDN + f)));
+  const a = app.initializeApp(firebaseConfig);
+  auth = au.getAuth(a);
+  db = fs.getFirestore(a);
+  fb = { au, fs };
+  au.onAuthStateChanged(auth, started);
+  return fb;
+}
+
+function started(u) {
+  if (unsub) { unsub(); unsub = null; }
+  user = u; err = '';
+  if (!u) { state = null; render(); return; }
+  localStorage.setItem('ib.syncOn', '1');
+  state = JSON.parse(localStorage.getItem('ib.sync.' + u.uid) || 'null') || { seen: 0, known: {}, init: false };
+  listen();
+  render();
+}
+
+const docRef = k => fb.fs.doc(db, 'users', user.uid, 'docs', encodeURIComponent(k));
+
+// ---- cloud -> device
+function listen() {
+  const { collection, query, where, orderBy, onSnapshot, Timestamp } = fb.fs;
+  const q = query(collection(db, 'users', user.uid, 'docs'), where('st', '>=', Timestamp.fromMillis(state.seen)), orderBy('st'));
+  let first = true;
+  unsub = onSnapshot(q, async snap => {
+    const cloudKeys = new Set(), changed = [];
+    let seen = state.seen;
+    for (const c of snap.docChanges()) {
+      const d = c.doc;
+      if (c.type === 'removed' || d.metadata.hasPendingWrites) continue;
+      const x = d.data(), k = x.k ?? decodeURIComponent(d.id), t = x.t || 0;
+      if (x.st) seen = Math.max(seen, x.st.toMillis());
+      cloudKeys.add(k);
+      if (SKIP(k) || t <= (state.known[k] ?? -1)) continue;   // already have it (e.g. our own write)
+      if (dirty[k] && dirty[k] > t) continue;                   // changed here more recently: ours goes up
+      if (x.del) await rawDelete(k); else await rawPut(k, JSON.parse(x.v));
+      state.known[k] = t;
+      if (dirty[k]) delete dirty[k];
+      changed.push(k);
+    }
+    state.seen = seen;
+    if (first) {
+      first = false;
+      // First time this account is used here: send up whatever this device has that the cloud doesn't.
+      if (!state.init) {
+        const all = await allRecords();
+        for (const [k, v] of Object.entries(all)) if (!SKIP(k) && !cloudKeys.has(k) && !(k in state.known)) dirty[k] ??= (v && v.updated) || Date.now();
+        state.init = true;
+      }
+      pushSoon(500);
+    }
+    saveDirty(); saveState();
+    lastSync = Date.now(); err = '';
+    render();
+    if (changed.length) refresh(changed);
+  }, e => { err = e.message; render(); });
+}
+
+// Show what came in: re-read marks / notebooks / sermons, and redraw open chapters (not mid-stroke).
+let down = false;
+addEventListener('pointerdown', () => down = true, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => down = false, true);
+async function refresh(keys) {
+  if (keys.includes('_marks')) await loadMarks();
+  if (keys.includes('_notebooks')) await loadNotebooks();
+  if (keys.some(k => k.startsWith('_sermon/'))) await loadSermons();
+  const open = new Set(pages.map(p => p.key));
+  if (keys.includes('_notebooks') || keys.some(k => open.has(k))) reloadWhenIdle();
+}
+function reloadWhenIdle() {
+  if (down || document.querySelector('.lsel')) { setTimeout(reloadWhenIdle, 1500); return; }
+  reload();
+}
+
+// ---- device -> cloud
+let pushT, pushing = false;
+function pushSoon(ms = 2000) { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, ms); }
+async function push() {
+  if (!user || pushing) return;
+  const keys = Object.keys(dirty);
+  if (!keys.length) { render(); return; }
+  if (!navigator.onLine) { render(); return; }
+  pushing = true; render();
+  let retry = 0;
+  try {
+    const { setDoc, serverTimestamp } = fb.fs;
+    for (let i = 0; i < keys.length; i += 20) await Promise.all(keys.slice(i, i + 20).map(async k => {
+      const t = dirty[k];
+      const val = await idb('readonly', s => s.get(k));
+      const data = { k, t, st: serverTimestamp() };
+      if (val === undefined) data.del = true;
+      else {
+        data.v = JSON.stringify(val);
+        if (data.v.length > MAX) { delete dirty[k]; toast(`${k} is too big to sync (it stays on this device)`); return; }
+      }
+      state.known[k] = t;                 // before writing, so the echo from the cloud is skipped
+      await setDoc(docRef(k), data);
+      if (dirty[k] === t) delete dirty[k];
+    }));
+    lastSync = Date.now(); err = '';
+  } catch (e) { err = e.message; retry = 60000; }
+  finally {
+    pushing = false;
+    saveDirty(); saveState(); render();
+    if (Object.keys(dirty).length) pushSoon(retry || 2000);
+  }
+}
+addEventListener('online', () => pushSoon(500));
+addEventListener('visibilitychange', () => { if (document.hidden) push(); });
+
+// ---- account
+async function signIn() {
+  try { await load(); } catch (e) { ask("Couldn't load sign-in (check your connection): " + e.message, { alert: true }); return; }
+  const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = fb.au;
+  const p = new GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  try { await signInWithPopup(auth, p); }
+  catch (e) {
+    if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(e.code)) await signInWithRedirect(auth, p);
+    else if (!/popup-closed|cancelled-popup/.test(e.code)) ask('Sign-in failed: ' + e.message, { alert: true });
+  }
+}
+async function signOut() {
+  await push();
+  localStorage.removeItem('ib.syncOn');
+  await fb.au.signOut(auth);
+  toast('Signed out. Your notes stay on this device.');
+}
+async function deleteCloud() {
+  if (!(await ask('Delete everything this account has saved in the cloud? Notes on this device stay here. Sign out on your other devices too, or they will start uploading again as you write.', { ok: 'Delete' }))) return;
+  const { collection, getDocs, writeBatch } = fb.fs;
+  try {
+    if (unsub) { unsub(); unsub = null; }
+    const snap = await getDocs(collection(db, 'users', user.uid, 'docs'));
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const b = writeBatch(db);
+      for (const d of snap.docs.slice(i, i + 400)) b.delete(d.ref);
+      await b.commit();
+    }
+    localStorage.removeItem('ib.sync.' + user.uid);
+    localStorage.removeItem('ib.syncOn');
+    await fb.au.signOut(auth);
+    toast(`Deleted ${snap.docs.length} item(s) from the cloud and signed out`);
+  } catch (e) { ask('Delete failed: ' + e.message, { alert: true }); }
+}
+
+// ---- menu
+function render() {
+  const n = Object.keys(dirty).length;
+  const time = lastSync ? new Date(lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  $('#syncStatus').textContent = !user
+    ? 'Sign in to keep your notes on all your devices. Without it, everything stays on this device only.'
+    : `Signed in as ${user.email}. ` + (err ? `Sync problem: ${err}` : pushing ? 'Syncing…'
+      : !navigator.onLine ? `Offline: ${n} change(s) will sync when you're back online.`
+      : n ? `${n} change(s) waiting to sync.` : `Up to date${time ? ' (' + time + ')' : ''}.`);
+  $('#syncIn').hidden = !!user;
+  for (const id of ['syncNow', 'syncOut', 'syncDel']) $('#' + id).hidden = !user;
+}
+$('#syncIn').onclick = signIn;
+$('#syncNow').onclick = () => push();
+$('#syncOut').onclick = signOut;
+$('#syncDel').onclick = deleteCloud;
+render();
+if (localStorage.getItem('ib.syncOn')) load().catch(e => { err = e.message; render(); });
