@@ -9,6 +9,7 @@
 //   mystuff.js   My Stuff drawer (bookmarks, notes list, history) and the Back button
 //   viewer.js    scrolling/zoom, continuous chapters, opening chapters
 //   lasso.js     lasso select: move, resize, recolor, copy, delete ink
+//   sermons.js   sermon pages + BibleNotes sermons, markers beside their passages
 //   ink.js       pen/highlighter/eraser input, finger gestures, undo
 //   search.js    references, Words / Topics / Meaning search
 //   apibible.js  live API.Bible fetch (NIV and others; never stored)
@@ -25,6 +26,7 @@ import './search.js';
 import './theme.js';
 import './study.js';
 import { loadNotebooks } from './notebooks.js';
+import './sermons.js';
 import './mystuff.js';
 import { setTool, applySide } from './ui.js';
 

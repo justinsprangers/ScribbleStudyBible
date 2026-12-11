@@ -24,7 +24,7 @@ on('unload', p => {
 on('undoPush', op => { undoStack.push(op); redoStack.length = 0; });
 
 scroller.addEventListener('pointerdown', e => {
-  if (e.target.closest('.tb, .sticky, .lsel')) return;            // text boxes and sticky notes handle themselves
+  if (e.target.closest('.tb, .sticky, .lsel, .smark')) return;            // text boxes and sticky notes handle themselves
   if (e.pointerType === 'touch' && !fingerDraws()) return fingerDown(e);
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const page = pageAtPoint(e.clientY);

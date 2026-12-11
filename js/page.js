@@ -100,13 +100,15 @@ export class ChapterPage {
     for (const s of this.strokes) this.placeStroke(s);
     for (const t of this.texts) placeText(this, t);
     for (const n of this.notes) placeNote(this, n);
+    for (const m of this.el.querySelectorAll('.smark')) m.style.top = ((this.vy[m.dataset.v] ?? 40) - 6 + (+m.dataset.i || 0) * 30) + 'px';
     for (const m of this.el.querySelectorAll('.bm')) m.style.top = ((this.vy[m.dataset.v] ?? 40) - 4) + 'px';
   }
 
   // Bookmark and ribbon tabs on the page's outer edge, beside their verse.
   renderMarks() {
-    this.el.querySelectorAll('.bm').forEach(e => e.remove());
+    this.el.querySelectorAll('.bm, .smark').forEach(e => e.remove());
     for (const m of marksIn(this.b, this.c)) {
+      if (m.sermon) { this.el.append(m.el(this)); continue; }
       const d = document.createElement('div');
       d.className = 'bm' + (m.ribbon ? ' ribbon' : '');
       d.dataset.v = m.v || 1;

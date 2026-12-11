@@ -55,4 +55,6 @@ function migrate(rec) {
   rec.v = LAYOUT;
   return rec;
 }
+// Every record whose key starts with prefix (e.g. "_sermon/").
+export const getPrefix = prefix => idb('readonly', s => s.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff')));
 export const deleteKeys = keys => idb('readwrite', s => { for (const k of keys) s.delete(k); return null; });

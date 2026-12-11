@@ -18,9 +18,12 @@ export function saveMarks() {
   putMeta('_marks', { bookmarks: marks.bookmarks, ribbons: marks.ribbons, colors: marks.colors });
   emit('marks');
 }
+// Other modules add markers here (sermons.js), so page.js doesn't import them: fn(b, c) -> [{v, label, ...}].
+export const markSources = [];
 // Tabs to show on a chapter page.
 export function marksIn(b, c) {
   const out = [];
+  for (const f of markSources) out.push(...f(b, c));
   for (const m of marks.bookmarks) if (m.b === b && m.c === c) out.push({ v: m.v, color: BOOKMARK_COLOR, label: 'Bookmark' + (m.name ? ': ' + m.name : '') });
   for (const r of marks.ribbons) if (r.b === b && r.c === c) out.push({ v: r.v, color: r.color, ribbon: true, label: 'Ribbon: ' + r.name });
   return out;

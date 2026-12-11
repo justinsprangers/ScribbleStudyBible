@@ -9,6 +9,7 @@ import { open, here, back, canBack, pageFor, saveAll } from './viewer.js';
 import { openNote } from './notes.js';
 import { notebooks, nbById, switchTo } from './notebooks.js';
 import { trById, translations, loadBook } from './translations.js';
+import { sermonList, openItem, newSermon, passageLabels, isLinked, setLink, syncLinked } from './sermons.js';
 
 const bookIndex = Object.fromEntries(B.map((b, i) => [b.code, i]));
 const refOf = m => `${refName(m.b, m.c)}${m.v ? ':' + m.v : ''}`;
@@ -44,13 +45,16 @@ on('chapter', p => {
 $('#stuffBtn').onclick = () => { const on = $('#stuff').hidden; show('stuff', on); if (on) render(); };
 document.querySelectorAll('#stabs [data-st]').forEach(b => b.onclick = () => { tab = b.dataset.st; localStorage.setItem('ib.stab', tab); render(); });
 on('marks', () => { if (!$('#stuff').hidden && tab === 'marks') render(); });
+on('sermons', () => { if (!$('#stuff').hidden && tab === 'sermons') render(); });
 let sq; $('#sfilter').oninput = () => { clearTimeout(sq); sq = setTimeout(render, 200); };
 
 function render() {
   document.querySelectorAll('#stabs [data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === tab));
-  $('#sfilter').hidden = tab !== 'notes';
+  $('#sfilter').hidden = tab !== 'notes' && tab !== 'sermons';
+  $('#sfilter').placeholder = tab === 'sermons' ? 'Search sermons: title, speaker, passage, words' : 'Search notes, marked verses, color names';
   if (tab === 'marks') renderMarks();
   else if (tab === 'notes') renderNotes();
+  else if (tab === 'sermons') renderSermons();
   else renderHistory();
 }
 
@@ -237,3 +241,22 @@ function renderHistory() {
 
 loadMarks();
 on('notebook', () => { if (!$('#stuff').hidden && tab === 'notes') render(); });
+
+// ---- Sermons: your sermon pages and (if linked) your BibleNotes sermons
+function renderSermons() {
+  const items = sermonList($('#sfilter').value);
+  list.innerHTML = `<button class="add" id="newSermon">+ New sermon</button>` +
+    (items.map((it, i) => `<div class="srow"><span class="dot${it.mine ? '' : ' bn'}" title="${it.mine ? 'Written here' : 'From BibleNotes'}"></span>
+      <button class="sgo" data-i="${i}"><b>${esc(it.s.title || 'Untitled')}</b> <span class="fine">${esc([it.s.date, it.s.speaker].filter(Boolean).join(' · '))}</span><br>
+      <span class="fine">${esc(passageLabels(it.s))}</span></button></div>`).join('') || '<p class="fine">No sermons yet. Each one is marked beside its passages in your Bible.</p>') +
+    `<details class="bnlink"><summary>BibleNotes link${isLinked() ? ' (on)' : ''}</summary>
+      <p class="fine">Show the sermons from your BibleNotes app here and beside their passages (read only). Use the same sync address and token as in BibleNotes' Settings. They stay on this device.</p>
+      <input id="bnUrl" placeholder="Sync address (https://script.google.com/…/exec)" value="${esc(localStorage.getItem('ib.bnUrl') || '')}">
+      <input id="bnToken" placeholder="Token" type="password" value="${esc(localStorage.getItem('ib.bnToken') || '')}">
+      <div class="dlgbtns"><button id="bnSave" class="primary">${isLinked() ? 'Save and refresh' : 'Link'}</button>${isLinked() ? '<button id="bnSync">Refresh</button><button id="bnOff">Unlink</button>' : ''}</div></details>`;
+  $('#newSermon').onclick = newSermon;
+  list.querySelectorAll('.sgo[data-i]').forEach(el => el.onclick = () => openItem(items[+el.dataset.i]));
+  $('#bnSave').onclick = async () => { const u = $('#bnUrl').value.trim(); if (!u) return toast('Enter the sync address'); await setLink(u, $('#bnToken').value); render(); };
+  if ($('#bnSync')) $('#bnSync').onclick = () => syncLinked(true);
+  if ($('#bnOff')) $('#bnOff').onclick = async () => { if (await ask('Unlink BibleNotes? Its sermons disappear from InkBible (nothing changes in BibleNotes).', { ok: 'Unlink' })) { await setLink(''); render(); } };
+}

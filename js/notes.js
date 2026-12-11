@@ -81,10 +81,13 @@ function removeNote(page, n) {
 let open = null;                         // { page, n, target, svg }
 const panel = $('#note'), body = $('#noteBody');
 
-export function openNote(page, n) {
+// opt (sermon pages, sermons.js): {title, head(el) fills a header above the text, onClose(), onDelete()}.
+// `page` is then a stand-in with changed() that saves the sermon.
+export function openNote(page, n, opt = {}) {
   closeNote();
-  $('#noteTitle').textContent = `Note · ${refName(page.b, page.c)}${n.a ? ':' + n.a.v : ''}`;
-  body.innerHTML = `<textarea class="ntext" placeholder="Type here…" spellcheck="true"></textarea>
+  $('#noteTitle').textContent = opt.title || `Note · ${refName(page.b, page.c)}${n.a ? ':' + n.a.v : ''}`;
+  panel.classList.toggle('sermon', !!opt.head); $('#noteDel').hidden = false;
+  body.innerHTML = `${opt.head ? '<div class="shead"></div>' : ''}<textarea class="ntext" placeholder="Type here…" spellcheck="true"></textarea>
     <div class="nink"><svg class="nsvg" width="${NOTE_W}" height="${n.h}" viewBox="0 0 ${NOTE_W} ${n.h}"><g class="nhl"></g><g class="npen"></g></svg></div>
     <button class="nmore">More space ↓</button>`;
   const ta = body.querySelector('.ntext'), svg = body.querySelector('.nsvg');
@@ -95,7 +98,8 @@ export function openNote(page, n) {
     addStrokeEl(s, live) { const el = makePath(s, live); (s.t === 'hl' ? gHl : gPen).append(el); els.set(s, el); return el; },
     changed() { page.changed(); updateIcon(n); },
   };
-  open = { page, n, target, svg };
+  open = { page, n, target, svg, opt };
+  if (opt.head) opt.head(body.querySelector('.shead'));
   for (const s of n.s) target.addStrokeEl(s);
   ta.value = n.t;
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(70, ta.scrollHeight) + 'px'; };
@@ -113,20 +117,32 @@ function setHeight(h) {
 }
 export function closeNote() {
   if (!open) return;
-  const { page, n } = open;
+  const { page, n, opt } = open;
   open = null;
   show('note', false);
   body.replaceChildren();
-  if (isEmpty(n)) removeNote(page, n);
+  if (opt && opt.onClose) opt.onClose();
+  else if (n && isEmpty(n)) removeNote(page, n);
+}
+// A read-only page in the same panel (BibleNotes sermons).
+export function showPanel(title, html) {
+  closeNote();
+  $('#noteTitle').textContent = title;
+  panel.classList.add('sermon'); $('#noteDel').hidden = true;
+  body.innerHTML = html;
+  open = { readOnly: true };
+  show('note');
+  return body;
 }
 export const openNoteId = () => open && open.n.id;
 $('#noteClose').onclick = closeNote;
 $('#noteDel').onclick = async () => {
-  if (!open) return;
-  const { page, n } = open;
-  if (!isEmpty(n) && !(await ask('Delete this note and everything in it?', { ok: 'Delete' }))) return;
+  if (!open || open.readOnly) return;
+  const { page, n, opt } = open;
+  if (!isEmpty(n) && !(await ask(opt.onDelete ? 'Delete this sermon and everything in it?' : 'Delete this note and everything in it?', { ok: 'Delete' }))) return;
   if (!open || open.n !== n) return;
   open = null; show('note', false); body.replaceChildren();
+  if (opt.onDelete) return opt.onDelete();
   removeNote(page, n);
 };
 // Closing a chapter (scrolled away) closes its note.

@@ -24,10 +24,11 @@
 - 2026-12-10 (v16): original-language translations Hebrew/Greek (WLC from Berean tables + SR Greek NT) and LXX/Greek (Brenton LXX renumbered + SR), user request. LXX gaps ~507 verses (genuine differences + unmapped spots in 1 Kings/Proverbs/Exodus 35-40); headings stay English.
 - 2026-12-10 (v17, phase 6): dark mode (Match device/Light/Dark) + red letter toggle. Phase 7 (text-to-speech) skipped by the user. Next: publish (own public repo + Pages), then phase 8 Google Drive sync (user chose Google sign-in; needs their OAuth client ID and the github.io origin).
 - 2026-12-11 (v19): lasso tool (`lasso.js`): select strokes ≥50% inside the loop on one page; move/resize via SVG transform while dragging, baked into points on release (re-zoned + re-anchored); recolor, copy (+24 offset), delete; undo ops `{page, edit:[{s,before,after}]}` and `{page, adds}`. Tested in the preview (script + real mouse drag); not tested with the S Pen.
+- 2026-12-11 (v20): sermon notes, both ways (user's choice): sermon pages (`_sermon/<id>`, wide note panel with title/date/speaker/church/passages + typed text + handwriting) and a read-only BibleNotes link (its sync endpoint, Sermon notes only, cached in `_bnotes`). Microphone markers in the gutter beside each passage (brown = yours, blue = BibleNotes). Tested in the preview incl. the BibleNotes mock server; the real Apps Script deployment wasn't tested (CORS from github.io should match how BibleNotes itself calls it).
 - Preview pane storage can reset when the preview restarts (seen twice); not app code.
 
 ## Next steps
-- **Roadmap (user's picks, 2026-12-11), in this order:** 1) lasso select: done v19; 2) sermon notes, both ways: sermon pages written in InkBible (blank handwriting page per sermon with date, speaker, passages, linked from those verses) + BibleNotes' sermon notes shown on their verses; 3) Google Drive sync (phase 8; user's own OAuth client); 4) lexicon definitions (STEPBible TBESG/TBESH, CC BY); 5) two passages side by side; 6) print/PDF of annotated chapters; 7) handwriting search (needs a recognition engine). Straight-line snap already exists (hold pen still ~0.55 s). Skipped: text-to-speech, reading plans, memory verses, verse images.
+- **Roadmap (user's picks, 2026-12-11), in this order:** 1) lasso select: done v19; 2) sermon notes: done v20 (both ways: sermon pages written in InkBible (blank handwriting page per sermon with date, speaker, passages, linked from those verses) + BibleNotes' sermon notes shown on their verses); 3) Google Drive sync (phase 8; user's own OAuth client); 4) lexicon definitions (STEPBible TBESG/TBESH, CC BY); 5) two passages side by side; 6) print/PDF of annotated chapters; 7) handwriting search (needs a recognition engine). Straight-line snap already exists (hold pen still ~0.55 s). Skipped: text-to-speech, reading plans, memory verses, verse images.
 - **Later goal: a polished app for other people.** Keep in mind now: nothing tied to one user (keys only in each device's storage, no personal defaults); NIV only with each user's own API.Bible key (API.Bible terms: non-commercial); public Google sign-in for others needs Google's app verification for the Drive scope (check which scopes need it before going public); onboarding/help screens; an accessible font-size option would need ink reflow (layout is fixed today).
 - Publish: user publishes the repo from GitHub Desktop and turns on Pages (main, root).
 
@@ -43,6 +44,7 @@
 - The USFM `\d` (psalm titles) holds verse 1, so it's parsed as a verse block, not a heading.
 
 ## Log
+- 2026-12-11: v20: sermon notes + BibleNotes link.
 - 2026-12-11: v19: lasso select.
 - 2026-12-10: v18: own public repo (MIT) for GitHub Pages; PNG/maskable icons. Waiting on: publish from GitHub Desktop + enable Pages. Then phase 8 Google Drive sync.
 - 2026-12-10: v17: phase 6 dark mode + red letter.
