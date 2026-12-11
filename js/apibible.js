@@ -8,7 +8,7 @@
 import { $, chapKey } from './core.js';
 
 // The key server (Cloudflare Worker). Empty = not set up yet: then only your own API.Bible key works.
-export const SHARED = '';
+export const SHARED = 'https://scribble-bible.justinsprangers.workers.dev';
 
 const API_BASES = ['https://rest.api.bible/v1', 'https://api.scripture.api.bible/v1'];
 $('#apiKey').value = localStorage.getItem('ib.key') || '';
