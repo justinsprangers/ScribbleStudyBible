@@ -465,7 +465,7 @@ body.nored .wj { color: inherit !important; }
 #bar .nb span { font-size: 10.5px; font-weight: 400; }
 
 /* Reading panel */
-#reading { display: flex; flex-direction: column; }
+#reading:not([hidden]) { display: flex; flex-direction: column; }
 #rtabs { display: flex; gap: 2px; flex: 1; }
 #rtabs button { font-size: 13px; padding: 5px 8px; }
 #rtabs button.on, #stabs button.on { font-weight: 600; }
