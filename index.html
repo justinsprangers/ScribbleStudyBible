@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InkBible</title>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f6f3ec">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <button id="backBtn" title="Back to where you were before the last jump (Alt+←)" disabled>⮌</button>
+  <button id="nbBtn" title="Notebook (translation)">BSB</button>
+  <button id="nav" class="ref" title="Choose book and chapter">John 1</button>
+  <button id="prev" title="Previous chapter">‹</button>
+  <button id="next" title="Next chapter">›</button>
+  <form id="searchForm" autocomplete="off">
+    <input id="q" type="search" placeholder="Search or go to (e.g. love one another, Jn 3:16)">
+  </form>
+  <div id="tools">
+    <button data-tool="pen" class="on" title="Pen (P)">✎</button>
+    <button data-tool="hl" title="Highlighter (H)">▮</button>
+    <button data-tool="erase" title="Eraser (E). The S Pen side button also erases." aria-label="Eraser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20 3.6 15.1a1.5 1.5 0 0 1 0-2.1L13 3.6a1.5 1.5 0 0 1 2.1 0l5.3 5.3a1.5 1.5 0 0 1 0 2.1L11.5 20Z"/><path d="m8 9 7 7"/><path d="M8.5 20H21"/></svg></button>
+    <button data-tool="text" title="Text box (T): tap where you want to type">T</button>
+    <button data-tool="note" title="Sticky note (N): tap to place one; tap a note to open it. With this tool, drag a note to move it." aria-label="Sticky note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4Z"/><path d="M20 14h-6v6"/><path d="M8 9h8M8 13h4"/></svg></button>
+    <span id="swatches"></span>
+    <span id="widths"></span>
+    <button id="straight" title="Straight highlighter: snaps to a straight line (level when close to level). Tap to switch to freehand.">⟶</button>
+    <select id="tsize" title="Text size"><option value="11">11</option><option value="13">13</option><option value="14">14</option><option value="16">16</option><option value="20">20</option><option value="26">26</option></select>
+    <button id="undo" title="Undo (Ctrl+Z)">↶</button>
+    <button id="redo" title="Redo (Ctrl+Y)">↷</button>
+  </div>
+  <span id="zoom"><button id="zoomOut" title="Zoom out (Ctrl −)">−</button><button id="zoomPct" title="Back to fit width (Ctrl 0)">100%</button><button id="zoomIn" title="Zoom in (Ctrl +)">+</button></span>
+  <button id="fs" title="Full screen">⛶</button>
+  <button id="stuffBtn" title="My Stuff: bookmarks, ribbons, notes, history">🔖</button>
+  <button id="studyBtn" title="Study panel: parallel translations and cross-references. Tap a verse number on the page to focus it.">Study</button>
+  <button id="menuBtn" title="Menu">☰</button>
+</header>
+
+<div id="stage">
+  <div id="scroll"><div id="sizer"><div id="doc"></div></div></div>
+</div>
+
+<aside id="results" class="drawer left" hidden>
+  <div class="dhead"><span id="rtabs"><button id="rt-words" data-rt="words">Words</button><button id="rt-topics" data-rt="topics">Topics</button><button id="rt-meaning" data-rt="meaning">Meaning</button></span>
+    <select id="scope"><option value="all">Whole Bible</option><option value="ot">Old Testament</option><option value="nt">New Testament</option><option value="book">This book</option></select>
+    <button class="close" data-close="results">✕</button></div>
+  <div id="rlist"></div>
+</aside>
+
+<aside id="stuff" class="drawer left" hidden>
+  <div class="dhead"><span id="stabs"><button data-st="marks">Bookmarks</button><button data-st="notes">Notes</button><button data-st="hist">History</button></span>
+    <button class="close" data-close="stuff">✕</button></div>
+  <input id="sfilter" type="search" placeholder="Search notes, marked verses, color names" hidden>
+  <div id="slist"></div>
+</aside>
+
+<aside id="note" class="drawer right wide" hidden>
+  <div class="dhead"><b id="noteTitle">Note</b><button id="noteDel" title="Delete this note">🗑</button><button id="noteClose" class="close" title="Close">✕</button></div>
+  <div id="noteBody"></div>
+</aside>
+
+<aside id="study" class="drawer right" hidden>
+  <div class="dhead"><span id="sttabs"><button data-tab="par">Parallel</button><button data-tab="words">Words</button><button data-tab="comm">Commentary</button><button data-tab="gp">Gospels</button><button data-tab="xref">Cross-refs</button></span>
+    <span class="stnav"><button id="stPrev" title="Previous verse">‹</button><b id="stRef"></b><button id="stNext" title="Next verse">›</button></span>
+    <button id="studyClose" class="close" title="Close">✕</button></div>
+  <div id="studyBody"></div>
+</aside>
+
+<div id="picker" class="modal" hidden><div class="sheet">
+  <div class="dhead"><b id="pickTitle">Books</b><button class="close" data-close="picker">✕</button></div>
+  <div id="pickBody"></div>
+</div></div>
+
+<div id="menu" class="modal" hidden><div class="sheet small">
+  <div class="dhead"><b>Menu</b><button class="close" data-close="menu">✕</button></div>
+  <button id="exportBtn">Export my notes (backup file)</button>
+  <label class="btn">Import notes…<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+  <label>Margin side <select id="marginSide"><option value="left">Left</option><option value="right">Right</option></select></label>
+  <label class="chk"><input id="contain" type="checkbox"> Keep ink inside its column (the line between the margin and the text blocks the pen). Leave this on so switching sides keeps everything lined up.</label>
+  <label class="chk">Theme <select id="theme"><option value="auto">Match device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label class="chk"><input id="redLetter" type="checkbox"> Red letter (words of Jesus in red)</label>
+  <label class="chk"><input id="scrollMode" type="checkbox"> Scroll through chapters (off = one chapter at a time, use ‹ › to turn)</label>
+  <label class="chk"><input id="lockZoom" type="checkbox"> Lock zoom: always fit the page to the screen width (no pinch zoom or side-to-side panning)</label>
+  <label class="chk"><input id="fingerDraw" type="checkbox"> Draw with finger too (off = finger scrolls, pen draws)</label>
+  <h3>NIV (optional, online only)</h3>
+  <p class="fine">Shown read-only beside the BSB, fetched live from API.Bible each time. Your key stays on this device.</p>
+  <label>API.Bible key <input id="apiKey" type="password" autocomplete="off"></label>
+  <label>NIV Bible ID <input id="nivId" autocomplete="off"></label>
+  <button id="helpBtn">Help</button>
+  <p class="fine">BSB text: Berean Standard Bible, public domain (bereanbible.com). Topics: Nave's Topical Bible (public domain), structured by Brady Stephenson's BibleData (CC BY 4.0). Meaning search: bge-small-en-v1.5 model (MIT) via Transformers.js. Parallel: Berean Literal Bible (public domain, literalbible.com); KJV, World English Bible and Young's Literal Translation (public domain, eBible.org). Cross-references: OpenBible.info (CC BY). Commentaries: public-domain works via the Free Use Bible API (bible.helloao.org) and CrossWire SWORD modules; Tyndale Open Study Notes © Tyndale House Publishers, CC BY-SA 4.0. Gospel parallels: GospelParallels pericope table. Original languages: Westminster Leningrad Codex (public domain); Brenton's Septuagint Greek (public domain, eBible.org); Statistical Restoration Greek NT © Center for New Testament Restoration, CC BY 4.0.</p>
+</div></div>
+
+<div id="help" class="modal" hidden><div class="sheet">
+  <div class="dhead"><b>How to use InkBible</b><button class="close" data-close="help">✕</button></div>
+  <div class="helptext">
+    <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Menu → Margin side picks left or right). Hold the S Pen side button to erase.</p>
+    <p><b>Tools:</b> ✎ pen, ▮ highlighter (goes under the words; ⟶ makes it snap straight, on by default), eraser (removes whole strokes), T text box, colors, ● pen width, ↶ ↷ undo/redo. Keyboard: P, H, E, T, Ctrl+Z, Ctrl+Y.</p>
+    <p><b>Text boxes:</b> pick T, tap where you want it, and type. Tap a box to edit it; while editing, drag "⠿ move" to move it, "⇔" to change its width, ✕ to delete. The size menu and colors change the box you're editing. Empty boxes disappear.</p>
+    <p><b>Sticky notes:</b> pick the note tool (next to T) and tap where you want one. A small note icon stays on the page; tap it any time to open it. Inside, type at the top and write or draw below with the same pen, highlighter and eraser (↶ ↷ work too). "More space" adds room. Closing an empty note removes it; 🗑 deletes one. To move a note, pick the note tool and drag it.</p>
+    <p><b>My Stuff (🔖):</b> <i>Bookmarks</i> saves the verse at the top of the screen (shown as a brown tab on the page edge); <i>ribbons</i> are named reading places you move along (e.g. "Daily reading": tap Move here when you stop). <i>Notes</i> lists every chapter you've written in, with your typed text (searchable; handwriting can't be searched). <i>History</i> lists chapters you've read. ⮌ (top left) goes back to where you were before a jump.</p>
+    <p><b>Zoom:</b> pinch with two fingers, Ctrl + mouse wheel, or the − 100% + buttons (tap 100% to fit the width again). Drag with one finger to scroll and pan. To keep the page always fitted to the screen, turn on Menu → Lock zoom. ⛶ is full screen.</p>
+    <p><b>Move around:</b> scroll straight on into the next chapter (Menu → Scroll through chapters; turn it off for one chapter at a time). Tap the reference (top left) for books and chapters, ‹ › for the previous/next chapter, or type a reference like <i>Rom 8</i> or <i>Jn 3:16</i> in the search box.</p>
+    <p><b>Search:</b> type and press Enter. Results have three tabs:<br>
+      <b>Words</b>: verses containing all your words (put a phrase in "quotes"; <i>forgiv*</i> matches word endings).<br>
+      <b>Topics</b>: Nave's Topical Bible. Tap a topic for its headings and references; "show verses" expands the text.<br>
+      <b>Meaning</b>: an AI model on this device finds verses about the same idea even without your words (e.g. <i>God's care when I'm worried</i>). Turn it on once (about a 50 MB download); after that it works offline.<br>
+      The scope menu (Whole Bible / OT / NT / This book) applies to Words and Meaning.</p>
+    <p><b>Notebooks (top left, e.g. "BSB ▾"):</b> each notebook is a translation with its own ink, text boxes and sticky notes. Switch translations there, or start a <i>New read-through</i> to get a clean copy while keeping the old one. Add more translations from API.Bible (NASB, CSB, …) there too. My Stuff lists and searches every notebook.</p>
+    <p><b>Dark mode and red letter:</b> menu ☰. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
+    <p><b>Thickness:</b> the three dots next to the colors (pen and highlighter each remember their own). <b>Straight lines:</b> draw, then hold the pen still for a moment: the line snaps straight (level if it's nearly level); keep moving before you lift to place the end.</p>
+    <p><b>Commentary (Study panel):</b> pick from 19 classic commentaries; <i>About this commentary</i> says who wrote it, from what tradition, and how it's regarded. The note for the verse you're on is marked. <b>Gospels:</b> in Matthew–John, the same event in every Gospel, with shared or unique wording highlighted (tap a word to trace it); pick English or Greek. <i>Synopsis ⤢</i> opens all four in columns, where you can browse or search all 248 passages.</p>
+    <p><b>Study panel:</b> tap <i>Study</i> (top) to open it beside the page. It follows the verse you're reading; tap a verse number on the page to focus that verse (‹ › step through verses). <i>Parallel</i> shows the chapter in the translations you pick (BSB, BLB, KJV, WEB, YLT, and the NIV online); tap a verse number there to bring the page to it. <i>Cross-refs</i> lists related passages for the focus verse, most helpful first; tap one to go there and ⮌ to come back. Each book's texts download the first time you open it.</p>
+    <p><b>NIV:</b> add your API.Bible key in the menu, then pick NIV in the Study panel's Parallel tab or make an NIV notebook (the translation button, top left). It needs internet and it isn't saved (API.Bible's rules). Your ink always sits on the BSB page.</p>
+    <p><b>Back up:</b> notes are saved in this browser on this device. Use Menu → Export now and then, and keep the file somewhere safe (Drive). Import restores it, even on another device.</p>
+    <p><b>Install:</b> in Chrome, menu → <i>Add to Home screen</i> / <i>Install app</i>. It then works offline.</p>
+  </div>
+</div></div>
+
+<div id="nbSheet" class="modal" hidden><div class="sheet small">
+  <div class="dhead"><b>Notebooks</b><button class="close" data-close="nbSheet">✕</button></div>
+  <div id="nbBody"></div>
+</div></div>
+<div id="gpWide" class="modal" hidden><div class="sheet wide">
+  <div class="dhead"><b>Gospel parallels</b><button class="close" data-close="gpWide">✕</button></div>
+  <div id="gpWideBody"></div>
+</div></div>
+<div id="dialog" class="modal" hidden><div class="sheet small dlg">
+  <p id="dlgMsg"></p><input id="dlgInput" autocomplete="off" hidden>
+  <div class="dlgbtns"><button id="dlgCancel">Cancel</button><button id="dlgOk" class="primary">OK</button></div>
+</div></div>
+<div id="toast" hidden></div>
+<script src="bible.js"></script>
+<script src="topics.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

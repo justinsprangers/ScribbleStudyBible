@@ -1,0 +1,105 @@
+// Translations, wherever their text comes from:
+//   builtin   the BSB in bible.js (headings, paragraphs, red letter)
+//   local     public-domain texts built into texts/<id>/<BOOK>.json by build_texts.py
+//   apibible  copyrighted texts fetched live from API.Bible with your key (NIV, and any you add in the
+//             menu, e.g. NASB or CSB). Never stored: only the chapters on screen are held, in memory.
+// To add another kind of source later (e.g. the ESV API), add a `src` and a branch in chapterVerses().
+import { B, NT_START, on, emit } from './core.js';
+import { fetchApiBible } from './apibible.js';
+
+const BASE = [
+  { id: 'bsb', name: 'BSB', full: 'Berean Standard Bible', src: 'builtin' },
+  { id: 'blb', name: 'BLB', full: 'Berean Literal Bible', src: 'local' },
+  { id: 'kjv', name: 'KJV', full: 'King James Version', src: 'local' },
+  { id: 'web', name: 'WEB', full: 'World English Bible', src: 'local' },
+  { id: 'ylt', name: 'YLT', full: "Young's Literal Translation", src: 'local' },
+  // Original languages (build_original.py): one folder per testament, in BSB verse numbering.
+  { id: 'heb', name: 'Hebrew/Greek', full: 'Original languages: Hebrew OT (Westminster Leningrad Codex) + Greek NT (Statistical Restoration)', src: 'local', dir: b => b < NT_START ? 'heb' : 'grknt', rtl: b => b < NT_START, lang: b => b < NT_START ? 'he' : 'grc' },
+  { id: 'lxx', name: 'LXX/Greek', full: 'Greek Bible: Septuagint OT (Brenton\'s Greek text) + Greek NT (Statistical Restoration)', src: 'local', dir: b => b < NT_START ? 'lxx' : 'grknt', lang: () => 'grc' },
+  { id: 'niv', name: 'NIV', full: 'New International Version', src: 'apibible', bibleId: () => localStorage.getItem('ib.nivId') || '78a9f6124f344018-01' },
+];
+// Extra API.Bible translations you add in the menu: [{id, name, bibleId}] in localStorage.
+const extra = () => { try { return JSON.parse(localStorage.getItem('ib.apiTrs') || '[]'); } catch (e) { return []; } };
+export function translations() {
+  return [...BASE, ...extra().map(t => ({ id: t.id, name: t.name, full: `${t.name} (API.Bible)`, src: 'apibible', bibleId: () => t.bibleId }))];
+}
+export const trById = id => translations().find(t => t.id === id) || BASE[0];
+export const isLive = id => trById(id).src === 'apibible';
+export function addApiTranslation(name, bibleId) {
+  const list = extra(), id = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'tr' + list.length;
+  if (translations().some(t => t.id === id)) return null;
+  list.push({ id, name: name.toUpperCase(), bibleId }); localStorage.setItem('ib.apiTrs', JSON.stringify(list));
+  emit('translations');
+  return id;
+}
+export function removeApiTranslation(id) {
+  localStorage.setItem('ib.apiTrs', JSON.stringify(extra().filter(t => t.id !== id)));
+  emit('translations');
+}
+
+// ---- local files (one per book, kept in memory once loaded)
+const books = new Map();
+export function loadBook(kind, b) {
+  const key = kind + '.' + b;
+  if (!books.has(key)) books.set(key, fetch(`texts/${kind}/${B[b].code}.json`).then(r => {
+    if (!r.ok) throw new Error(r.status); return r.json();
+  }).catch(e => { books.delete(key); throw e; }));
+  return books.get(key);
+}
+
+// ---- BSB verse html (keeps red letter), split from bible.js blocks
+const bsbCache = new Map();
+export function bsbHtml(b, c) {
+  const k = b + '.' + c;
+  if (bsbCache.has(k)) return bsbCache.get(k);
+  const out = {}, tmp = document.createElement('div');
+  let v = 0, open = false;
+  for (const [kind, h] of B[b].ch[c]) {
+    if (kind === 'h') continue;
+    for (const part of h.split(/(<sup data-v="\d+">\d+<\/sup>)/)) {
+      const m = part.match(/^<sup data-v="(\d+)">/);
+      if (m) { v = +m[1]; continue; }
+      if (!v) continue;
+      // a red-letter span can run across verse numbers: reopen/close it per piece
+      const piece = (open ? '<span class="wj">' : '') + part;
+      const opens = (part.match(/<span class="wj">/g) || []).length, closes = (part.match(/<\/span>/g) || []).length;
+      open = open ? closes <= opens : opens > closes;
+      tmp.innerHTML = piece;
+      out[v] = ((out[v] || '') + ' ' + tmp.innerHTML).trim();
+    }
+  }
+  bsbCache.set(k, out);
+  return out;
+}
+
+// ---- live chapters (memory only, a handful at a time; cleared when you change notebooks)
+const live = new Map();
+on('notebook', () => live.clear());
+
+const escHtml = s => s.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
+// -> { verses: {v: html}, copyright?: string }.  Throws an Error with a message to show.
+export async function chapterVerses(id, b, c) {
+  const t = trById(id);
+  if (t.src === 'builtin') return { verses: bsbHtml(b, c) };
+  if (t.src === 'local') {
+    const arr = (await loadBook(t.dir ? t.dir(b) : t.id, b))[c] || [], verses = {};
+    arr.forEach((h, i) => { if (h) verses[i + 1] = h; });
+    return { verses };
+  }
+  const key = `${id}.${b}.${c}`;
+  if (!live.has(key)) {
+    live.set(key, fetchApiBible(t.bibleId(), b, c, t.name).then(r => {
+      const verses = {};
+      for (const [v, s] of Object.entries(r.verses)) verses[v] = escHtml(s);
+      return { verses, copyright: r.copyright };
+    }).catch(e => { live.delete(key); throw e; }));
+    while (live.size > 8) live.delete(live.keys().next().value);
+  }
+  return live.get(key);
+}
+
+// Original-language texts: their language (for fonts) and direction (Hebrew reads right to left).
+export const isRtl = (id, b) => { const t = trById(id); return !!(t.rtl && t.rtl(b)); };
+export const langOf = (id, b) => { const t = trById(id); return t.lang ? t.lang(b) : 'en'; };
+// Attributes to put on an element holding this text.
+export const textAttrs = (id, b) => `lang="${langOf(id, b)}"${isRtl(id, b) ? ' dir="rtl"' : ''}`;

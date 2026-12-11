@@ -1,0 +1,33 @@
+// InkBible entry point. Modules:
+//   core.js      shared state, constants, helpers, event hooks
+//   store.js     IndexedDB saving, migration
+//   geometry.js  stroke shapes (SVG paths)
+//   page.js      one chapter page (text, ink layers, verse positions)
+//   textboxes.js typed text boxes
+//   notes.js     sticky notes (icon on the page + panel with typing and handwriting)
+//   marks.js     bookmarks and ribbons
+//   mystuff.js   My Stuff drawer (bookmarks, notes list, history) and the Back button
+//   viewer.js    scrolling/zoom, continuous chapters, opening chapters
+//   ink.js       pen/highlighter/eraser input, finger gestures, undo
+//   search.js    references, Words / Topics / Meaning search
+//   apibible.js  live API.Bible fetch (NIV and others; never stored)
+//   theme.js     dark mode and red letter
+//   study.js     Study panel: Parallel translations, Cross-refs
+//   translations.js  every translation and where its text comes from (bible.js, texts/, API.Bible)
+//   notebooks.js translation switcher: each notebook = a translation + its own notes
+//   ui.js        toolbar, menu, picker, keys, backup
+import { st } from './core.js';
+import { layout, open } from './viewer.js';
+import './ink.js';
+import './search.js';
+import './theme.js';
+import './study.js';
+import { loadNotebooks } from './notebooks.js';
+import './mystuff.js';
+import { setTool, applySide } from './ui.js';
+
+setTool('pen');
+applySide();
+layout();
+Promise.all([document.fonts ? document.fonts.ready : null, loadNotebooks()]).then(() => open(st.b, st.c));
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

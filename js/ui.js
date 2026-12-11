@@ -1,0 +1,160 @@
+// Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
+import { $, B, NT_START, st, prefs, ask, on, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast } from './core.js';
+import { styleText, editActive } from './textboxes.js';
+import { allRecords, putRecords } from './store.js';
+import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './viewer.js';
+import { loadMarks, marks } from './marks.js';
+import { loadNotebooks } from './notebooks.js';
+import { closeNote } from './notes.js';
+import { undo, redo } from './ink.js';
+
+// ---- tools
+export function setTool(t) {
+  st.tool = t;
+  document.body.dataset.tool = t;
+  for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
+  if (t !== 'text' && document.activeElement && document.activeElement.closest && document.activeElement.closest('.tb')) document.activeElement.blur();
+  renderSwatches();
+}
+function renderSwatches() {
+  const kind = st.tool === 'hl' ? 'hl' : 'pen';
+  const box = $('#swatches');
+  box.innerHTML = '';
+  box.style.display = st.tool === 'erase' || st.tool === 'note' ? 'none' : '';
+  for (const c of (kind === 'hl' ? HL_COLORS : PEN_COLORS)) {
+    const b = document.createElement('button');
+    b.className = 'sw' + (st.color[kind] === c ? ' on' : '');
+    b.style.background = inkColor(c, kind === 'hl'); b.title = marks.colors[c] || 'Color';
+    b.onpointerdown = e => e.preventDefault();             // keep a text box focused
+    b.onclick = () => { st.color[kind] = c; prefs(); renderSwatches(); editActive(t => t.c = c); };
+    box.append(b);
+  }
+  // Thickness: three sizes, one tap each (pen and highlighter keep their own).
+  const wbox = $('#widths'), hl = st.tool === 'hl';
+  wbox.style.display = st.tool === 'pen' || hl ? '' : 'none';
+  wbox.innerHTML = '';
+  (hl ? HL_WIDTHS : WIDTHS).forEach((w, i) => {
+    const b = document.createElement('button');
+    b.className = 'wd' + ((hl ? st.hlWidth : st.width) === w ? ' on' : '');
+    b.title = ['Thin', 'Medium', 'Thick'][i];
+    b.innerHTML = `<i style="width:${hl ? 6 + i * 4 : 4 + i * 3}px;height:${hl ? 6 + i * 4 : 4 + i * 3}px${hl ? ';border-radius:2px;background:' + inkColor(st.color.hl, true) : ''}"></i>`;
+    b.onclick = () => { if (hl) st.hlWidth = w; else st.width = w; prefs(); renderSwatches(); };
+    wbox.append(b);
+  });
+  $('#tsize').style.display = st.tool === 'text' ? '' : 'none';
+  $('#straight').style.display = st.tool === 'hl' ? '' : 'none';
+  $('#straight').classList.toggle('on', st.hlStraight);
+  $('#tsize').value = st.tsize;
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('#tsize').onchange = () => { st.tsize = +$('#tsize').value; prefs(); editActive(t => t.s = st.tsize); };
+$('#straight').onclick = () => { st.hlStraight = !st.hlStraight; prefs(); renderSwatches(); };
+$('#undo').onclick = undo;
+$('#redo').onclick = redo;
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+$('#zoomIn').onclick = () => setZoom(st.zoom * 1.25);
+$('#zoomOut').onclick = () => setZoom(st.zoom / 1.25);
+$('#zoomPct').onclick = () => setZoom(1);
+$('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+
+// ---- menu settings
+export function applySide() {
+  document.body.classList.toggle('side-right', st.side === 'right');
+  for (const p of pages) { p.placeAll(); for (const t of p.texts) styleText(p, t); }
+}
+$('#marginSide').value = st.side;
+$('#marginSide').onchange = () => {
+  const crossing = pages.reduce((n, p) => n + p.strokes.filter(s => !s.z && s.bb[0] < SPLIT && s.bb[2] > SPLIT).length, 0);
+  st.side = $('#marginSide').value; prefs(); applySide();
+  if (crossing) toast(`${crossing} older stroke${crossing === 1 ? '' : 's'} cross the column line and may look off`);
+};
+$('#contain').checked = st.contain;
+$('#contain').onchange = () => { st.contain = $('#contain').checked; prefs(); };
+$('#lockZoom').checked = st.lock;
+$('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
+$('#scrollMode').checked = st.mode === 'scroll';
+$('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
+$('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
+$('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDraw').checked ? '1' : '0');
+
+// ---- keys
+addEventListener('keydown', e => {
+  if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); return back(); }
+  if (e.key === 'Escape') { document.querySelectorAll('.modal').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); return setZoom(st.zoom * 1.25); }
+  if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); return setZoom(st.zoom / 1.25); }
+  if ((e.ctrlKey || e.metaKey) && e.key === '0') { e.preventDefault(); return setZoom(1); }
+  if (e.target.matches('input, select, textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  else if (e.ctrlKey || e.metaKey || e.altKey) return;
+  else if (e.key === 'p') setTool('pen');
+  else if (e.key === 'h') setTool('hl');
+  else if (e.key === 'e') setTool('erase');
+  else if (e.key === 't') setTool('text');
+  else if (e.key === 'n') setTool('note');
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'ArrowRight') step(1);
+});
+
+// ---- modals & drawers
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => {
+  show(b.dataset.close, false);
+});
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.hidden = true; }));
+$('#menuBtn').onclick = () => show('menu');
+$('#helpBtn').onclick = () => { show('menu', false); show('help'); };
+
+// ---- book / chapter picker
+$('#nav').onclick = () => { pickBooks(); show('picker'); };
+function pickBooks() {
+  $('#pickTitle').textContent = 'Books';
+  const btn = (b, i) => `<button data-b="${i}" class="${i >= NT_START ? 'nt' : ''}">${b.name}</button>`;
+  $('#pickBody').innerHTML =
+    `<h4>Old Testament</h4><div class="grid">${B.slice(0, NT_START).map(btn).join('')}</div>` +
+    `<h4>New Testament</h4><div class="grid">${B.slice(NT_START).map((b, i) => btn(b, i + NT_START)).join('')}</div>`;
+  $('#pickBody').querySelectorAll('[data-b]').forEach(el => el.onclick = () => pickChapter(+el.dataset.b));
+}
+function pickChapter(b) {
+  if (B[b].ch.length === 1) { show('picker', false); return open(b, 0); }
+  $('#pickTitle').textContent = B[b].name;
+  $('#pickBody').innerHTML = `<div class="grid nums">${B[b].ch.map((_, i) => `<button data-c="${i}">${i + 1}</button>`).join('')}</div>`;
+  $('#pickBody').querySelectorAll('[data-c]').forEach(el => el.onclick = () => { show('picker', false); open(b, +el.dataset.c); });
+}
+
+// ---- backup
+$('#exportBtn').onclick = async () => {
+  await saveAll();
+  const all = await allRecords();
+  const blob = new Blob([JSON.stringify({ app: 'InkBible', exported: new Date().toISOString(), chapters: all })], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `InkBible notes ${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const n = Object.keys(all).length;
+  toast(`Exported ${n} chapter${n === 1 ? '' : 's'} of notes`);
+};
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.app !== 'InkBible' || !j.chapters) throw new Error('not an InkBible backup');
+    const keys = Object.keys(j.chapters);
+    if (!(await ask(`Import notes for ${keys.length} chapter(s)? Chapters in the file replace the same chapters here.`, { ok: 'Import' }))) return;
+    await saveAll();
+    closeNote();
+    await putRecords(j.chapters);
+    await loadMarks();
+    await loadNotebooks();
+    setMode(st.mode);                     // reload the loaded chapters from storage
+    toast(`Imported ${keys.length} chapter(s)`);
+  } catch (err) { ask('Import failed: ' + err.message, { alert: true }); }
+};
+addEventListener('visibilitychange', () => { if (document.hidden) saveAll(); });
+addEventListener('pagehide', () => saveAll());
+
+on('marks', renderSwatches);   // color names show as the swatches' tooltips
+on('theme', renderSwatches);

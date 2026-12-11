@@ -1,0 +1,268 @@
+// Search: references ("Jn 3:16"), and three result tabs: Words (exact words), Topics (Nave's), Meaning (on-device AI).
+import { $, B, NT_START, st, esc, show, toast } from './core.js';
+import { open } from './viewer.js';
+
+const ALIAS = { jn: 'JHN', jhn: 'JHN', mt: 'MAT', mk: 'MRK', mr: 'MRK', lk: 'LUK', ps: 'PSA', pss: 'PSA', psalm: 'PSA',
+  psalms: 'PSA', psa: 'PSA', songofsongs: 'SNG', songofsolomon: 'SNG',
+  pr: 'PRO', prv: 'PRO', jg: 'JDG', jdg: 'JDG', ezk: 'EZK', jl: 'JOL', nm: 'NUM', dt: 'DEU', sos: 'SNG', song: 'SNG',
+  php: 'PHP', phil: 'PHP', phm: 'PHM', philem: 'PHM', jas: 'JAS', jm: 'JAS', jud: 'JUD', jude: 'JUD', rv: 'REV', re: 'REV',
+  ac: 'ACT', ro: 'ROM', rm: 'ROM', ga: 'GAL', ep: 'EPH', col: 'COL', ti: 'TIT', hb: 'HEB', ec: 'ECC', qoh: 'ECC',
+  ex: 'EXO', gn: 'GEN', lv: 'LEV', jsh: 'JOS', ru: 'RUT', ne: 'NEH', es: 'EST', jb: 'JOB', is: 'ISA', je: 'JER',
+  la: 'LAM', dn: 'DAN', ho: 'HOS', am: 'AMO', ob: 'OBA', jon: 'JON', mi: 'MIC', na: 'NAM', zp: 'ZEP',
+  hg: 'HAG', zc: 'ZEC', ml: 'MAL' };
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+export function findBook(name) {
+  const n = norm(name);
+  if (!n) return -1;
+  for (const [i, b] of B.entries()) if (norm(b.name) === n || b.code.toLowerCase() === n) return i;
+  if (ALIAS[n]) return B.findIndex(b => b.code === ALIAS[n]);
+  return B.findIndex(b => norm(b.name).startsWith(n) && n.length >= 2);
+}
+export function parseRef(q) {
+  const m = q.trim().match(/^((?:[1-3]\s*)?[a-z][a-z .]*?)\s*(\d+)?(?:\s*[:.]\s*(\d+))?$/i);
+  if (!m) return null;
+  const b = findBook(m[1]);
+  if (b < 0) return null;
+  const c = m[2] ? +m[2] - 1 : 0;
+  if (c < 0 || c >= B[b].ch.length) return null;
+  if (!m[2] && B[b].ch.length > 1 && m[1].trim().split(/\s+/).length > 1) return null;  // "love one" isn't a book
+  return { b, c, v: m[3] ? +m[3] : null };
+}
+
+let INDEX = null;                        // [{b, c, v, t (plain), l (lowercase)}]
+function buildIndex() {
+  INDEX = [];
+  const tmp = document.createElement('div');
+  B.forEach((bk, b) => bk.ch.forEach((blocks, c) => {
+    let cur = null;
+    for (const [k, h] of blocks) {
+      if (k === 'h') continue;
+      for (const part of h.split(/(?=<sup data-v=)/)) {
+        const m = part.match(/^<sup data-v="(\d+)">\d+<\/sup>/);
+        tmp.innerHTML = m ? part.slice(m[0].length) : part;
+        const t = tmp.textContent;
+        if (m) { cur = { b, c, v: +m[1], t }; INDEX.push(cur); }
+        else if (cur) cur.t += ' ' + t;
+      }
+    }
+  }));
+  for (const r of INDEX) { r.t = r.t.replace(/\s+/g, ' ').trim(); r.l = fold(r.t); }
+}
+const fold = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Search has three tabs: Words (exact words), Topics (Nave's Topical Bible), Meaning (AI, by meaning).
+let lastQ = '', rtab = localStorage.getItem('ib.rtab') || 'words';
+const inScope = b => { const sc = $('#scope').value; return sc === 'all' || (sc === 'ot' ? b < NT_START : sc === 'nt' ? b >= NT_START : b === st.b); };
+const hitHtml = (r, i, body) => `<button class="hit" data-i="${i}"><b>${B[r.b].name} ${r.c + 1}:${r.v}</b>${body}</button>`;
+function bindHits(list) {
+  $('#rlist').querySelectorAll('.hit').forEach(el => el.onclick = () => {
+    const r = list[+el.dataset.i];
+    if (innerWidth < 900) show('results', false);
+    open(r.b, r.c, r.v);
+  });
+}
+
+function wordSearch(q) {
+  if (!INDEX) buildIndex();
+  const terms = [];
+  fold(q).replace(/"([^"]+)"|(\S+)/g, (_, ph, w) => terms.push((ph || w).trim()));
+  if (!terms.length) return { res: [], hl: null };
+  const tests = terms.map(t => new RegExp((/^\w/.test(t) ? '\\b' : '') + reEsc(t).replace(/\\\*$/, '\\w*'), 'i'));
+  const res = INDEX.filter(r => inScope(r.b) && tests.every(re => re.test(r.l)));
+  const hl = new RegExp('(' + terms.map(t => (/^\w/.test(t) ? '\\b' : '') + reEsc(t.replace(/\*$/, ''))).join('|') + ')', 'gi');
+  return { res, hl };
+}
+function renderWords(w) {
+  const shown = w.res.slice(0, 400);
+  $('#rlist').innerHTML = shown.map((r, i) => hitHtml(r, i, esc(r.t).replace(w.hl, '<mark>$1</mark>'))).join('') +
+    (w.res.length > 400 ? `<p class="fine">Showing the first 400. Add words or narrow the scope.</p>` : '') +
+    (w.res.length ? '' : '<p class="fine">No verses contain all of those words. Try the Topics or Meaning tab.</p>');
+  bindHits(shown);
+}
+
+// ---- Topics (Nave's)
+const TOPIC_BY_NAME = new Map((window.TOPICS || []).map(t => [t[0], t]));
+const small = new Set(['of', 'the', 'and', 'in', 'to', 'a', 'an', 'for', 'on', 'by', 'with', 'or', 'as', 'at']);
+const tcase = s => s.toLowerCase().replace(/[a-z][a-z']*/g, (w, i) => i && small.has(w) ? w : w[0].toUpperCase() + w.slice(1));
+function topicSearch(q) {
+  const qq = fold(q).replace(/["*]/g, '').trim(), words = qq.split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const stem = w => w.replace(/(ies|es|s|ing|ed|ness)$/, '');
+  const res = [];
+  for (const t of window.TOPICS || []) {
+    const n = t[0].toLowerCase();
+    let score = 0;
+    if (n === qq) score = 100;
+    else if (n.startsWith(qq)) score = 70;
+    else if (words.every(w => n.includes(stem(w)))) score = 50;
+    else {
+      const hits = t[1].filter(l => words.every(w => l[1].toLowerCase().includes(stem(w)))).length;
+      if (hits) score = 10 + Math.min(hits, 20);
+    }
+    if (score) res.push({ t, score: score - n.length / 100 });
+  }
+  return res.sort((a, b) => b.score - a.score).slice(0, 80).map(r => r.t);
+}
+const refCount = t => t[1].reduce((n, l) => n + (l[2] ? l[2].split(' ').length : 0), 0);
+function renderTopicList(list) {
+  $('#rlist').innerHTML = list.length
+    ? list.map((t, i) => `<button class="hit topic" data-t="${i}"><b>${esc(tcase(t[0]))}</b><span class="fine">${t[1].length} heading${t[1].length === 1 ? '' : 's'} · ${refCount(t)} references</span></button>`).join('')
+    : '<p class="fine">No Nave\'s topics match. Try another word (e.g. "anger" rather than "angry"), or the Meaning tab.</p>';
+  $('#rlist').querySelectorAll('[data-t]').forEach(el => el.onclick = () => openTopic(list[+el.dataset.t], () => renderTopicList(list)));
+}
+function parseNaveRef(s) {
+  const m = s.match(/^(\d+)\.(\d+)\.(\d+)(?:-(\d+)(?:\.(\d+))?)?$/);
+  if (!m) return null;
+  const r = { b: +m[1], c: +m[2], v1: +m[3], v2: m[4] ? +(m[5] ? m[5] : m[4]) : 0, c2: m[5] ? +m[4] : 0 };
+  if (!B[r.b] || !B[r.b].ch[r.c - 1]) return null;
+  return r;
+}
+function refLabel(r) {
+  const n = B[r.b].name;
+  if (!r.v1) return `${n} ${r.c}`;
+  if (r.c2) return `${n} ${r.c}:${r.v1}–${r.c2}:${r.v2}`;
+  return `${n} ${r.c}:${r.v1}${r.v2 ? '–' + r.v2 : ''}`;
+}
+let VERSE = null;
+export function verseText(b, c, v) {
+  if (!INDEX) buildIndex();
+  if (!VERSE) { VERSE = new Map(); for (const r of INDEX) VERSE.set(`${r.b}.${r.c + 1}.${r.v}`, r.t); }
+  return VERSE.get(`${b}.${c}.${v}`);
+}
+function refText(r) {
+  if (!r.v1) return (verseText(r.b, r.c, 1) || '') + ' …';
+  const last = r.c2 ? 999 : (r.v2 || r.v1), out = [];
+  for (let v = r.v1; v <= Math.min(last, r.v1 + 5); v++) { const t = verseText(r.b, r.c, v); if (t) out.push(`<sup>${v}</sup>${esc(t)}`); else break; }
+  return out.join(' ') + (last > r.v1 + 5 ? ' …' : '');
+}
+function openTopic(t, back) {
+  const refsOf = l => l[2] ? l[2].split(' ').map(parseNaveRef).filter(Boolean) : [];
+  const body = t[1].map((l, i) => {
+    const refs = refsOf(l);
+    const label = l[3]
+      ? `<a href="#" class="see" data-see="${esc(l[3])}">See ${esc(tcase(l[3]))}</a>`
+      : `<span class="tl">${esc(/[a-z]/.test(l[1] || '') ? l[1] : tcase(l[1] || ''))}</span>`;
+    return `<div class="tline d${l[0]}">${label}${refs.length ? ` <button class="show" data-l="${i}">show verses</button>` : ''}
+      <div class="chips">${refs.map((r, j) => `<a href="#" class="chip" data-l="${i}" data-r="${j}">${refLabel(r)}</a>`).join('')}</div>
+      <div class="vtext" data-l="${i}" hidden></div></div>`;
+  }).join('');
+  $('#rlist').innerHTML = `<div class="thead"><button class="back">‹ Back</button><b>${esc(tcase(t[0]))}</b></div>${body}
+    <p class="fine">From Nave's Topical Bible (public domain), via BibleData by Brady Stephenson (CC BY 4.0). Nave's verse numbers follow the KJV and may differ by a verse in a few places.</p>`;
+  $('#rlist').scrollTop = 0;
+  $('#rlist .back').onclick = back;
+  $('#rlist').querySelectorAll('.chip').forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const r = refsOf(t[1][+a.dataset.l])[+a.dataset.r];
+    if (innerWidth < 900) show('results', false);
+    open(r.b, r.c - 1, r.v1 || null);
+  });
+  $('#rlist').querySelectorAll('.show').forEach(btn => btn.onclick = () => {
+    const box = $(`#rlist .vtext[data-l="${btn.dataset.l}"]`);
+    if (box.hidden) box.innerHTML = refsOf(t[1][+btn.dataset.l]).map(r => `<p><b>${refLabel(r)}</b> ${refText(r)}</p>`).join('');
+    box.hidden = !box.hidden;
+    btn.textContent = box.hidden ? 'show verses' : 'hide verses';
+  });
+  $('#rlist').querySelectorAll('.see').forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const target = TOPIC_BY_NAME.get(a.dataset.see) || TOPIC_BY_NAME.get(a.dataset.see.split(',')[0].trim());
+    if (target) openTopic(target, () => openTopic(t, back)); else toast('That topic isn\'t in this copy of Nave\'s');
+  });
+}
+
+// ---- Meaning (semantic search, runs on the device)
+// The verse vectors (semantic.bin) were made by build_semantic.py with the same model the browser runs here.
+const TFJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+const SEM = { meta: null, vecs: null, embed: null, loading: null };
+export function loadSemantic(progress) {
+  return SEM.loading ||= (async () => {
+    progress('Loading verse data…');
+    const [meta, buf] = await Promise.all([fetch('semantic.json').then(r => r.json()), fetch('semantic.bin').then(r => r.arrayBuffer())]);
+    SEM.meta = meta; SEM.vecs = new Int8Array(buf);
+    progress('Loading the AI model (first time only, about 35 MB)…');
+    const T = await import(TFJS);
+    T.env.allowLocalModels = false;
+    const extractor = await T.pipeline('feature-extraction', meta.model, {
+      dtype: 'q8',
+      progress_callback: p => { if (p.status === 'progress' && p.file && p.file.endsWith('.onnx')) progress(`Loading the AI model… ${Math.round(p.progress)}%`); },
+    });
+    SEM.embed = async text => (await extractor(text, { pooling: meta.pooling, normalize: true })).data;
+    localStorage.setItem('ib.semantic', '1');
+  })().catch(err => { SEM.loading = null; throw err; });
+}
+export async function meaningSearch(q) {
+  const qv = await SEM.embed(SEM.meta.query_prefix + q);
+  const { dim, count, refs } = SEM.meta, V = SEM.vecs, scores = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    let s = 0;
+    for (let j = 0, o = i * dim; j < dim; j++) s += V[o + j] * qv[j];
+    scores[i] = s;
+  }
+  const order = Array.from(scores.keys()).filter(i => inScope(refs[i][0])).sort((a, b) => scores[b] - scores[a]);
+  const res = [], taken = new Set();
+  for (const i of order) {                    // skip near-duplicates (neighboring verses of a hit)
+    const [b, c, v] = refs[i];
+    if ([-2, -1, 0, 1, 2].some(d => taken.has(`${b}.${c}.${v + d}`))) continue;
+    taken.add(`${b}.${c}.${v}`);
+    res.push({ b, c, v, s: scores[i] * SEM.meta.scale / 127 });
+    if (res.length >= 60) break;
+  }
+  return res;
+}
+async function renderMeaning(q) {
+  const list = $('#rlist');
+  if (!SEM.embed) {
+    if (!localStorage.getItem('ib.semantic')) {
+      list.innerHTML = `<div class="sem-off"><p><b>Meaning search</b> finds verses about an idea even when they don't use your words (try <i>God's care when I'm worried</i>).</p>
+        <p class="fine">It runs a small AI model on this device. The first time, it downloads about 50 MB (the model plus verse data); after that it works offline. Nothing you type is sent anywhere.</p>
+        <button id="semOn">Turn on meaning search</button></div>`;
+      $('#semOn').onclick = () => { localStorage.setItem('ib.semantic', '1'); renderMeaning(q); };
+      return;
+    }
+    try { await loadSemantic(msg => list.innerHTML = `<p class="fine">${msg}</p>`); }
+    catch (err) { list.innerHTML = `<p class="fine">Couldn't load meaning search (${esc(err.message || String(err))}). The first load needs an internet connection.</p>`; return; }
+  }
+  if (q !== lastQ || rtab !== 'meaning') return;
+  list.innerHTML = '<p class="fine">Searching…</p>';
+  if (!INDEX) buildIndex();
+  const res = await meaningSearch(q);
+  if (q !== lastQ || rtab !== 'meaning') return;
+  const top = res.length ? res[0].s : 1;
+  list.innerHTML = `<p class="fine">Closest in meaning first. These are suggestions; read them in context.</p>` +
+    res.map((r, i) => hitHtml({ b: r.b, c: r.c, v: r.v }, i,
+      `<span class="bar" style="width:${Math.max(8, Math.round(100 * r.s / top))}%"></span>${esc(verseText(r.b, r.c + 1, r.v) || '')}`)).join('');
+  bindHits(res);
+}
+
+function setTab(t) {
+  rtab = t; localStorage.setItem('ib.rtab', t);
+  document.querySelectorAll('#rtabs [data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === t));
+  $('#rlist').scrollTop = 0;
+  if (t === 'words') renderWords(search.words);
+  else if (t === 'topics') renderTopicList(search.topics);
+  else renderMeaning(lastQ);
+}
+function search(q) {
+  lastQ = q;
+  search.words = wordSearch(q);
+  search.topics = topicSearch(q);
+  $('#rt-words').textContent = `Words ${search.words.res.length}`;
+  $('#rt-topics').textContent = `Topics ${search.topics.length}`;
+  show('results');
+  // Stay on the last-used tab unless it found nothing.
+  let t = rtab;
+  if (t === 'words' && !search.words.res.length) t = search.topics.length ? 'topics' : 'meaning';
+  if (t === 'topics' && !search.topics.length) t = search.words.res.length ? 'words' : 'meaning';
+  setTab(t);
+  if (t !== rtab) rtab = t;
+}
+document.querySelectorAll('#rtabs [data-rt]').forEach(b => b.onclick = () => lastQ && setTab(b.dataset.rt));
+$('#searchForm').onsubmit = e => {
+  e.preventDefault();
+  const q = $('#q').value.trim();
+  if (!q) return;
+  const ref = parseRef(q);
+  if (ref) { show('results', false); open(ref.b, ref.c, ref.v); $('#q').blur(); return; }
+  search(q); $('#q').blur();
+};
+$('#scope').onchange = () => lastQ && search(lastQ);

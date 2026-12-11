@@ -1,0 +1,230 @@
+// Study panel (beside the page, like Olive Tree's Resource Guide). It follows the verse you're reading;
+// tapping a verse number on the page focuses that verse. Tabs:
+//   Parallel   the chapter in any translations you pick (translations.js: BSB, BLB, KJV, WEB, YLT, NIV, ...)
+//   Words      the verse's Hebrew/Greek, a tapped word's parsing and meaning, and every place it's used (words.js)
+//   Commentary  19 public-domain commentaries, each with a short background (commentary.js)
+//   Gospels    the same event in Matthew, Mark, Luke and John (parallels.js)
+//   Cross-refs OpenBible.info cross-references for the focus verse (texts/xref/), most votes first
+import { $, B, st, esc, on, emit, refName, show } from './core.js';
+import { open, here, scroller } from './viewer.js';
+import { verseText } from './search.js';
+import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
+import { renderVerseWords, verseWords, rowForToken } from './words.js';
+import { renderCommentary, commFocus } from './commentary.js';
+import { renderGospels, setSynopsisNav } from './parallels.js';
+
+const panel = $('#study'), body = $('#studyBody');
+let tab = localStorage.getItem('ib.stTab') || 'par';
+let trs = (() => { try { return JSON.parse(localStorage.getItem('ib.trs')) || ['bsb', 'kjv']; } catch (e) { return ['bsb', 'kjv']; } })();
+let focus = null;                        // {b, c, v}
+let shown = null;                        // "b.c.tab.trs" of what's rendered
+let pinned = null;                       // scrollTop when a verse was tapped (stops following until you scroll away)
+let xrefShowAll = false;
+let comm = localStorage.getItem('ib.comm') || 'matthew-henry', gpAlt = 0;
+let wordSel = null;                      // selected word (row in BSB order) in the Words tab
+
+const bsbVerse = (b, c, v) => verseText(b, c + 1, v);
+
+// ---- open / close / dock
+const isOpen = () => !panel.hidden;
+export function openStudy(t) {
+  if (t) setTab(t, false);
+  show('study'); $('#studyBtn').classList.add('on');
+  dock();
+  if (!focus) focus = here();
+  render(true);
+}
+function closeStudy() { show('study', false); $('#studyBtn').classList.remove('on'); dock(); }
+// On wide screens the panel sits beside the page instead of over it.
+function dock() {
+  const d = isOpen() && innerWidth >= 1000;
+  if (d === document.body.classList.contains('docked')) return;
+  document.body.classList.toggle('docked', d);
+  emit('resized');
+}
+addEventListener('resize', dock);
+$('#studyBtn').onclick = () => isOpen() ? closeStudy() : openStudy();
+$('#studyClose').onclick = closeStudy;
+// The toolbar's NIV button opens Parallel with the NIV turned on.
+
+function setTab(t, draw = true) {
+  tab = t; localStorage.setItem('ib.stTab', t);
+  document.querySelectorAll('#sttabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  if (draw) render(true);
+}
+document.querySelectorAll('#sttabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+setTab(tab, false);
+function setTrs(list) { trs = translations().map(t => t.id).filter(id => list.includes(id)); localStorage.setItem('ib.trs', JSON.stringify(trs)); }
+
+// ---- following the reader
+function setFocus(f, opts = {}) {
+  if (!f) return;
+  const same = focus && focus.b === f.b && focus.c === f.c && focus.v === f.v;
+  if (!focus || focus.v !== f.v || focus.c !== f.c || focus.b !== f.b) { xrefShowAll = false; wordSel = null; gpAlt = 0; }
+  focus = f;
+  $('#stRef').textContent = `${refName(f.b, f.c)}:${f.v}`;
+  if (!isOpen()) return;
+  if (same && !opts.force) return;
+  render(false);
+}
+let srq = 0;
+scroller.addEventListener('scroll', () => {
+  if (!isOpen() || srq) return;
+  srq = setTimeout(() => {
+    srq = 0;
+    if (pinned != null && Math.abs(scroller.scrollTop - pinned) < scroller.clientHeight) return;
+    pinned = null;
+    setFocus(here());
+  }, 200);
+});
+// Tapping a verse number on the page.
+on('verseTap', f => { pinned = scroller.scrollTop; if (!isOpen()) { focus = f; openStudy(); } else setFocus(f, { force: true }); });
+$('#stPrev').onclick = () => stepVerse(-1);
+$('#stNext').onclick = () => stepVerse(1);
+function stepVerse(d) {
+  if (!focus) return;
+  const n = Object.keys(verseCount(focus.b, focus.c)).length;
+  pinned = scroller.scrollTop;
+  setFocus({ ...focus, v: Math.min(Math.max(1, focus.v + d), n) });
+}
+const counts = new Map();
+function verseCount(b, c) {          // {v: true} for verses in the BSB chapter
+  const k = b + '.' + c;
+  if (!counts.has(k)) { const o = {}; for (const m of B[b].ch[c].map(x => x[1]).join('').matchAll(/data-v="(\d+)"/g)) o[m[1]] = true; counts.set(k, o); }
+  return counts.get(k);
+}
+
+// ---- rendering
+async function render(force) {
+  if (!focus) focus = here();
+  if (!focus) return;
+  $('#stRef').textContent = `${refName(focus.b, focus.c)}:${focus.v}`;
+  const key = `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v + xrefShowAll : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
+  if (force || key !== shown) {
+    shown = key;
+    if (tab === 'par') await renderParallel(key);
+    else if (tab === 'words') await renderWords(key);
+    else if (tab === 'comm') { await renderCommentary(body, focus, comm, links); commFocus(body, focus.v, true); return; }
+    else if (tab === 'gp') { await renderGospels(body, focus, gpAlt, links); body.scrollTop = 0; return; }
+    else await renderXref(key);
+  }
+  if (tab === 'par') markFocus();
+  if (tab === 'comm') commFocus(body, focus.v, true);
+}
+
+const links = {
+  go: (b, c, v) => { pinned = null; if (innerWidth < 1000) closeStudy(); open(b, c, v); },
+  pick: id => { comm = id; localStorage.setItem('ib.comm', id); render(true); },
+  alt: j => { gpAlt = j; render(true); },
+  redraw: () => render(true),
+};
+setSynopsisNav(links.go);
+// "Word study" from a Greek word in the synopsis: open the Words tab on that word.
+on('wordStudy', f => {
+  pinned = scroller.scrollTop;
+  focus = { b: f.b, c: f.c, v: f.v }; wordSel = f.row; xrefShowAll = false;
+  setTab('words', false);
+  if (!isOpen()) openStudy(); else render(true);
+});
+on('notebook', () => { if (isOpen() && tab === 'gp') render(true); });
+
+async function renderWords(key) {
+  try {
+    await renderVerseWords(body, focus, wordSel, {
+      select: i => { wordSel = i; render(); },
+      go: (b, c, v) => { pinned = null; open(b, c, v); },
+    });
+  } catch (e) { body.innerHTML = `<p class="fine">Couldn't load the word data (each book downloads the first time you open it).</p>`; }
+  body.scrollTop = 0;
+}
+// A word tapped on the page (words.js wordAtPoint): show it in the Words tab.
+on('wordTap', async f => {
+  pinned = scroller.scrollTop;
+  let sel = null;
+  if (st.nbTr === 'bsb') { try { sel = rowForToken(await verseWords(f.b, f.c, f.v), f.text, f.k); } catch (e) { } }
+  focus = { b: f.b, c: f.c, v: f.v }; wordSel = sel; xrefShowAll = false;
+  if (tab !== 'words') setTab('words', false);
+  if (!isOpen()) openStudy(); else render(true);
+});
+
+async function renderParallel(key) {
+  const { b, c } = focus;
+  const chips = translations().map(t => `<button class="trchip${trs.includes(t.id) ? ' on' : ''}" data-tr="${t.id}" title="${t.full}">${t.name}</button>`).join('');
+  body.innerHTML = `<div class="trbar">${chips}</div><div class="par"><p class="fine">Loading…</p></div>`;
+  body.querySelectorAll('[data-tr]').forEach(el => el.onclick = () => {
+    const id = el.dataset.tr;
+    setTrs(trs.includes(id) ? trs.filter(x => x !== id) : [...trs, id]);
+    render(true);
+  });
+  if (!trs.length) { body.querySelector('.par').innerHTML = '<p class="fine">Pick one or more translations above.</p>'; return; }
+  const data = {}, notes = [];
+  await Promise.all(trs.map(async id => {
+    const t = translations().find(x => x.id === id);
+    if (!t) return;
+    try {
+      const r = await chapterVerses(id, b, c);
+      data[id] = r.verses;
+      if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} Scripture text via <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a>. Shown live; not saved.</p>`);
+    } catch (e) {
+      notes.push(`<p class="fine">${t.src === 'local' ? `Couldn't load the ${t.name} (each book downloads the first time you open it).` : esc(e.message)}</p>`);
+    }
+  }));
+  if (shown !== key) return;                     // moved on while loading
+  const vs = Object.keys(verseCount(b, c)).map(Number);
+  const get = (id, v) => (data[id] || {})[v] || '';
+  const one = trs.length === 1;
+  body.querySelector('.par').innerHTML = `<h3>${refName(b, c)}</h3>` + vs.map(v => `<div class="pv" data-v="${v}"><button class="pvn" data-v="${v}" title="Focus this verse">${v}</button>` +
+    trs.map(id => { const t = get(id, v); return t ? `<div class="pl" ${textAttrs(id, b)}>${one ? '' : `<span class="trl">${(translations().find(x => x.id === id) || {}).name || id}</span>`}${t}</div>` : ''; }).join('') + '</div>').join('') + notes.join('');
+  body.querySelectorAll('.pvn').forEach(el => el.onclick = async () => {
+    const v = +el.dataset.v;
+    setFocus({ b, c, v });
+    await open(b, c, v, { noHistory: true });         // bring the page to that verse too
+    pinned = scroller.scrollTop;
+  });
+}
+function markFocus() {
+  const par = body.querySelector('.par'); if (!par) return;
+  par.querySelectorAll('.pv.on').forEach(e => e.classList.remove('on'));
+  const el = par.querySelector(`.pv[data-v="${focus.v}"]`);
+  if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'nearest' }); if (el.offsetTop - body.scrollTop > body.clientHeight * 0.6 || el.offsetTop < body.scrollTop) body.scrollTop = el.offsetTop - 60; }
+}
+
+// "44.5.8" / "61.4.9-61.4.10" -> {b, c, v, b2, c2, v2}
+function parseTarget(t) {
+  const [a, z] = t.split('-'), [b, c, v] = a.split('.').map(Number);
+  const r = { b, c, v };
+  if (z) { const [b2, c2, v2] = z.split('.').map(Number); Object.assign(r, { b2, c2, v2 }); }
+  return r;
+}
+function targetLabel(r) {
+  let s = `${B[r.b].name} ${r.c}:${r.v}`;
+  if (r.b2 != null) s += r.b2 !== r.b ? `–${B[r.b2].name} ${r.c2}:${r.v2}` : r.c2 !== r.c ? `–${r.c2}:${r.v2}` : r.v2 !== r.v ? `–${r.v2}` : '';
+  return s;
+}
+function targetText(r) {
+  const last = r.b2 == null || r.b2 !== r.b || r.c2 !== r.c ? r.v : r.v2, out = [];
+  for (let v = r.v; v <= Math.min(last, r.v + 2); v++) { const t = verseText(r.b, r.c, v); if (t) out.push((last > r.v ? `<sup>${v}</sup>` : '') + esc(t)); }
+  return out.join(' ') + (last > r.v + 2 || (r.b2 != null && r.c2 !== r.c) ? ' …' : '');
+}
+
+async function renderXref(key) {
+  const { b, c, v } = focus;
+  body.innerHTML = '<p class="fine">Loading…</p>';
+  let list;
+  try { list = ((await loadBook('xref', b))[c] || {})[v] || []; }
+  catch (e) { body.innerHTML = '<p class="fine">Couldn\'t load cross-references (they download the first time you open each book).</p>'; return; }
+  if (shown !== key) return;
+  const LIMIT = 25, rows = xrefShowAll ? list : list.slice(0, LIMIT);
+  body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${esc(bsbVerse(b, c, v) || '')}</p>` +
+    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<button class="xr" data-i="${i}"><b>${targetLabel(r)}</b>${targetText(r)}</button>`; }).join('')
+      : '<p class="fine">No cross-references for this verse.</p>') +
+    (list.length > LIMIT && !xrefShowAll ? `<button class="add" id="xrAll">Show all ${list.length}</button>` : '') +
+    '<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes. Tap one to go there; ⮌ comes back.</p>';
+  body.querySelectorAll('.xr').forEach(el => el.onclick = () => {
+    const r = parseTarget(rows[+el.dataset.i][0]);
+    if (innerWidth < 1000) closeStudy();
+    open(r.b, r.c - 1, r.v);
+  });
+  const all = $('#xrAll'); if (all) all.onclick = () => { xrefShowAll = true; render(true); };
+}
+on('translations', () => { if (isOpen() && tab === 'par') render(true); });

@@ -1,0 +1,215 @@
+// The scrolling view: chapter pages stacked in #doc (scaled as one), zoom, and moving between chapters.
+// Two modes: 'scroll' keeps a few chapters loaded around where you are and adds the next/previous one
+// as you near an edge; 'page' shows one chapter at a time.
+import { $, B, st, PAGE_W, MAX_W, GAP, prefs, on, emit, neighbor, refName } from './core.js';
+import { ChapterPage } from './page.js';
+
+export const scroller = $('#scroll');
+const sizer = $('#sizer'), doc = $('#doc');
+export const pages = [];                 // loaded pages, top to bottom
+const KEEP = 5;                          // most chapters kept loaded in scroll mode
+let current = null, gen = 0, extending = false;
+
+export function layout() {
+  const fit = Math.min(scroller.clientWidth, MAX_W) / PAGE_W, oldK = st.k, top = scroller.scrollTop;
+  st.k = fit * (st.lock ? 1 : st.zoom);
+  doc.style.transform = `scale(${st.k})`;
+  doc.style.setProperty('--ico', Math.max(40, 30 / st.k) + 'px');   // sticky notes stay tappable when zoomed out
+  sizer.style.width = PAGE_W * st.k + 'px';
+  sizer.style.height = doc.offsetHeight * st.k + 'px';
+  if (oldK !== st.k && pages.length) scroller.scrollTop = top * st.k / oldK;   // keep your place when the scale changes
+  scroller.classList.toggle('locked', st.lock);
+  $('#zoomPct').textContent = Math.round((st.lock ? 1 : st.zoom) * 100) + '%';
+  document.body.classList.toggle('zlock', st.lock);
+  document.body.classList.toggle('mode-scroll', st.mode === 'scroll');
+}
+addEventListener('resize', () => layout());
+new ResizeObserver(() => { document.documentElement.style.setProperty('--barH', $('#bar').offsetHeight + 'px'); layout(); }).observe($('#bar'));
+on('resized', () => layout());
+
+export function setZoom(z, cx = scroller.clientWidth / 2, cy = scroller.clientHeight / 2) {
+  if (st.lock) return;
+  z = Math.min(5, Math.max(0.5, z));
+  const px = (scroller.scrollLeft + cx - sizer.offsetLeft) / st.k;
+  const py = (scroller.scrollTop + cy - sizer.offsetTop) / st.k;
+  st.zoom = z;
+  layout();
+  scroller.scrollLeft = px * st.k + sizer.offsetLeft - cx;
+  scroller.scrollTop = py * st.k + sizer.offsetTop - cy;
+  clearTimeout(setZoom.t); setZoom.t = setTimeout(prefs, 500);
+}
+export function setLock(lock) {
+  const top = scroller.scrollTop / st.k;
+  st.lock = lock; prefs();
+  layout(); scroller.scrollLeft = 0; scroller.scrollTop = top * st.k;
+}
+
+// ---- saving (pages mark themselves dirty; saved together shortly after)
+let saveTimer;
+on('dirty', () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveAll, 400); });
+export function saveAll() { clearTimeout(saveTimer); return Promise.all(pages.map(p => p.save())); }
+
+// ---- pages
+async function makePage(b, c) { const p = new ChapterPage(b, c); await p.load(); return p; }
+function insert(p, atStart) {
+  const before = doc.offsetHeight;
+  if (atStart) { doc.prepend(p.el); pages.unshift(p); } else { doc.append(p.el); pages.push(p); }
+  p.render();
+  layout();
+  if (atStart) scroller.scrollTop += (doc.offsetHeight - before) * st.k;
+}
+async function unload(p) {
+  await p.save();
+  const i = pages.indexOf(p); if (i < 0) return;
+  const above = p.el.offsetTop < (current ? current.el.offsetTop : 0);
+  const h = p.el.offsetHeight + GAP;
+  p.el.remove(); pages.splice(i, 1);
+  layout();
+  if (above) scroller.scrollTop -= h * st.k;
+  emit('unload', p);
+}
+export const pageFor = (b, c) => pages.find(p => p.b === b && p.c === c);
+
+function setCurrent(p) {
+  if (p === current) return;
+  current = p;
+  st.b = p.b; st.c = p.c;
+  localStorage.setItem('ib.pos', JSON.stringify({ b: p.b, c: p.c }));
+  $('#nav').textContent = refName(p.b, p.c);
+  document.title = `${refName(p.b, p.c)} · InkBible`;
+  emit('chapter', p);
+}
+export const currentPage = () => current;
+
+// Which page is at the reading line (30 % down the screen)?
+function pageAtLine() {
+  const y = (scroller.scrollTop + scroller.clientHeight * 0.3) / st.k;
+  let best = pages[0];
+  for (const p of pages) if (p.el.offsetTop <= y) best = p;
+  return best;
+}
+
+// Where you are: the chapter and verse at a line `frac` of the way down the screen.
+export function here(frac = 0.15) {
+  if (!pages.length) return null;
+  const y = (scroller.scrollTop + Math.max(100, Math.min(scroller.clientHeight * frac, 140))) / st.k;   // jumps put a verse 90 px down
+  let p = pages[0];
+  for (const q of pages) if (q.el.offsetTop <= y) p = q;
+  return { b: p.b, c: p.c, v: p.verseAt(y - p.el.offsetTop) };
+}
+
+// Back: jumps (search, picker, references, bookmarks) remember where you were.
+const backStack = [];
+export const canBack = () => backStack.length > 0;
+export function back() {
+  const h = backStack.pop(); emit('back');
+  if (h) open(h.b, h.c, h.v, { noHistory: true });
+}
+
+// Open a chapter (and optionally scroll to a verse). Reuses the page if it's already loaded.
+export async function open(b, c, verse, opts = {}) {
+  if (!opts.noHistory && current) {
+    const h = here();
+    if (h && !(h.b === b && h.c === c && (!verse || verse === h.v))) { backStack.push(h); if (backStack.length > 50) backStack.shift(); emit('back'); }
+  }
+  let p = pageFor(b, c);
+  if (!p) {
+    const my = ++gen;
+    await saveAll();
+    const np = await makePage(b, c);
+    if (my !== gen) return;
+    for (const old of pages.splice(0)) { old.el.remove(); emit('unload', old); }
+    current = null;
+    scroller.scrollTop = 0;
+    insert(np, false);
+    p = np;
+  }
+  setCurrent(p);
+  scrollToPage(p, verse, true);
+  // In scroll mode, load the neighbors first, then place the verse again (near the end of a chapter
+  // the scroll would otherwise stop short until the next chapter exists).
+  if (st.mode === 'scroll') { await extend(); scrollToPage(p, verse, false); }
+}
+function scrollToPage(p, verse, flash = true) {
+  const sup = verse && p.verseEl(verse);
+  if (sup) {
+    scroller.scrollTop = Math.max(0, (p.el.offsetTop + p.vy[verse]) * st.k - 90);
+    if (!flash) return;
+    sup.classList.add('flash');
+    setTimeout(() => sup.classList.remove('flash'), 1800);
+  } else scroller.scrollTop = p.el.offsetTop * st.k;
+}
+
+export function step(d) {
+  const n = neighbor(st.b, st.c, d);
+  if (n) open(n.b, n.c, null, { noHistory: true });
+}
+on('marks', () => { for (const p of pages) p.renderMarks(); });
+
+// Scroll mode: load the next/previous chapter when near an edge, and drop far-away ones.
+async function extend() {
+  if (st.mode !== 'scroll' || extending || !pages.length) return;
+  extending = true;
+  const my = gen;
+  try {
+    for (let guard = 0; guard < 4; guard++) {
+      const room = scroller.clientHeight * 1.5;
+      const bottomGap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+      let did = false;
+      if (bottomGap < room) {
+        const last = pages[pages.length - 1], n = neighbor(last.b, last.c, 1);
+        if (n) { const p = await makePage(n.b, n.c); if (my !== gen) return; insert(p, false); did = true; }
+      }
+      if (scroller.scrollTop < room) {
+        const first = pages[0], n = neighbor(first.b, first.c, -1);
+        if (n) { const p = await makePage(n.b, n.c); if (my !== gen) return; insert(p, true); did = true; }
+      }
+      if (!did) break;
+    }
+    while (pages.length > KEEP) {
+      const ci = pages.indexOf(current);
+      const far = ci > pages.length - 1 - ci ? pages[0] : pages[pages.length - 1];
+      if (far === current || far.busy) break;
+      await unload(far);
+    }
+  } finally { extending = false; }
+}
+
+let scrollRq = 0;
+scroller.addEventListener('scroll', () => {
+  if (scrollRq) return;
+  scrollRq = requestAnimationFrame(() => {
+    scrollRq = 0;
+    if (!pages.length) return;
+    setCurrent(pageAtLine());
+    extend();
+  });
+});
+
+export function setMode(m) {
+  st.mode = m; prefs();
+  const p = current, y = p ? scroller.scrollTop / st.k - p.el.offsetTop : 0;
+  for (const old of pages.splice(0)) { old.save(); old.el.remove(); emit('unload', old); }
+  current = null;
+  layout();
+  if (!p) return;
+  open(p.b, p.c).then(() => { const q = pageFor(p.b, p.c); if (q) scroller.scrollTop = (q.el.offsetTop + y) * st.k; });
+}
+
+// Reload every page (e.g. after switching notebooks), staying at the same verse.
+export async function reload() {
+  const h = here();
+  for (const old of pages.splice(0)) { await old.save(); old.el.remove(); emit('unload', old); }
+  current = null;
+  layout();
+  if (h) await open(h.b, h.c, h.v, { noHistory: true });
+}
+
+// Page under a screen point (the gap below a page counts as that page).
+export function pageAtPoint(clientY) {
+  let best = pages[0];
+  for (const p of pages) if (p.el.getBoundingClientRect().top <= clientY) best = p;
+  return best;
+}
+
+on('theme', () => reload());   // ink colors depend on the theme

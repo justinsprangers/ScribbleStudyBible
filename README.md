@@ -1,0 +1,75 @@
+# InkBible
+
+A Bible you can write on with a pen (S Pen), with full-text search. It aims to combine Samsung Notes-style handwriting with Olive Tree-style search. Runs in the browser and works offline once installed.
+
+**Status: test version.** The main question is whether the pen feels good enough on the tablet.
+
+## Using it
+- **Pen draws, finger scrolls.** The ruled column is for margin notes. Holding the S Pen side button erases.
+- **Margin side:** Menu → *Margin side* (left or right). *Keep ink inside its column* (on by default) stops the pen at the line between the margin and the text, so switching sides keeps everything lined up. Ink drawn across the line (with the setting off, or before it existed) can look off after switching.
+- **Tools:** ✎ pen, ▮ highlighter (draws under the words; it snaps to a straight line, level when it's close to level, and ⟶ switches it to freehand), eraser (removes whole strokes), T text box, sticky note, colors, three thickness dots (pen and highlighter each remember theirs), ↶ ↷ undo/redo.
+- **Straight lines:** draw, then hold the pen still for about half a second: the stroke snaps to a straight line (level if it's nearly level). Keep moving before you lift to place the end.
+- **Greek and Hebrew (Study panel → Words):** shows the verse word by word in Hebrew or Greek with transliteration, the BSB's English and the Strong's number. Tap a word for its parsing (e.g. verb, aorist, active), how many times it's used, every way the BSB translates it (tap one to filter), and every verse it appears in. On the page, a finger tap on a word looks it up; with the Words tab open, a quick pen or mouse tap on a word does too (a tap anywhere else still draws). Word taps match exact words in BSB notebooks; in other translations the tab shows the verse's words without picking one.
+- **Dark mode and red letter (menu ☰):** *Theme* is Match device, Light or Dark. In dark mode your ink shows in matching colors for a dark page (navy pen → light blue, yellow highlighter → deep gold, same hue); it's stored unchanged, so light mode looks exactly as before. Nothing moves, so ink stays put. *Red letter* turns the red words of Jesus on or off everywhere.
+- **Original languages:** two more translations for notebooks and the Parallel tab. *Hebrew/Greek* is the Hebrew OT (Westminster Leningrad Codex, right to left, with vowels and accents) plus the Greek NT (Statistical Restoration). *LXX/Greek* is the Septuagint Greek OT (Brenton's Greek text) plus the same Greek NT. Both are numbered like the BSB, so ink and verse taps line up; the Septuagint was renumbered where it differs (Psalms, Jeremiah's order, Joel, Malachi, Ezra–Nehemiah). About 500 Septuagint verses have no match (its Jeremiah, Proverbs, Exodus 35–40 and 1 Kings are shorter or arranged differently), and the Greek NT leaves out verses not in the earliest manuscripts (e.g. Mark 16:9–20). Headings stay in English.
+- **Notebooks (top left, e.g. "BSB ▾"):** each notebook is a translation with its own ink, text boxes and sticky notes. Switch translations there, start a *New read-through* for a clean copy (the old one is kept), rename, or delete one. Other translations show their verses in the BSB's paragraphs and headings. Add more API.Bible translations (NASB, CSB, …) with *Add a translation from API.Bible* (name + Bible ID). Bookmarks, ribbons and history are shared; My Stuff lists and searches every notebook.
+- **Text boxes:** pick T, tap, and type. The default is Times New Roman, size 14. While editing, drag "⠿ move" to move a box, "⇔" to change its width, and ✕ to delete it. Empty boxes are removed.
+- **Sticky notes:** pick the note tool (next to T) and tap where you want one. A note icon stays on the page; tap it to open a panel where you can type at the top and write below with the same pen, highlighter, eraser and undo. *More space* adds room. Closing an empty note removes it; 🗑 deletes one. To move a note, pick the note tool and drag it.
+- **My Stuff (🔖):** *Bookmarks* saves the verse at the top of the screen (a brown tab on the page edge). *Ribbons* are named reading places you move along (e.g. "Daily reading": tap *Move here* when you stop). *Notes* lists, verse by verse, everything you've added in every notebook: each marked verse (a picture of your margin writing, and the verse text shown with your highlight or underline), text boxes and sticky notes. A stroke shows under every verse it covers (a highlight running into the next verse counts both). Verse text is in your active notebook's translation; change it with *Verse text* (online-only translations like the NIV use the BSB there). Search finds your typed text, the **text of verses you marked** ("faith" finds marked verses that say faith), and color names. **Color categories:** tap *Name colors*, then a color, to name it (e.g. yellow = Promises); tap a color to see only what you marked with it. The names also show when you hover the toolbar colors. Handwriting itself isn't read as words. *History* lists chapters you've read. ⮌ (top left, or Alt+←) goes back to where you were before a jump.
+- **Zoom:** pinch with two fingers, Ctrl + mouse wheel, or − 100% +. Tap 100% to fit the width again. One finger scrolls and pans. Menu → *Lock zoom* keeps the page fitted to the screen width. ⛶ is full screen.
+- **Scrolling through chapters:** on by default; keep scrolling and the next chapter follows. Menu → *Scroll through chapters* off shows one chapter at a time (turn with ‹ ›).
+- **Go to:** tap the reference (top left), use ‹ ›, or type a reference (`Rom 8`, `Jn 3:16`, `1 cor 13:4`) in the search box.
+- **Search:** type and press Enter. Results have three tabs:
+  - **Words**: verses containing all your words. `"quotes"` search for a phrase; `word*` matches word endings.
+  - **Topics**: Nave's Topical Bible (5,319 topics). Tap a topic for its headings and reference chips; "show verses" expands the text; "See …" links jump to related topics.
+  - **Meaning**: finds verses about the same idea even when they don't share your words (e.g. *God's care when I'm worried*). A small AI model runs on the device; turn it on once (about a 50 MB download), and after that it works offline. Nothing you type leaves the device. It's a small model: very good for plain topics (worry, Bethlehem, prayer), weaker for specific situations, so treat results as leads.
+  - The scope menu (whole Bible, OT, NT, this book) applies to Words and Meaning.
+- **Study panel:** tap **Study** (top). On a wide screen it sits beside the page; on a narrow one it slides over it. It follows the verse you're reading, and tapping a verse number on the page focuses that verse (‹ › in the panel step through verses).
+  - **Parallel:** the chapter in the translations you pick: BSB, BLB, KJV, WEB, YLT, and the NIV (online). Tap a verse number in the panel to bring the page there.
+  - **Commentary:** 19 public-domain commentaries (Matthew Henry, Jamieson-Fausset-Brown, Adam Clarke, John Gill, Barnes, Calvin, Keil & Delitzsch, Tyndale Open Study Notes, Scofield, the Geneva Bible notes, Aquinas's Catena Aurea and more). *About this commentary* gives each one's background: author, tradition and how it's regarded, so you know the perspective. The whole chapter's notes show, with the note for your verse marked. On this computer they load from `texts/comm/` (made by `build_commentary.py`, ~234 MB, kept out of git); anywhere else, each chapter loads online from bible.helloao.org the first time you open it and then works offline.
+  - **Gospels (synopsis, the GospelParallels tool built in):** in Matthew–John, the passage you're reading in every Gospel that tells it, with **shared wording** highlighted (in every Gospel / in some) or **unique wording** (only one Gospel has it). Tap a word to trace it across the accounts. Pick the text: your notebook's translation, any other, or the **Greek** (matched by dictionary form; tap a Greek word for its parsing and a *Word study* link). *Synopsis ⤢* opens the full view in columns: step through all 248 passages (‹ › or arrow keys), pick one by section, or find one (`transfiguration`, `Mark 4:35`). Edit passages in the GospelParallels project's `pericopes.txt`, then run `python build_parallels.py`.
+  - **Cross-refs:** related passages for the focus verse (OpenBible.info), most helpful first by reader votes. Tap one to go there; ⮌ comes back.
+  - Each book's texts download the first time you open it, then work offline.
+- **NIV (optional, online):** ☰ → enter your API.Bible key → tap **NIV** (or pick NIV in Parallel). It is fetched live each time and never saved (see "NIV rules" below).
+- **Backup:** ☰ → *Export my notes* saves a `.json` file. Keep it in Drive. *Import notes…* restores it on any device.
+- Help is also in the app: ☰ → Help.
+
+## Running it
+- **Online:** https://justinsprangers.github.io/InkBible/ (GitHub Pages, from this repo's `main` branch).
+- **On a phone or tablet:** open that link in Chrome (Android) or Safari (iPhone/iPad), then *Add to Home screen* (Chrome menu ⋮, or Safari's Share button). It then opens like an app and works offline. Your notes stay on that device (use ☰ → Export/Import to move them) until sync is added.
+- **Updates:** after a new version is pushed, reopen the app; it picks up the new version on the next load.
+- **On the PC (local):** run `python -m http.server 8820` in this folder and open http://localhost:8820.
+
+## Rebuilding the Bible text
+`python build.py` regenerates `bible.js` from the BSB USFM files in `../BiblePDF/data/bsb_usfm/`. Run it only if those files change.
+
+## Rebuilding topics, meaning search and study texts
+- These need the data the sibling projects download (`../GospelParallels/data/`, or run its `fetch_data.py`; `../BiblePDF/data/`), so they're for rebuilding on the PC, not needed to use the app:
+```
+python build_texts.py        # texts/<translation>, texts/xref (parallel translations and cross-references)
+python build_words.py        # texts/words + texts/strongs from ../GospelParallels/data/bsb_tables.xlsx
+python build_original.py     # texts/heb, texts/lxx, texts/grknt (after build_words.py; downloads once into data/)
+python build_parallels.py    # texts/parallels.json from ../GospelParallels/pericopes.txt
+python build_commentary.py   # texts/comm (~234 MB, optional and not in the repo: without it commentaries load online)
+```
+- `python build_topics.py` makes `topics.js` from Nave's (it downloads the CSV into `data/` the first time).
+- `python build_semantic.py` makes `semantic.bin` and `semantic.json` (one vector per verse, about 12 MB). It takes several minutes. It needs `python -m pip install onnxruntime tokenizers huggingface_hub numpy`, and it uses the same model as the app (`Xenova/bge-small-en-v1.5`). Rerun it only if `bible.js` changes.
+
+## How the ink stays put
+The page is always laid out 1000 px wide and then scaled (fit plus zoom), so line breaks don't change with screen size, rotation, or zoom. Ink is drawn as smoothed vector paths inside the page, so it scrolls and zooms exactly with the text. Each stroke also stores the verse it was written beside. If the text ever lays out differently (for example, another device with a different font), strokes move up or down with their verse.
+
+## NIV rules (API.Bible, checked 2026-12-10)
+- Non-commercial only. The text must not be altered, and a cache must be refreshed at least every 30 days. This app doesn't cache the NIV at all.
+- Web apps must report views through FUMS (the app does this), show the copyright notice next to the text, and link to api.bible.
+- The free plan allows 5,000 calls a month; each NIV chapter opened uses one call.
+- Whether your plan includes the NIV is not confirmed. In your API.Bible dashboard, check the Plan tab and add the NIV if it's offered. The default Bible ID in the menu (`78a9f6124f344018-01`) is a guess, so replace it with the NIV ID from your dashboard.
+- Never put the API key in the code or in a public repo.
+
+## Credits
+- Text: Berean Standard Bible, public domain (bereanbible.com).
+- Parallel: Berean Literal Bible (public domain, literalbible.com); King James Version, World English Bible, Young's Literal Translation (public domain, eBible.org).
+- Commentaries: public-domain works via the [Free Use Bible API](https://bible.helloao.org) (many from [CrossWire SWORD](https://www.crosswire.org) modules); Tyndale Open Study Notes © Tyndale House Publishers, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Original languages: Westminster Leningrad Codex (public domain, via the Berean tables); Brenton's Septuagint Greek text (public domain) via [eBible.org](https://ebible.org/Scriptures/details.php?id=grcbrent) and the Free Use Bible API; Statistical Restoration Greek NT © [Center for New Testament Restoration](https://greekcntr.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Cross-references: [OpenBible.info](https://www.openbible.info/labs/cross-references/) (CC BY).
+- Topics: Nave's Topical Bible (public domain), structured by Brady Stephenson, [BibleData](https://github.com/BradyStephenson/bible-data) (CC BY 4.0).
+- Meaning search: [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) (MIT), run in the browser with [Transformers.js](https://github.com/huggingface/transformers.js) 3.8.1.

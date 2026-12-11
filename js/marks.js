@@ -1,0 +1,27 @@
+// Bookmarks (saved verses, with an optional name), ribbons (named reading places you move along) and
+// color categories (names you give your ink colors, e.g. yellow = promises).
+// Stored in IndexedDB under "_marks", so backups include them.
+import { emit } from './core.js';
+import { getMeta, putMeta } from './store.js';
+
+export const RIBBON_COLORS = ['#c0392b', '#1e6fd9', '#2e8b57', '#8e44ad', '#d4a017'];
+export const BOOKMARK_COLOR = '#8a5a2b';
+// bookmark {b, c, v, name, at}; ribbon {name, color, b, c, v, at}; colors {'#ffe15a': 'Promises', ...} (your color categories)
+export const marks = { bookmarks: [], ribbons: [], colors: {} };
+
+export async function loadMarks() {
+  const m = await getMeta('_marks');
+  if (m) { marks.bookmarks = m.bookmarks || []; marks.ribbons = m.ribbons || []; marks.colors = m.colors || {}; }
+  emit('marks');
+}
+export function saveMarks() {
+  putMeta('_marks', { bookmarks: marks.bookmarks, ribbons: marks.ribbons, colors: marks.colors });
+  emit('marks');
+}
+// Tabs to show on a chapter page.
+export function marksIn(b, c) {
+  const out = [];
+  for (const m of marks.bookmarks) if (m.b === b && m.c === c) out.push({ v: m.v, color: BOOKMARK_COLOR, label: 'Bookmark' + (m.name ? ': ' + m.name : '') });
+  for (const r of marks.ribbons) if (r.b === b && r.c === c) out.push({ v: r.v, color: r.color, ribbon: true, label: 'Ribbon: ' + r.name });
+  return out;
+}

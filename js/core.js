@@ -1,0 +1,113 @@
+// Shared state, constants, and small helpers. No imports, so every module can use it.
+export const $ = s => document.querySelector(s);
+export const B = window.BIBLE.books;
+export const NT_START = B.findIndex(b => b.code === 'MAT');
+export const PAGE_W = 1000;
+export const MAX_W = 1150;               // at 100 % zoom, don't scale the page past this width
+export const GAP = 36;                   // space between chapter pages when scrolling through chapters (page units)
+export const LAYOUT = 2;                 // 1 = margin on the right (old), 2 = margin on the left
+export const SVGNS = 'http://www.w3.org/2000/svg';
+export const PEN_COLORS = ['#1f2a44', '#c0392b', '#1e6fd9', '#2e8b57', '#8e44ad'];
+export const HL_COLORS = ['#ffe15a', '#a6eb98', '#9bd9ff', '#ffb0cf', '#ffc27a'];
+export const WIDTHS = [1.6, 2.6, 4];
+export const HL_WIDTHS = [14, 22, 32];
+
+// Columns. Everything is stored in "left-margin" coordinates: margin column x 0–340, text column 340–1000.
+// With the margin on the right, each column is drawn shifted (margin +680, text −320), which only works
+// cleanly for ink that stays inside one column. That's what "Keep ink inside its column" enforces.
+export const SPLIT = 340;
+export const ZONE = { m: [3, 317], t: [343, 997] };
+const RIGHT_DX = { m: 680, t: -320 };
+
+// ---- state (one place, so modules share it)
+export const st = {
+  b: 42, c: 0,                           // current book index, chapter index (0-based); default John 1
+  tool: 'pen', color: { pen: PEN_COLORS[0], hl: HL_COLORS[0] }, width: WIDTHS[1], hlWidth: HL_WIDTHS[1], tsize: 14,
+  k: 1, zoom: 1, lock: false, side: 'left', contain: true, hlStraight: true,
+  mode: 'scroll',                        // 'scroll' = continuous through chapters, 'page' = one chapter at a time
+  activeText: null,
+  dark: false, red: localStorage.getItem('ib.red') !== '0',   // theme.js
+  nb: localStorage.getItem('ib.nb') || 'main', nbTr: 'bsb',   // current notebook and its translation (notebooks.js)
+};
+const PREF_KEYS = ['color', 'width', 'hlWidth', 'tsize', 'zoom', 'lock', 'side', 'contain', 'hlStraight', 'mode'];
+try { const p = JSON.parse(localStorage.getItem('ib.pos') || '{}'); st.b = p.b ?? st.b; st.c = p.c ?? st.c; } catch (e) {}
+try { Object.assign(st, JSON.parse(localStorage.getItem('ib.prefs') || '{}')); } catch (e) {}
+if (!(st.b >= 0 && st.b < B.length)) st.b = 42;
+if (!(st.c >= 0 && st.c < B[st.b].ch.length)) st.c = 0;
+export const prefs = () => localStorage.setItem('ib.prefs', JSON.stringify(Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]))));
+
+// Stroke / text box / note -> its DOM element (kept out of storage).
+export const els = new WeakMap();
+
+// ---- simple event hooks, so modules don't need to import each other in circles
+const handlers = {};
+export const on = (name, fn) => (handlers[name] ||= []).push(fn);
+export const emit = (name, ...args) => (handlers[name] || []).forEach(fn => fn(...args));
+
+// ---- numbers & strings
+export const r1 = n => Math.round(n * 10) / 10;
+export const r2 = n => Math.round(n * 100) / 100;
+export const f1 = n => (Math.round(n * 10) / 10).toString();
+export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export const chapKey = (b, c) => `${B[b].code}.${c + 1}`;
+// Storage key for a chapter's ink in a notebook: "JHN.3" for the first notebook, "<id>/JHN.3" for others.
+export const inkKey = (nb, b, c) => (nb === 'main' ? '' : nb + '/') + chapKey(b, c);
+export const refName = (b, c) => `${B[b].name} ${c + 1}`;
+export function neighbor(b, c, d) {
+  c += d;
+  if (c < 0) { if (b === 0) return null; b--; c = B[b].ch.length - 1; }
+  if (c >= B[b].ch.length) { if (b === B.length - 1) return null; b++; c = 0; }
+  return { b, c };
+}
+
+// ---- columns
+export const offX = z => st.side === 'right' ? RIGHT_DX[z] : 0;
+export const zoneAtScreen = x => st.side === 'right' ? (x >= 660 ? 'm' : 't') : (x < SPLIT ? 'm' : 't');
+export const zoneOf = o => o.z || ((o.bb ? (o.bb[0] + o.bb[2]) / 2 : o.x + o.w / 2) < SPLIT ? 'm' : 't');
+export const clampX = (x, z) => st.contain ? Math.min(ZONE[z][1], Math.max(ZONE[z][0], x)) : x;
+
+// ---- small UI helpers
+export function show(id, on = true) { $('#' + id).hidden = !on; }
+export function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600);
+}
+
+// In-app yes/no or text dialog (native confirm/prompt are blocked in some app windows).
+// ask('Delete?') -> true/false;  ask('Name:', { input: 'default' }) -> string or null.
+export function ask(msg, opts = {}) {
+  return new Promise(res => {
+    const d = $('#dialog'), inp = $('#dlgInput');
+    $('#dlgMsg').textContent = msg;
+    $('#dlgOk').textContent = opts.ok || 'OK';
+    $('#dlgCancel').hidden = !!opts.alert;
+    inp.hidden = opts.input == null; inp.value = opts.input ?? '';
+    d.hidden = false;
+    setTimeout(() => (opts.input != null ? inp : $('#dlgOk')).focus(), 0);
+    const done = v => { d.hidden = true; $('#dlgOk').onclick = $('#dlgCancel').onclick = inp.onkeydown = null; res(v); };
+    $('#dlgOk').onclick = () => done(opts.input != null ? inp.value : true);
+    $('#dlgCancel').onclick = () => done(opts.input != null ? null : false);
+    inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value); if (e.key === 'Escape') done(null); };
+  });
+}
+
+// ---- Dark mode: ink and text-box colors are stored as picked (light-page colors) and shown with their
+// lightness flipped on dark pages (navy pen -> light blue, yellow highlighter -> deep gold), same hue.
+const darkCache = new Map();
+// hl: highlighter colors go deeper still, so light text on top stays readable.
+export function inkColor(c, hl) {
+  if (!st.dark || !c || c[0] !== '#') return c;
+  const key = c + (hl ? 'h' : '');
+  if (darkCache.has(key)) return darkCache.get(key);
+  let h = c.slice(1); if (h.length === 3) h = [...h].map(x => x + x).join('');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  let hu = 0;
+  if (d) hu = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const L = (0.12 + 0.8 * (1 - l)) * (hl ? 0.62 : 1), C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs((hu % 2 + 2) % 2 - 1)), m = L - C / 2;
+  const [r1, g1, b1] = hu < 1 ? [C, X, 0] : hu < 2 ? [X, C, 0] : hu < 3 ? [0, C, X] : hu < 4 ? [0, X, C] : hu < 5 ? [X, 0, C] : [C, 0, X];
+  const out = '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  darkCache.set(key, out);
+  return out;
+}

@@ -1,0 +1,5 @@
+# Commentary downloads (~234 MB): the app fetches them online when missing (build_commentary.py makes a local copy)
+texts/comm/
+# Raw source downloads used by the build scripts
+data/
+__pycache__/

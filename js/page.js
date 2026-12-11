@@ -1,0 +1,187 @@
+// One chapter page: its text, ink layers, text boxes, sticky notes, bookmark tabs, verse positions, saving.
+// The page is laid out 1000 px wide and scaled by the viewer (transform), so line breaks never change
+// and everything inside is in "page units".
+// Stacking: margin, highlights, text, pen ink, text boxes, sticky notes.
+import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } from './core.js';
+import { chapterVerses, trById, isRtl, langOf } from './translations.js';
+import { makePath } from './geometry.js';
+import { loadRecord, saveRecord } from './store.js';
+import { addTextEl, placeText, plainText } from './textboxes.js';
+import { addNoteEl, placeNote, plainNote, ICON } from './notes.js';
+import { marksIn } from './marks.js';
+
+export class ChapterPage {
+  constructor(b, c) {
+    this.b = b; this.c = c; this.nb = st.nb; this.tr = st.nbTr; this.key = inkKey(st.nb, b, c);
+    this.strokes = []; this.texts = []; this.notes = []; this.vy = {};
+    this.h = 0; this.dirty = false;
+    const el = this.el = document.createElement('div');
+    el.className = 'page';
+    el.innerHTML = `<div class="margin"></div><svg class="layer hlL" width="1000" height="100"></svg>` +
+      `<h1 class="title">${refName(b, c)}${this.tr !== 'bsb' || st.nb !== 'main' ? ` <small>${esc(st.nbLabel || '')}</small>` : ''}</h1><div class="text"></div>` +
+      `<svg class="layer penL" width="1000" height="100"></svg><div class="boxes"></div><div class="notes"></div>`;
+    this.text = el.querySelector('.text');
+    this.hlL = el.querySelector('.hlL'); this.penL = el.querySelector('.penL');
+    this.boxL = el.querySelector('.boxes'); this.noteL = el.querySelector('.notes');
+    if (this.tr === 'bsb') this.text.innerHTML = B[b].ch[c].map(([k, h]) => k === 'h' ? `<h2>${h}</h2>` : `<p class="${k}">${h}</p>`).join('');
+  }
+
+  // Another translation: its verses laid out in the BSB's paragraphs and headings, so the page reads
+  // the same way (verses the BSB leaves out, like Matt 17:21 in the KJV, follow the verse before them).
+  async loadText() {
+    try {
+      const { verses, copyright } = await chapterVerses(this.tr, this.b, this.c);
+      const have = new Set(Object.keys(verses).map(Number)), bsb = new Set();
+      const blocks = B[this.b].ch[this.c];
+      for (const [, h] of blocks) for (const m of h.matchAll(/data-v="(\d+)"/g)) bsb.add(+m[1]);
+      const sup = v => `<sup data-v="${v}">${v}</sup>`;
+      let html = '';
+      for (const [k, h] of blocks) {
+        if (k === 'h') { html += `<h2>${h}</h2>`; continue; }
+        const vs = [...h.matchAll(/data-v="(\d+)"/g)].map(m => +m[1]);
+        if (!vs.length) continue;
+        let inner = '';
+        for (const v of vs) {
+          inner += sup(v) + (verses[v] || '') + ' ';
+          for (let n = v + 1; have.has(n) && !bsb.has(n); n++) inner += sup(n) + verses[n] + ' ';
+        }
+        html += `<p class="${k}">${inner.trim()}</p>`;
+      }
+      if (copyright) html += `<p class="tcopy">${esc(trById(this.tr).name)}: ${esc(copyright)} Text via <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a>, shown live and not saved.</p>`;
+      this.text.innerHTML = html;
+      this.text.lang = langOf(this.tr, this.b);
+      if (isRtl(this.tr, this.b)) this.text.dir = 'rtl';
+    } catch (e) {
+      this.text.innerHTML = `<p class="tfail">${esc(e.message === '404' || /^\d+$/.test(e.message) ? `Couldn't load the ${trById(this.tr).name} for this chapter. It downloads the first time you open each book; check your connection.` : e.message)}</p>`;
+    }
+  }
+
+  async load() {
+    if (this.tr !== 'bsb') await this.loadText();
+    const rec = await loadRecord(this.key);
+    this.strokes = rec ? rec.strokes || [] : [];
+    this.texts = rec ? rec.texts || [] : [];
+    this.notes = rec ? rec.notes || [] : [];
+  }
+  // Call once the element is in the document.
+  render() {
+    this.measure();
+    for (const s of this.strokes) this.addStrokeEl(s);
+    for (const t of this.texts) addTextEl(this, t);
+    for (const n of this.notes) addNoteEl(this, n);
+    this.renderMarks();
+    this.fillSpans();
+  }
+
+  // Verse positions (page units, from layout, so zoom doesn't matter) and anything that depends on them.
+  measure() {
+    this.vy = {};
+    const top = this.el.getBoundingClientRect().top;
+    this.vx = {};
+    const left = this.el.getBoundingClientRect().left;
+    for (const s of this.text.querySelectorAll('sup[data-v]')) {
+      const r = s.getBoundingClientRect();
+      this.vy[s.dataset.v] = r1((r.top - top) / st.k); this.vx[s.dataset.v] = r1((r.left - left) / st.k);
+    }
+    this.lineH = parseFloat(getComputedStyle(this.text).lineHeight) || 30;
+    // Make the page tall enough for ink written below the last verse.
+    let bottom = 0;
+    for (const s of this.strokes) bottom = Math.max(bottom, s.bb[3] + this.dyOf(s) + s.w);
+    for (const t of this.texts) bottom = Math.max(bottom, t.y + this.dyOf(t) + t.s * 1.3 * (t.t.split('\n').length + 1));
+    for (const n of this.notes) bottom = Math.max(bottom, n.y + this.dyOf(n) + ICON);
+    this.el.style.minHeight = bottom ? Math.ceil(bottom + 60) + 'px' : '';
+    this.h = this.el.offsetHeight;
+    for (const l of [this.hlL, this.penL]) { l.setAttribute('height', this.h); l.setAttribute('viewBox', `0 0 ${PAGE_W} ${this.h}`); }
+    this.placeAll();
+  }
+  // Re-measure after new ink; tells the viewer if the page grew.
+  fit() { const h = this.h; this.measure(); if (this.h !== h) emit('resized', this); }
+  placeAll() {
+    for (const s of this.strokes) this.placeStroke(s);
+    for (const t of this.texts) placeText(this, t);
+    for (const n of this.notes) placeNote(this, n);
+    for (const m of this.el.querySelectorAll('.bm')) m.style.top = ((this.vy[m.dataset.v] ?? 40) - 4) + 'px';
+  }
+
+  // Bookmark and ribbon tabs on the page's outer edge, beside their verse.
+  renderMarks() {
+    this.el.querySelectorAll('.bm').forEach(e => e.remove());
+    for (const m of marksIn(this.b, this.c)) {
+      const d = document.createElement('div');
+      d.className = 'bm' + (m.ribbon ? ' ribbon' : '');
+      d.dataset.v = m.v || 1;
+      d.style.background = m.color;
+      d.title = m.label;
+      d.style.top = ((this.vy[m.v || 1] ?? 40) - 4) + 'px';
+      this.el.append(d);
+    }
+  }
+
+  dyOf(o) { return (o.a && this.vy[o.a.v] != null) ? this.vy[o.a.v] - o.a.y : 0; }
+  // Anchor an item to the last verse whose number sits at or above y.
+  anchorAt(y) {
+    let best = null;
+    for (const [v, vy] of Object.entries(this.vy)) if (vy <= y && (!best || vy > best.y)) best = { v, y: vy };
+    return best || undefined;
+  }
+  // The verse at a page y (the last verse starting at or above it).
+  verseAt(y) { const a = this.anchorAt(y); return a ? +a.v : 1; }
+  toPage(e) {
+    const r = this.el.getBoundingClientRect();
+    return [(e.clientX - r.left) / st.k, (e.clientY - r.top) / st.k];
+  }
+
+  addStrokeEl(s, live) {
+    const el = makePath(s, live);
+    (s.t === 'hl' ? this.hlL : this.penL).append(el);
+    els.set(s, el);
+    this.placeStroke(s);
+    return el;
+  }
+  placeStroke(s) {
+    const el = els.get(s), dy = this.dyOf(s), dx = offX(zoneOf(s));
+    if (el) (dx || dy) ? el.setAttribute('transform', `translate(${dx} ${f1(dy)})`) : el.removeAttribute('transform');
+  }
+
+  verseEl(v) { return this.text.querySelector(`sup[data-v="${v}"]`); }
+
+  changed() { this.dirty = true; emit('dirty', this); }
+  // Which verses a stroke covers, as [first, last] (stored as s.vs, used by My Stuff). In the text
+  // column this follows reading order (a highlight on the end of v16 doesn't count v17 on the same line);
+  // in the margin it's every verse beside the stroke.
+  verseSpan(s) {
+    const dy = this.dyOf(s), z = s.z || zoneOf(s), lh = this.lineH || 30;
+    const vs = Object.keys(this.vy).map(Number);
+    if (!vs.length) return null;
+    // the last verse whose number comes before (x, y) in reading order
+    const at = (x, y) => {
+      let best = vs[0];
+      for (const v of vs) {
+        const vy = this.vy[v], before = vy < y - lh * 0.75 || (vy <= y + 2 && (z === 'm' || this.vx[v] <= x));
+        if (before && v > best) best = v;
+      }
+      return best;
+    };
+    let lo = Infinity, hi = -Infinity;
+    if (z === 'm') { lo = at(0, s.bb[1] + dy + 4); hi = at(0, s.bb[3] + dy - 4); if (hi < lo) hi = lo; }
+    else {
+      const step = Math.max(3, Math.floor(s.p.length / 3 / 40) * 3);
+      for (let i = 0; i < s.p.length; i += step) { const v = at(s.p[i] + offX(z), s.p[i + 1] + dy); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      const v = at(s.p[s.p.length - 3] + offX(z), s.p[s.p.length - 2] + dy); lo = Math.min(lo, v); hi = Math.max(hi, v);
+    }
+    return [lo, hi];
+  }
+  // Older strokes have no span yet: add it once the page is laid out (saved with the next save).
+  fillSpans() {
+    let n = 0;
+    for (const s of this.strokes) if (!s.vs) { const sp = this.verseSpan(s); if (sp) { s.vs = sp; n++; } }
+    if (n) this.dirty = true;
+  }
+
+  async save() {
+    if (!this.dirty) return;
+    for (const s of this.strokes) { const sp = this.verseSpan(s); if (sp) s.vs = sp; }
+    this.dirty = false;
+    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote));
+  }
+}
