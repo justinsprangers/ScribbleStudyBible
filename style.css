@@ -457,3 +457,9 @@ body.nored .wj { color: inherit !important; }
 .bnlink { margin-top: 18px; font-size: 14px; }
 .bnlink input { width: 100%; margin: 4px 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--c-fff); color: var(--ink); }
 @media (max-width: 560px) { .shead .srow2 { grid-template-columns: 1fr; } }
+
+/* toolbar icons: yellow marker tip; labeled nav buttons (My stuff, Study, Settings) */
+[data-tool="hl"] .hlTip { fill: var(--c-d9a640); stroke: var(--c-d9a640); }
+[data-tool="hl"] svg { color: var(--c-d9a640); }
+#bar .nb { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1; padding-top: 4px; padding-bottom: 3px; }
+#bar .nb span { font-size: 10.5px; font-weight: 400; }

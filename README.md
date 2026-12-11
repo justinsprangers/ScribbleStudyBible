@@ -89,6 +89,7 @@ The page is always laid out 1000 px wide and then scaled (fit plus zoom), so lin
 - Never put the API key in the code or in a public repo.
 
 ## Credits
+- Toolbar icons (highlighter, My stuff, Study, Settings): [Tabler Icons](https://tabler.io/icons) (MIT).
 - Text: Berean Standard Bible, public domain (bereanbible.com).
 - Parallel: Berean Literal Bible (public domain, literalbible.com); King James Version, World English Bible, Young's Literal Translation (public domain, eBible.org).
 - Commentaries: public-domain works via the [Free Use Bible API](https://bible.helloao.org) (many from [CrossWire SWORD](https://www.crosswire.org) modules); Tyndale Open Study Notes © Tyndale House Publishers, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
