@@ -4,6 +4,7 @@
 // Stacking: margin, highlights, text, pen ink, text boxes, sticky notes.
 import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } from './core.js';
 import { chapterVerses, trById, isRtl, langOf } from './translations.js';
+import { viaHtml } from './apibible.js';
 import { makePath } from './geometry.js';
 import { loadRecord, saveRecord } from './store.js';
 import { addTextEl, placeText, plainText } from './textboxes.js';
@@ -47,7 +48,7 @@ export class ChapterPage {
         }
         html += `<p class="${k}">${inner.trim()}</p>`;
       }
-      if (copyright) html += `<p class="tcopy">${esc(trById(this.tr).name)}: ${esc(copyright)} Text via <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a>, shown live and not saved.</p>`;
+      if (copyright) html += `<p class="tcopy">${esc(trById(this.tr).name)}: ${esc(copyright)} ${viaHtml(trById(this.tr).src)} Shown live and not saved.</p>`;
       this.text.innerHTML = html;
       this.text.lang = langOf(this.tr, this.b);
       if (isRtl(this.tr, this.b)) this.text.dir = 'rtl';

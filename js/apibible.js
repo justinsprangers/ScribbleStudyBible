@@ -1,14 +1,18 @@
-// API.Bible: copyrighted translations (NIV, and any others you add) fetched live, one chapter at a time.
+// Copyrighted translations fetched live, one chapter at a time: API.Bible (NIV, NASB 1995, CSB, and any you
+// add with your own key) and Crossway's ESV API. Everyone gets the NIV/NASB/CSB/ESV through the app's key
+// server (worker/worker.js, address in SHARED below), which holds the keys. If you enter your own API.Bible key
+// in Settings, API.Bible requests go straight there with your key instead.
 // Never stored or cached (API.Bible's terms): translations.js keeps only the chapters on screen, in memory.
 // Every fetch reports the view to FUMS, and wherever the text shows we show its copyright line and an
 // api.bible link.
 import { $, chapKey } from './core.js';
 
+// The key server (Cloudflare Worker). Empty = not set up yet: then only your own API.Bible key works.
+export const SHARED = '';
+
 const API_BASES = ['https://rest.api.bible/v1', 'https://api.scripture.api.bible/v1'];
 $('#apiKey').value = localStorage.getItem('ib.key') || '';
-$('#nivId').value = localStorage.getItem('ib.nivId') || '78a9f6124f344018-01';
 $('#apiKey').onchange = () => localStorage.setItem('ib.key', $('#apiKey').value.trim());
-$('#nivId').onchange = () => localStorage.setItem('ib.nivId', $('#nivId').value.trim());
 
 let fumsLoaded;
 function fumsTrack(token) {
@@ -24,13 +28,14 @@ function fumsTrack(token) {
 // -> { verses: {1: 'text', ...}, copyright }. Throws an Error with a message to show.
 export async function fetchApiBible(id, b, c, name = 'this translation') {
   const key = localStorage.getItem('ib.key');
-  if (!key) throw new Error(`Add your API.Bible key in Settings (⚙) to show the ${name}.`);
-  if (!navigator.onLine) throw new Error('Offline. The NIV needs an internet connection.');
+  if (!key && !SHARED) throw new Error(`Add your API.Bible key in Settings (⚙) to show the ${name}.`);
+  if (!navigator.onLine) throw new Error(`Offline. The ${name} needs an internet connection.`);
   const path = `/bibles/${encodeURIComponent(id)}/chapters/${chapKey(b, c)}?content-type=text&include-notes=false&include-titles=false&include-verse-numbers=true`;
+  const tries = key ? API_BASES.map(base => [base + path, { 'api-key': key }]) : [[`${SHARED}/apibible/${encodeURIComponent(id)}/${chapKey(b, c)}`, {}]];
   let err = '';
-  for (const base of API_BASES) {
+  for (const [url, headers] of tries) {
     try {
-      const r = await fetch(base + path, { headers: { 'api-key': key }, cache: 'no-store' });
+      const r = await fetch(url, { headers, cache: 'no-store' });
       if (!r.ok) { err = `${r.status} ${r.statusText}`; if (r.status === 401 || r.status === 403) break; continue; }
       const j = await r.json(), d = j.data || {};
       fumsTrack(j.meta && j.meta.fumsToken);
@@ -40,5 +45,22 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
       return { verses, copyright: d.copyright || name };
     } catch (e) { err = e.message; }
   }
-  throw new Error(`Couldn't load the ${name} (${err}). Check the key and Bible ID in the menu. If your API.Bible plan doesn't include it, add it from the Plan tab in your API.Bible dashboard.`);
+  throw new Error(key ? `Couldn't load the ${name} (${err}). Check your API.Bible key in Settings, and that your API.Bible plan includes this Bible.`
+    : `Couldn't load the ${name} (${err}). Try again in a minute.`);
 }
+
+// ESV (Crossway), through the key server only. -> { verses: {1: 'text', ...} }
+export async function fetchEsv(b, c) {
+  if (!SHARED) throw new Error('The ESV isn\'t set up in this copy of the app yet.');
+  if (!navigator.onLine) throw new Error('Offline. The ESV needs an internet connection.');
+  const r = await fetch(`${SHARED}/esv/${chapKey(b, c)}`, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`Couldn't load the ESV (${r.status}). Try again in a minute.`);
+  const verses = {}, parts = ((await r.json()).text || '').split(/\[(\d+)\]/);
+  for (let i = 1; i < parts.length; i += 2) verses[+parts[i]] = parts[i + 1].replace(/\s+/g, ' ').trim();
+  return { verses };
+}
+// Credit lines the publishers require under their text.
+export const ESV_NOTICE = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
+export const viaHtml = src => src === 'esv'
+  ? 'Text from <a href="https://www.esv.org" target="_blank" rel="noopener">esv.org</a>.'
+  : 'Text via <a href="https://api.bible" target="_blank" rel="noopener">api.bible</a>.';

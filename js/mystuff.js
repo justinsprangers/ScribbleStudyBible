@@ -124,7 +124,7 @@ function thumb(strokes) {
 
 // Verse text in your translation: the active notebook's by default, or the one picked in the list.
 // Live API translations (NIV, ...) can't be searched (they're never stored), so those use the BSB.
-const textTrs = () => translations().filter(t => t.src !== 'apibible');
+const textTrs = () => translations().filter(t => !['apibible', 'esv'].includes(t.src));
 function previewTr() {
   const pick = localStorage.getItem('ib.stuffTr') || 'auto';
   const id = pick === 'auto' ? st.nbTr : pick;
@@ -197,7 +197,7 @@ async function renderNotes() {
   let lastNb = null;
   const pick = localStorage.getItem('ib.stuffTr') || 'auto', act = trById(st.nbTr);
   const trSel = `<label class="fine trsel">Verse text <select id="stuffTr">
-      <option value="auto"${pick === 'auto' ? ' selected' : ''}>Active notebook (${esc(act.src === 'apibible' ? `BSB; ${act.name} is online only` : act.name)})</option>
+      <option value="auto"${pick === 'auto' ? ' selected' : ''}>Active notebook (${esc(['apibible', 'esv'].includes(act.src) ? `BSB; ${act.name} is online only` : act.name)})</option>
       ${textTrs().map(t => `<option value="${t.id}"${pick === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>`;
   list.innerHTML = `<div class="cbar">${chips}<button class="mini" id="nameColors">${namingColors ? 'Done' : 'Name colors'}</button>${trSel}</div>
     ${namingColors ? '<p class="fine">Tap a color to name it (e.g. yellow = promises). Then search the name, or tap the color, to see everything you marked with it.</p>' : ''}` +

@@ -46,9 +46,9 @@ function render() {
     ${rows}
     <h4>New notebook</h4>
     <div class="trpick">${byTr.map(t => `<button data-new="${t.id}" title="${esc(t.full)}">${esc(t.name)}</button>`).join('')}</div>
-    <p class="fine">NIV and any translations you add from API.Bible need internet and your key (Settings ⚙); their text is never saved, only your notes.</p>
-    <button class="add" id="addApiTr">+ Add a translation from API.Bible (e.g. NASB, CSB)</button>
-    ${byTr.filter(t => t.src === 'apibible' && t.id !== 'niv').map(t => `<div class="srow"><span class="fine">${esc(t.name)} (Bible ID ${esc(t.bibleId())})</span><button class="mini" data-rmtr="${t.id}">Remove</button></div>`).join('')}`;
+    <p class="fine">NIV, ESV, NASB and CSB need internet; their text is never saved, only your notes. Other API.Bible translations need your own key (Settings ⚙).</p>
+    <button class="add" id="addApiTr">+ Add a translation from API.Bible (your own key)</button>
+    ${byTr.filter(t => t.src === 'apibible' && !['niv', 'nasb', 'csb'].includes(t.id)).map(t => `<div class="srow"><span class="fine">${esc(t.name)} (Bible ID ${esc(t.bibleId())})</span><button class="mini" data-rmtr="${t.id}">Remove</button></div>`).join('')}`;
   const B = $('#nbBody');
   B.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { show('nbSheet', false); switchTo(notebooks[+el.dataset.i].id); });
   B.querySelectorAll('[data-new]').forEach(el => el.onclick = () => create(el.dataset.new));

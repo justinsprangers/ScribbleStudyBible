@@ -9,6 +9,7 @@ import { $, B, st, esc, on, emit, refName, show } from './core.js';
 import { open, here, scroller } from './viewer.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
+import { viaHtml } from './apibible.js';
 import { renderVerseWords, verseWords, rowForToken } from './words.js';
 import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
@@ -164,7 +165,7 @@ async function renderParallel(key) {
     try {
       const r = await chapterVerses(id, b, c);
       data[id] = r.verses;
-      if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} Scripture text via <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a>. Shown live; not saved.</p>`);
+      if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(t.src)} Shown live; not saved.</p>`);
     } catch (e) {
       notes.push(`<p class="fine">${t.src === 'local' ? `Couldn't load the ${t.name} (each book downloads the first time you open it).` : esc(e.message)}</p>`);
     }
