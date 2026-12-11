@@ -1,4 +1,4 @@
-"""Build topics.js (Nave's Topical Bible) for InkBible's Topics search.
+"""Build topics.js (Nave's Topical Bible) for Scribble's Topics search.
 
 Run from this folder:  python build_topics.py
 Source: Nave's Topical Dictionary as structured by Brady Stephenson, BibleData

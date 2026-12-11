@@ -1,4 +1,6 @@
-# InkBible: session notes
+# Scribble Study Bible (InkBible repo): session notes
+
+- 2026-12-11 (v21): renamed to "Scribble Study Bible" / "Scribble". Display text only; storage ids unchanged. Repo/folder/URL rename pending user decision.
 
 ## Status
 - 2026-12-10: test version built. Full BSB (66 books, 31,086 verses; the 16 verses the BSB omits are missing as expected), headings, poetry, red letter. Pen, highlighter, stroke eraser, undo/redo, per-chapter save (IndexedDB), export/import, full-text search with scope, reference jump, book/chapter picker, NIV side panel (live API.Bible + FUMS), offline service worker.

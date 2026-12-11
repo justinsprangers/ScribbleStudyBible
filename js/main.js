@@ -1,4 +1,4 @@
-// InkBible entry point. Modules:
+// Scribble Study Bible entry point. Modules:
 //   core.js      shared state, constants, helpers, event hooks
 //   store.js     IndexedDB saving, migration
 //   geometry.js  stroke shapes (SVG paths)

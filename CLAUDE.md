@@ -1,4 +1,6 @@
-# CLAUDE.md: InkBible
+# CLAUDE.md: Scribble Study Bible (repo/folder still "InkBible")
+
+User-facing name: "Scribble Study Bible", short "Scribble" (renamed 2026-12-11). Keep internal ids (`inkbible` IndexedDB, `inkbible-*` caches, `ib.*` localStorage) unchanged or existing notes are lost. Backup import accepts app "Scribble" or "InkBible".
 
 Handwriting-on-the-Bible web app (PWA): BSB text, pen ink per chapter, full-text search, optional live NIV panel. See README.md.
 

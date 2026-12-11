@@ -1,6 +1,6 @@
 {
-  "name": "InkBible",
-  "short_name": "InkBible",
+  "name": "Scribble Study Bible",
+  "short_name": "Scribble",
   "description": "A Bible you can write on with a pen, with search.",
   "start_url": "./",
   "display": "standalone",

@@ -77,7 +77,7 @@ function setCurrent(p) {
   st.b = p.b; st.c = p.c;
   localStorage.setItem('ib.pos', JSON.stringify({ b: p.b, c: p.c }));
   $('#nav').textContent = refName(p.b, p.c);
-  document.title = `${refName(p.b, p.c)} · InkBible`;
+  document.title = `${refName(p.b, p.c)} · Scribble`;
   emit('chapter', p);
 }
 export const currentPage = () => current;

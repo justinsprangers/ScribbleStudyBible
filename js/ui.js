@@ -131,10 +131,10 @@ function pickChapter(b) {
 $('#exportBtn').onclick = async () => {
   await saveAll();
   const all = await allRecords();
-  const blob = new Blob([JSON.stringify({ app: 'InkBible', exported: new Date().toISOString(), chapters: all })], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'Scribble', exported: new Date().toISOString(), chapters: all })], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `InkBible notes ${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `Scribble notes ${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   const n = Object.keys(all).length;
@@ -145,7 +145,7 @@ $('#importFile').onchange = async e => {
   if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    if (j.app !== 'InkBible' || !j.chapters) throw new Error('not an InkBible backup');
+    if (!['Scribble', 'InkBible'].includes(j.app) || !j.chapters) throw new Error('not a Scribble backup');
     const keys = Object.keys(j.chapters);
     if (!(await ask(`Import notes for ${keys.length} chapter(s)? Chapters in the file replace the same chapters here.`, { ok: 'Import' }))) return;
     await saveAll();

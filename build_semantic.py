@@ -1,4 +1,4 @@
-"""Build semantic.bin + semantic.json for InkBible's "Meaning" search.
+"""Build semantic.bin + semantic.json for Scribble's "Meaning" search.
 
 Each verse is embedded (turned into a 384-number vector that captures its meaning) together with its
 neighbors and its section heading, using the same small model the app runs in the browser

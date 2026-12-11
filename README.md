@@ -1,4 +1,6 @@
-# InkBible
+# Scribble Study Bible
+
+"Scribble" for short. (Formerly InkBible; internal names such as the `inkbible` database and cache keys keep the old name so existing notes carry over.)
 
 A Bible you can write on with a pen (S Pen), with full-text search. It aims to combine Samsung Notes-style handwriting with Olive Tree-style search. Runs in the browser and works offline once installed.
 

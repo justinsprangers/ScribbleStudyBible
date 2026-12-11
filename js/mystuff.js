@@ -258,5 +258,5 @@ function renderSermons() {
   list.querySelectorAll('.sgo[data-i]').forEach(el => el.onclick = () => openItem(items[+el.dataset.i]));
   $('#bnSave').onclick = async () => { const u = $('#bnUrl').value.trim(); if (!u) return toast('Enter the sync address'); await setLink(u, $('#bnToken').value); render(); };
   if ($('#bnSync')) $('#bnSync').onclick = () => syncLinked(true);
-  if ($('#bnOff')) $('#bnOff').onclick = async () => { if (await ask('Unlink BibleNotes? Its sermons disappear from InkBible (nothing changes in BibleNotes).', { ok: 'Unlink' })) { await setLink(''); render(); } };
+  if ($('#bnOff')) $('#bnOff').onclick = async () => { if (await ask('Unlink BibleNotes? Its sermons disappear from Scribble (nothing changes in BibleNotes).', { ok: 'Unlink' })) { await setLink(''); render(); } };
 }
