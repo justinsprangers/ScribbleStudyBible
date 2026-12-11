@@ -37,6 +37,7 @@ export function setZoom(z, cx = scroller.clientWidth / 2, cy = scroller.clientHe
   scroller.scrollLeft = px * st.k + sizer.offsetLeft - cx;
   scroller.scrollTop = py * st.k + sizer.offsetTop - cy;
   clearTimeout(setZoom.t); setZoom.t = setTimeout(prefs, 500);
+  emit('zoom');
 }
 export function setLock(lock) {
   const top = scroller.scrollTop / st.k;

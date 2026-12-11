@@ -8,6 +8,7 @@
 //   marks.js     bookmarks and ribbons
 //   mystuff.js   My Stuff drawer (bookmarks, notes list, history) and the Back button
 //   viewer.js    scrolling/zoom, continuous chapters, opening chapters
+//   lasso.js     lasso select: move, resize, recolor, copy, delete ink
 //   ink.js       pen/highlighter/eraser input, finger gestures, undo
 //   search.js    references, Words / Topics / Meaning search
 //   apibible.js  live API.Bible fetch (NIV and others; never stored)
@@ -18,6 +19,7 @@
 //   ui.js        toolbar, menu, picker, keys, backup
 import { st } from './core.js';
 import { layout, open } from './viewer.js';
+import './lasso.js';
 import './ink.js';
 import './search.js';
 import './theme.js';

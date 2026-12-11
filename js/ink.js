@@ -5,6 +5,7 @@ import { $, st, r1, r2, offX, zoneAtScreen, zoneOf, clampX, on, emit, els } from
 import { strokeD, bbox, HOLD_MS, pathLength, lineTo } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
+import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
 import { scroller, setZoom, pageAtPoint } from './viewer.js';
 
 let cur = null, liveRq = 0, holdT = 0;
@@ -23,7 +24,7 @@ on('unload', p => {
 on('undoPush', op => { undoStack.push(op); redoStack.length = 0; });
 
 scroller.addEventListener('pointerdown', e => {
-  if (e.target.closest('.tb, .sticky')) return;            // text boxes and sticky notes handle themselves
+  if (e.target.closest('.tb, .sticky, .lsel')) return;            // text boxes and sticky notes handle themselves
   if (e.pointerType === 'touch' && !fingerDraws()) return fingerDown(e);
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const page = pageAtPoint(e.clientY);
@@ -37,6 +38,7 @@ scroller.addEventListener('pointerdown', e => {
   if (st.tool === 'erase' || (e.pointerType === 'pen' && (e.buttons & 34))) {
     cur = { erase: true, removed: [] }; eraseAt(e); return;
   }
+  if (st.tool === 'lasso') { cur = { lasso: true }; return lassoDown(page, x, y); }
   const t = st.tool, z = zoneAtScreen(x);
   cur = { t, z, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(y), r2(pressureOf(e))] };
   cur._page = page; page.busy = true;
@@ -50,6 +52,7 @@ scroller.addEventListener('pointerdown', e => {
 scroller.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) return fingerMove(e);
   if (!cur) return;
+  if (cur.lasso) return lassoMove(e);
   const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
   if (cur.erase) { for (const ev of evs.length ? evs : [e]) eraseAt(ev); return; }
   const page = cur._page;
@@ -90,6 +93,7 @@ function drawLive() {
 function endPointer(e) {
   if (touches.has(e.pointerId)) return fingerUp(e);
   if (!cur) return;
+  if (cur.lasso) { cur = null; return lassoEnd(); }
   cancelAnimationFrame(liveRq); liveRq = 0; clearTimeout(holdT);
   if (cur.erase) {
     if (cur.removed.length) {
@@ -140,15 +144,25 @@ function eraseAt(e) {
   }
 }
 
+// Lasso edits: {page, edit: [{s, before, after}]} (move, resize, recolor) and {page, adds: [...]} (copy).
+function redraw(page, s) { const el = els.get(s); if (el) el.remove(); page.addStrokeEl(s); }
+function applyEdit(op, which) { for (const e of op.edit) { Object.assign(e.s, e[which]); delete e.s.vs; redraw(op.page, e.s); } op.page.changed(); op.page.fit(); }
+
 export function undo() {
+  emit('lassoClear');
   const op = undoStack.pop(); if (!op) return;
   if (op.add) { op.page.strokes.splice(op.page.strokes.indexOf(op.add), 1); els.get(op.add).remove(); op.page.changed(); }
+  else if (op.adds) { for (const s of op.adds) { op.page.strokes.splice(op.page.strokes.indexOf(s), 1); els.get(s).remove(); } op.page.changed(); }
+  else if (op.edit) applyEdit(op, 'before');
   else for (const { page, s } of op.del) { page.strokes.push(s); page.addStrokeEl(s); page.changed(); }
   redoStack.push(op);
 }
 export function redo() {
+  emit('lassoClear');
   const op = redoStack.pop(); if (!op) return;
   if (op.add) { op.page.strokes.push(op.add); op.page.addStrokeEl(op.add); op.page.changed(); }
+  else if (op.adds) { for (const s of op.adds) { op.page.strokes.push(s); op.page.addStrokeEl(s); } op.page.changed(); op.page.fit(); }
+  else if (op.edit) applyEdit(op, 'after');
   else for (const { page, s } of op.del) { page.strokes.splice(page.strokes.indexOf(s), 1); els.get(s).remove(); page.changed(); }
   undoStack.push(op);
 }

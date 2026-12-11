@@ -1,5 +1,5 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, ask, on, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast } from './core.js';
+import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast } from './core.js';
 import { styleText, editActive } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './viewer.js';
@@ -7,6 +7,7 @@ import { loadMarks, marks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote } from './notes.js';
 import { undo, redo } from './ink.js';
+import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools
 export function setTool(t) {
@@ -15,12 +16,13 @@ export function setTool(t) {
   for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
   if (t !== 'text' && document.activeElement && document.activeElement.closest && document.activeElement.closest('.tb')) document.activeElement.blur();
   renderSwatches();
+  emit('tool', t);
 }
 function renderSwatches() {
   const kind = st.tool === 'hl' ? 'hl' : 'pen';
   const box = $('#swatches');
   box.innerHTML = '';
-  box.style.display = st.tool === 'erase' || st.tool === 'note' ? 'none' : '';
+  box.style.display = st.tool === 'erase' || st.tool === 'note' || st.tool === 'lasso' ? 'none' : '';
   for (const c of (kind === 'hl' ? HL_COLORS : PEN_COLORS)) {
     const b = document.createElement('button');
     b.className = 'sw' + (st.color[kind] === c ? ' on' : '');
@@ -81,7 +83,7 @@ $('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDr
 // ---- keys
 addEventListener('keydown', e => {
   if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); return back(); }
-  if (e.key === 'Escape') { document.querySelectorAll('.modal').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
+  if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
   if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); return setZoom(st.zoom * 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); return setZoom(st.zoom / 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '0') { e.preventDefault(); return setZoom(1); }
@@ -94,6 +96,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'e') setTool('erase');
   else if (e.key === 't') setTool('text');
   else if (e.key === 'n') setTool('note');
+  else if (e.key === 'l') setTool('lasso');
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && hasSelection()) deleteSelection();
   else if (e.key === 'ArrowLeft') step(-1);
   else if (e.key === 'ArrowRight') step(1);
 });

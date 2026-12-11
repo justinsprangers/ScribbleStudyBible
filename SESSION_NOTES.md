@@ -23,14 +23,13 @@
 - 2026-12-10 (v15): Gospels tab rebuilt as the GospelParallels tool (user: the first version "doesn't fully capture the idea"): shared/unique highlighting with the same STOP/GSTOP/norm rules, word tracing, text picker incl. Greek from texts/words (Strong's matching, parsing tip, Word study link), full synopsis modal with passage picker, find, arrow keys. Not ported: per-passage notes (InkBible has its own), Gospel-order list, font size.
 - 2026-12-10 (v16): original-language translations Hebrew/Greek (WLC from Berean tables + SR Greek NT) and LXX/Greek (Brenton LXX renumbered + SR), user request. LXX gaps ~507 verses (genuine differences + unmapped spots in 1 Kings/Proverbs/Exodus 35-40); headings stay English.
 - 2026-12-10 (v17, phase 6): dark mode (Match device/Light/Dark) + red letter toggle. Phase 7 (text-to-speech) skipped by the user. Next: publish (own public repo + Pages), then phase 8 Google Drive sync (user chose Google sign-in; needs their OAuth client ID and the github.io origin).
+- 2026-12-11 (v19): lasso tool (`lasso.js`): select strokes ≥50% inside the loop on one page; move/resize via SVG transform while dragging, baked into points on release (re-zoned + re-anchored); recolor, copy (+24 offset), delete; undo ops `{page, edit:[{s,before,after}]}` and `{page, adds}`. Tested in the preview (script + real mouse drag); not tested with the S Pen.
 - Preview pane storage can reset when the preview restarts (seen twice); not app code.
 
 ## Next steps
-- **Olive Tree plan (user's picks: 1, 3, 4, 5, 6, 9, 11, 12, 16, 17, 18, 22 + sticky notes):** phases 2–6 done (v7–v17; phase 4 still lacks definitions; phase 7 skipped); next publish + phase 8; phase 5 commentary (Henry, JFB) + Gospel Parallels; phase 6 dark mode/red letter toggle (no font changes: ink would drift); phase 7 text-to-speech; phase 8 Drive sync (needs the user's own Google OAuth client). Highlight search isn't possible (freehand ink); My Stuff lists chapters with ink + typed notes instead.
-- User tries it on the tablet (README → "On the tablet"). Pen feel decides whether to stay with the browser or switch to a native Android app (Jetpack Ink).
-- User checks the API.Bible dashboard: is the NIV on their plan, and what is its Bible ID?
-- Then decide on hosting (GitHub Pages needs a public repo; the BSB is public domain and the NIV isn't stored, so it's OK), and add it to AppLauncher.
-- Ideas: Torrey's Topical Textbook as a second topic source; meaning search over topic names (e.g. "worry" → Care); undo for text boxes; embed GospelParallels as a tool (Gospel chapters → parallels); cross-references (OpenBible, as in BiblePDF); typed tags on ink so notes are searchable; pinch zoom; ink thumbnails / "chapters with notes" list; Drive sync.
+- **Roadmap (user's picks, 2026-12-11), in this order:** 1) lasso select: done v19; 2) sermon notes, both ways: sermon pages written in InkBible (blank handwriting page per sermon with date, speaker, passages, linked from those verses) + BibleNotes' sermon notes shown on their verses; 3) Google Drive sync (phase 8; user's own OAuth client); 4) lexicon definitions (STEPBible TBESG/TBESH, CC BY); 5) two passages side by side; 6) print/PDF of annotated chapters; 7) handwriting search (needs a recognition engine). Straight-line snap already exists (hold pen still ~0.55 s). Skipped: text-to-speech, reading plans, memory verses, verse images.
+- **Later goal: a polished app for other people.** Keep in mind now: nothing tied to one user (keys only in each device's storage, no personal defaults); NIV only with each user's own API.Bible key (API.Bible terms: non-commercial); public Google sign-in for others needs Google's app verification for the Drive scope (check which scopes need it before going public); onboarding/help screens; an accessible font-size option would need ink reflow (layout is fixed today).
+- Publish: user publishes the repo from GitHub Desktop and turns on Pages (main, root).
 
 ## Decisions & gotchas
 - AI search is on-device (free, offline, private) rather than a chat API. A Claude/API "explain" layer is possible later but would need a key and internet, and its references must be checked against the local text.
@@ -44,6 +43,7 @@
 - The USFM `\d` (psalm titles) holds verse 1, so it's parsed as a verse block, not a heading.
 
 ## Log
+- 2026-12-11: v19: lasso select.
 - 2026-12-10: v18: own public repo (MIT) for GitHub Pages; PNG/maskable icons. Waiting on: publish from GitHub Desktop + enable Pages. Then phase 8 Google Drive sync.
 - 2026-12-10: v17: phase 6 dark mode + red letter.
 - 2026-12-10: v16: Hebrew, Septuagint, Greek NT texts.
