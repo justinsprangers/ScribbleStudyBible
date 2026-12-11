@@ -31,12 +31,16 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
   if (!key && !SHARED) throw new Error(`Add your API.Bible key in Settings (⚙) to show the ${name}.`);
   if (!navigator.onLine) throw new Error(`Offline. The ${name} needs an internet connection.`);
   const path = `/bibles/${encodeURIComponent(id)}/chapters/${chapKey(b, c)}?content-type=text&include-notes=false&include-titles=false&include-verse-numbers=true`;
-  const tries = key ? API_BASES.map(base => [base + path, { 'api-key': key }]) : [[`${SHARED}/apibible/${encodeURIComponent(id)}/${chapKey(b, c)}`, {}]];
-  let err = '';
-  for (const [url, headers] of tries) {
+  // Your own key first (if any), then the shared key server: so a wrong or expired key of your own
+  // doesn't block the NIV/NASB/CSB that everyone gets.
+  const shared = SHARED ? [[`${SHARED}/apibible/${encodeURIComponent(id)}/${chapKey(b, c)}`, {}, true]] : [];
+  const tries = [...(key ? API_BASES.map(base => [base + path, { 'api-key': key }, false]) : []), ...shared];
+  let err = '', keyRefused = false;
+  for (const [url, headers, viaShared] of tries) {
+    if (!viaShared && keyRefused) continue;
     try {
       const r = await fetch(url, { headers, cache: 'no-store' });
-      if (!r.ok) { err = `${r.status} ${r.statusText}`; if (r.status === 401 || r.status === 403) break; continue; }
+      if (!r.ok) { err = `${r.status} ${r.statusText}`.trim(); if (!viaShared && (r.status === 401 || r.status === 403)) keyRefused = true; continue; }
       const j = await r.json(), d = j.data || {};
       fumsTrack(j.meta && j.meta.fumsToken);
       const verses = {};
@@ -45,7 +49,7 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
       return { verses, copyright: d.copyright || name };
     } catch (e) { err = e.message; }
   }
-  throw new Error(key ? `Couldn't load the ${name} (${err}). Check your API.Bible key in Settings, and that your API.Bible plan includes this Bible.`
+  throw new Error(key && keyRefused ? `Couldn't load the ${name}: API.Bible refused the key in Settings (⚙). Clear it (the NIV, NASB and CSB don't need one) or check that your API.Bible plan includes this Bible.`
     : `Couldn't load the ${name} (${err}). Try again in a minute.`);
 }
 
