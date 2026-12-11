@@ -39,7 +39,7 @@
   <button id="fs" title="Full screen">⛶</button>
   <button id="stuffBtn" title="My Stuff: bookmarks, ribbons, notes, history">🔖</button>
   <button id="studyBtn" title="Study panel: parallel translations and cross-references. Tap a verse number on the page to focus it.">Study</button>
-  <button id="menuBtn" title="Menu">☰</button>
+  <button id="menuBtn" title="Settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </header>
 
 <div id="stage">
@@ -78,7 +78,7 @@
 </div></div>
 
 <div id="menu" class="modal" hidden><div class="sheet small">
-  <div class="dhead"><b>Menu</b><button class="close" data-close="menu">✕</button></div>
+  <div class="dhead"><b>Settings</b><button class="close" data-close="menu">✕</button></div>
   <button id="exportBtn">Export my notes (backup file)</button>
   <label class="btn">Import notes…<input id="importFile" type="file" accept=".json,application/json" hidden></label>
   <h3>Account and sync</h3>
@@ -105,28 +105,28 @@
 <div id="help" class="modal" hidden><div class="sheet">
   <div class="dhead"><b>How to use Scribble</b><button class="close" data-close="help">✕</button></div>
   <div class="helptext">
-    <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Menu → Margin side picks left or right). Hold the S Pen side button to erase.</p>
+    <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Settings ⚙ → Margin side picks left or right). Hold the S Pen side button to erase.</p>
     <p><b>Tools:</b> ✎ pen, ▮ highlighter (goes under the words; ⟶ makes it snap straight, on by default), eraser (removes whole strokes), T text box, colors, ● pen width, ↶ ↷ undo/redo. Keyboard: P, H, E, T, Ctrl+Z, Ctrl+Y.</p>
     <p><b>Text boxes:</b> pick T, tap where you want it, and type. Tap a box to edit it; while editing, drag "⠿ move" to move it, "⇔" to change its width, ✕ to delete. The size menu and colors change the box you're editing. Empty boxes disappear.</p>
     <p><b>Sticky notes:</b> pick the note tool (next to T) and tap where you want one. A small note icon stays on the page; tap it any time to open it. Inside, type at the top and write or draw below with the same pen, highlighter and eraser (↶ ↷ work too). "More space" adds room. Closing an empty note removes it; 🗑 deletes one. To move a note, pick the note tool and drag it.</p>
     <p><b>My Stuff (🔖):</b> <i>Bookmarks</i> saves the verse at the top of the screen (shown as a brown tab on the page edge); <i>ribbons</i> are named reading places you move along (e.g. "Daily reading": tap Move here when you stop). <i>Notes</i> lists every chapter you've written in, with your typed text (searchable; handwriting can't be searched). <i>History</i> lists chapters you've read. ⮌ (top left) goes back to where you were before a jump.</p>
-    <p><b>Zoom:</b> pinch with two fingers, Ctrl + mouse wheel, or the − 100% + buttons (tap 100% to fit the width again). Drag with one finger to scroll and pan. To keep the page always fitted to the screen, turn on Menu → Lock zoom. ⛶ is full screen.</p>
-    <p><b>Move around:</b> scroll straight on into the next chapter (Menu → Scroll through chapters; turn it off for one chapter at a time). Tap the reference (top left) for books and chapters, ‹ › for the previous/next chapter, or type a reference like <i>Rom 8</i> or <i>Jn 3:16</i> in the search box.</p>
+    <p><b>Zoom:</b> pinch with two fingers, Ctrl + mouse wheel, or the − 100% + buttons (tap 100% to fit the width again). Drag with one finger to scroll and pan. To keep the page always fitted to the screen, turn on Settings ⚙ → Lock zoom. ⛶ is full screen.</p>
+    <p><b>Move around:</b> scroll straight on into the next chapter (Settings ⚙ → Scroll through chapters; turn it off for one chapter at a time). Tap the reference (top left) for books and chapters, ‹ › for the previous/next chapter, or type a reference like <i>Rom 8</i> or <i>Jn 3:16</i> in the search box.</p>
     <p><b>Search:</b> type and press Enter. Results have three tabs:<br>
       <b>Words</b>: verses containing all your words (put a phrase in "quotes"; <i>forgiv*</i> matches word endings).<br>
       <b>Topics</b>: Nave's Topical Bible. Tap a topic for its headings and references; "show verses" expands the text.<br>
       <b>Meaning</b>: an AI model on this device finds verses about the same idea even without your words (e.g. <i>God's care when I'm worried</i>). Turn it on once (about a 50 MB download); after that it works offline.<br>
       The scope menu (Whole Bible / OT / NT / This book) applies to Words and Meaning.</p>
     <p><b>Notebooks (top left, e.g. "BSB ▾"):</b> each notebook is a translation with its own ink, text boxes and sticky notes. Switch translations there, or start a <i>New read-through</i> to get a clean copy while keeping the old one. Add more translations from API.Bible (NASB, CSB, …) there too. My Stuff lists and searches every notebook.</p>
-    <p><b>Dark mode and red letter:</b> menu ☰. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
+    <p><b>Dark mode and red letter:</b> Settings ⚙. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
     <p><b>Lasso (L):</b> circle ink to select it (strokes at least half inside the loop). Drag inside the dashed box to move it, drag the round corner to resize it, or use the menu above it to change its color, copy it, or delete it (Delete key works too). Ctrl+Z undoes each change. Text boxes and sticky notes aren't selected.</p>
     <p><b>Sermons:</b> My Stuff → Sermons → <i>New sermon</i>. Fill in the title, date, speaker, church and passages (e.g. <i>John 3:1-21; Romans 5:8</i>), then type and write below. Each sermon gets a small microphone marker beside its passages in your Bible; tap it to open the sermon. To see your BibleNotes sermons too, open <i>BibleNotes link</i> at the bottom of that tab and enter the sync address and token from BibleNotes' Settings.</p>
     <p><b>Thickness:</b> the three dots next to the colors (pen and highlighter each remember their own). <b>Straight lines:</b> draw, then hold the pen still for a moment: the line snaps straight (level if it's nearly level); keep moving before you lift to place the end.</p>
     <p><b>Commentary (Study panel):</b> pick from 19 classic commentaries; <i>About this commentary</i> says who wrote it, from what tradition, and how it's regarded. The note for the verse you're on is marked. <b>Gospels:</b> in Matthew–John, the same event in every Gospel, with shared or unique wording highlighted (tap a word to trace it); pick English or Greek. <i>Synopsis ⤢</i> opens all four in columns, where you can browse or search all 248 passages.</p>
     <p><b>Study panel:</b> tap <i>Study</i> (top) to open it beside the page. It follows the verse you're reading; tap a verse number on the page to focus that verse (‹ › step through verses). <i>Parallel</i> shows the chapter in the translations you pick (BSB, BLB, KJV, WEB, YLT, and the NIV online); tap a verse number there to bring the page to it. <i>Cross-refs</i> lists related passages for the focus verse, most helpful first; tap one to go there and ⮌ to come back. Each book's texts download the first time you open it.</p>
     <p><b>NIV:</b> add your API.Bible key in the menu, then pick NIV in the Study panel's Parallel tab or make an NIV notebook (the translation button, top left). It needs internet and it isn't saved (API.Bible's rules). Your ink always sits on the BSB page.</p>
-    <p><b>Back up:</b> notes are saved in this browser on this device. Use Menu → Export now and then, and keep the file somewhere safe (Drive). Import restores it, even on another device.</p>
-    <p><b>Sync:</b> menu ☰ → Sign in with Google, using the same account on each device. Your notes still save on the device first and work offline; changes go up when you're online and other devices get them within seconds. If the same chapter is changed on two devices before they sync, the newer change wins for that chapter. Sign out keeps your notes on the device. Delete my cloud data removes the cloud copy. Your API.Bible key and BibleNotes link stay on each device.</p>
+    <p><b>Back up:</b> notes are saved in this browser on this device. Use Settings ⚙ → Export now and then, and keep the file somewhere safe (Drive). Import restores it, even on another device.</p>
+    <p><b>Sync:</b> Settings ⚙ → Sign in with Google, using the same account on each device. Your notes still save on the device first and work offline; changes go up when you're online and other devices get them within seconds. If the same chapter is changed on two devices before they sync, the newer change wins for that chapter. Sign out keeps your notes on the device. Delete my cloud data removes the cloud copy. Your API.Bible key and BibleNotes link stay on each device.</p>
     <p><b>Install:</b> in Chrome, menu → <i>Add to Home screen</i> / <i>Install app</i>. It then works offline.</p>
   </div>
 </div></div>

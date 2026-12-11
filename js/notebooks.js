@@ -46,7 +46,7 @@ function render() {
     ${rows}
     <h4>New notebook</h4>
     <div class="trpick">${byTr.map(t => `<button data-new="${t.id}" title="${esc(t.full)}">${esc(t.name)}</button>`).join('')}</div>
-    <p class="fine">NIV and any translations you add from API.Bible need internet and your key (menu ☰); their text is never saved, only your notes.</p>
+    <p class="fine">NIV and any translations you add from API.Bible need internet and your key (Settings ⚙); their text is never saved, only your notes.</p>
     <button class="add" id="addApiTr">+ Add a translation from API.Bible (e.g. NASB, CSB)</button>
     ${byTr.filter(t => t.src === 'apibible' && t.id !== 'niv').map(t => `<div class="srow"><span class="fine">${esc(t.name)} (Bible ID ${esc(t.bibleId())})</span><button class="mini" data-rmtr="${t.id}">Remove</button></div>`).join('')}`;
   const B = $('#nbBody');

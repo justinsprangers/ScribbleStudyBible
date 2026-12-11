@@ -24,7 +24,7 @@ function fumsTrack(token) {
 // -> { verses: {1: 'text', ...}, copyright }. Throws an Error with a message to show.
 export async function fetchApiBible(id, b, c, name = 'this translation') {
   const key = localStorage.getItem('ib.key');
-  if (!key) throw new Error(`Add your API.Bible key in the menu (☰) to show the ${name}.`);
+  if (!key) throw new Error(`Add your API.Bible key in Settings (⚙) to show the ${name}.`);
   if (!navigator.onLine) throw new Error('Offline. The NIV needs an internet connection.');
   const path = `/bibles/${encodeURIComponent(id)}/chapters/${chapKey(b, c)}?content-type=text&include-notes=false&include-titles=false&include-verse-numbers=true`;
   let err = '';

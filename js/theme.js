@@ -1,4 +1,4 @@
-// Theme (light / dark / follow the device) and red letter on or off, from the menu (☰).
+// Theme (light / dark / follow the device) and red letter on or off, from Settings (⚙).
 // Dark mode swaps the CSS color variables (style.css) and shows ink in dark-page colors (core.js inkColor);
 // your ink is stored unchanged. Layout never changes, so ink stays where you wrote it.
 import { $, st, emit } from './core.js';
