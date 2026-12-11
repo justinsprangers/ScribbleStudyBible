@@ -15,6 +15,7 @@
 <header id="bar">
   <button id="backBtn" title="Back to where you were before the last jump (Alt+←)" disabled>⮌</button>
   <button id="nbBtn" title="Notebook (translation)">BSB</button>
+  <span id="readBar" hidden><span class="fine">Just reading, notes off</span><button id="readMake">Make a notebook</button><button id="readBack">Back to my notes</button></span>
   <button id="nav" class="ref" title="Choose book and chapter">John 1</button>
   <button id="prev" title="Previous chapter">‹</button>
   <button id="next" title="Next chapter">›</button>
@@ -123,7 +124,7 @@
       <b>Topics</b>: Nave's Topical Bible. Tap a topic for its headings and references; "show verses" expands the text.<br>
       <b>Meaning</b>: an AI model on this device finds verses about the same idea even without your words (e.g. <i>God's care when I'm worried</i>). Turn it on once (about a 50 MB download); after that it works offline.<br>
       The scope menu (Whole Bible / OT / NT / This book) applies to Words and Meaning.</p>
-    <p><b>Notebooks (top left, e.g. "BSB ▾"):</b> each notebook is a translation with its own ink, text boxes and sticky notes. Switch translations there, or start a <i>New read-through</i> to get a clean copy while keeping the old one. Add more translations from API.Bible (NASB, CSB, …) there too. My Stuff lists and searches every notebook.</p>
+    <p><b>Notebooks (top left, e.g. "BSB ▾"):</b> each notebook is a translation with its own ink, text boxes and sticky notes. Pick a translation at the top of the sheet to see its notebooks; ⋯ on a notebook renames it, starts a <i>New read-through</i> (a clean copy; the old one is kept) or deletes it. <i>Just read</i> shows a translation without making a notebook: writing is off and nothing is saved, and the bar at the top lets you make a notebook or go back to your notes. My Stuff lists and searches every notebook.</p>
     <p><b>Dark mode and red letter:</b> Settings ⚙. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
     <p><b>Lasso (L):</b> circle ink to select it (strokes at least half inside the loop). Drag inside the dashed box to move it, drag the round corner to resize it, or use the menu above it to change its color, copy it, or delete it (Delete key works too). Ctrl+Z undoes each change. Text boxes and sticky notes aren't selected.</p>
     <p><b>Sermons:</b> My Stuff → Sermons → <i>New sermon</i>. Fill in the title, date, speaker, church and passages (e.g. <i>John 3:1-21; Romans 5:8</i>), then type and write below. Each sermon gets a small microphone marker beside its passages in your Bible; tap it to open the sermon. To see your BibleNotes sermons too, open <i>BibleNotes link</i> at the bottom of that tab and enter the sync address and token from BibleNotes' Settings.</p>

@@ -12,6 +12,7 @@ export const nbById = id => notebooks.find(n => n.id === id);
 const label = n => `${trById(n.tr).name} · ${n.name}`;
 
 function applyCurrent() {
+  setReadUI(false);
   const n = nbById(st.nb) || notebooks[0];
   st.nb = n.id; st.nbTr = n.tr; st.nbLabel = label(n);
   localStorage.setItem('ib.nb', n.id);
@@ -24,6 +25,28 @@ export async function loadNotebooks() {
   applyCurrent();
 }
 const saveList = () => putMeta('_notebooks', notebooks);
+
+// "Just read": show a translation's text with no notebook. Nothing is loaded or saved and the writing
+// tools are hidden; the bar offers to make a notebook or go back. Not remembered across restarts.
+let lastNb = 'main';
+function setReadUI(on) {
+  st.readOnly = on;
+  document.body.classList.toggle('readonly', on);
+  $('#readBar').hidden = !on;
+}
+export async function justRead(tr) {
+  await saveAll();
+  if (!st.readOnly) lastNb = st.nb;
+  const t = trById(tr);
+  st.nb = '__read'; st.nbTr = tr; st.nbLabel = `${t.name} · just reading`;
+  setReadUI(true);
+  $('#nbBtn').innerHTML = `${esc(t.name)} <span class="caret">▾</span>`;
+  $('#nbBtn').title = `Just reading the ${t.full} (no notebook, notes off). Tap to switch.`;
+  emit('notebook');
+  await reload();
+}
+$('#readBack').onclick = () => switchTo(nbById(lastNb) ? lastNb : 'main');
+$('#readMake').onclick = () => create(st.nbTr);
 
 export async function switchTo(id) {
   if (id === st.nb) return;
@@ -60,7 +83,8 @@ function render() {
   $('#nbBody').innerHTML = `<div class="trchips">${used.map(x => `<button data-tr="${x.id}" class="${x.id === pickTr ? 'on' : ''}" title="${esc(x.full)}">${esc(x.name)}${count(x.id) ? `<span class="n">${count(x.id)}</span>` : ''}</button>`).join('')}
       ${rest.length ? `<select id="trMore" aria-label="More translations"><option value="">More</option>${rest.map(x => `<option value="${x.id}" title="${esc(x.full)}">${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
     ${rows || `<p class="fine">No ${esc(t.name)} notebooks yet.</p>`}
-    <button class="add" id="nbNew">+ New ${esc(t.name)} notebook</button>
+    <div class="nbacts"><button class="add" id="nbNew">+ New ${esc(t.name)} notebook</button>
+      <button class="add" id="nbRead" title="Read the ${esc(t.full)} without making a notebook; writing is off">${st.readOnly && st.nbTr === pickTr ? 'Just reading this now' : `Just read ${esc(t.name)}`}</button></div>
     ${LIVE.includes(t.src) ? `<p class="fine">The ${esc(t.name)} needs internet; its text is never saved, only your notes.</p>` : ''}
     <p class="fine">Each notebook has its own ink, text boxes and sticky notes. Bookmarks, ribbons and history are shared, and My Stuff searches all notebooks.</p>
     <details class="nbapi"><summary class="fine">Other translations from API.Bible (needs your own key)</summary>
@@ -73,6 +97,7 @@ function render() {
   B.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { show('nbSheet', false); switchTo(notebooks[+el.dataset.i].id); });
   B.querySelectorAll('[data-menu]').forEach(el => el.onclick = () => { menuFor = menuFor === +el.dataset.menu ? null : +el.dataset.menu; render(); });
   $('#nbNew').onclick = () => create(pickTr);
+  $('#nbRead').onclick = () => { show('nbSheet', false); justRead(pickTr); };
   B.querySelectorAll('[data-fresh]').forEach(el => el.onclick = () => { const n = notebooks[+el.dataset.fresh]; create(n.tr, `${new Date().getFullYear()} read-through`); });
   B.querySelectorAll('[data-ren]').forEach(el => el.onclick = async () => {
     const n = notebooks[+el.dataset.ren], name = await ask('Notebook name:', { input: n.name });

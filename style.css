@@ -334,6 +334,10 @@ body.docked #study { box-shadow: -1px 0 0 var(--line); }
 .trchips button.on { border-color: var(--accent); background: var(--c-fdf3dc); box-shadow: none; }
 .trchips .n { font-weight: 400; color: var(--c-666); margin-left: 6px; font-size: 12px; }
 .nbapi { margin-top: 10px; }
+.nbacts { display: flex; gap: 8px; } .nbacts .add { flex: 1; }
+#readBar { display: flex; align-items: center; gap: 4px; }
+#readBar[hidden], body.readonly #tools { display: none; }
+#readBar button { border: 1px solid var(--line); font-size: 13px; padding: 4px 8px; }
 .nbapi summary { cursor: pointer; }
 .trbadge { font: 700 11px system-ui, sans-serif; background: var(--accent); color: var(--c-fff); border-radius: 8px; padding: 2px 6px; }
 .text p.tcopy, .text p.tfail { font: 13px/1.4 system-ui, sans-serif; color: var(--c-777); text-indent: 0; margin-top: 1.5em; }

@@ -13,7 +13,7 @@ import { marksIn } from './marks.js';
 
 export class ChapterPage {
   constructor(b, c) {
-    this.b = b; this.c = c; this.nb = st.nb; this.tr = st.nbTr; this.key = inkKey(st.nb, b, c);
+    this.b = b; this.c = c; this.nb = st.nb; this.tr = st.nbTr; this.key = inkKey(st.nb, b, c); this.ro = !!st.readOnly;
     this.strokes = []; this.texts = []; this.notes = []; this.vy = {};
     this.h = 0; this.dirty = false;
     const el = this.el = document.createElement('div');
@@ -59,7 +59,7 @@ export class ChapterPage {
 
   async load() {
     if (this.tr !== 'bsb') await this.loadText();
-    const rec = await loadRecord(this.key);
+    const rec = this.ro ? null : await loadRecord(this.key);   // "Just read": no notebook, no ink
     this.strokes = rec ? rec.strokes || [] : [];
     this.texts = rec ? rec.texts || [] : [];
     this.notes = rec ? rec.notes || [] : [];
@@ -182,7 +182,7 @@ export class ChapterPage {
   }
 
   async save() {
-    if (!this.dirty) return;
+    if (!this.dirty || this.ro) return;
     for (const s of this.strokes) { const sp = this.verseSpan(s); if (sp) s.vs = sp; }
     this.dirty = false;
     await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote));

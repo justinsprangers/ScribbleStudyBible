@@ -24,6 +24,7 @@ export const st = {
   b: 42, c: 0,                           // current book index, chapter index (0-based); default John 1
   tool: 'pen', color: { pen: PEN_COLORS[0], hl: HL_COLORS[0] }, width: WIDTHS[1], hlWidth: HL_WIDTHS[1], tsize: 14,
   k: 1, zoom: 1, lock: false, side: 'left', contain: true, hlStraight: true,
+  readOnly: false,                       // "Just read" a translation with no notebook (notebooks.js)
   mode: 'scroll',                        // 'scroll' = continuous through chapters, 'page' = one chapter at a time
   activeText: null,
   dark: false, red: localStorage.getItem('ib.red') !== '0',   // theme.js
