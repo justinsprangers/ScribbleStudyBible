@@ -17,6 +17,7 @@
 //   study.js     Study panel: Parallel translations, Cross-refs
 //   translations.js  every translation and where its text comes from (bible.js, texts/, API.Bible)
 //   notebooks.js translation switcher: each notebook = a translation + its own notes
+//   reading.js   reading plans, daily reading log, streak, progress, auto check-off
 //   sync.js      Google sign-in + Firebase sync across devices (firebase-config.js)
 //   ui.js        toolbar, menu, picker, keys, backup
 import { st } from './core.js';
@@ -30,6 +31,7 @@ import { loadNotebooks } from './notebooks.js';
 import './sermons.js';
 import './mystuff.js';
 import './sync.js';
+import './reading.js';
 import { setTool, applySide } from './ui.js';
 
 setTool('pen');

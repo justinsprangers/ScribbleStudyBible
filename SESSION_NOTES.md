@@ -1,7 +1,8 @@
 # Scribble Study Bible (InkBible repo): session notes
 
 - 2026-12-11 (v22): Firebase sync built and tested signed in (upload, live download, other users blocked). Firestore created (nam5, production rules from README), Google sign-in on, github.io authorized. Menu is now a Settings gear.
-- **Next (user's picks 2026-12-11):** reading plans + daily tracker. Plans: canonical year, chronological year (own ordering, don't copy a published plan), M'Cheyne (public domain), custom (books + pace), and a "plan from a prompt" (recommend: built offline from the Meaning search/topics, no AI service, $0). Tracker replaces BibleTracker (import its history once). Chapters count automatically when read to the end, with a setting to turn auto off; manual check/uncheck too. Pending: user's pick of highlighter and My Stuff icons.
+- 2026-12-11 (v25): toolbar icons (yellow marker, labeled Reading / My stuff / Study / Settings, Tabler MIT). Reading plans + tracker built (reading.js): year, chronological (own order), OT+NT streams, custom, topic (Nave's + Meaning search, per-book cap); Today / Plans / Progress; auto check-off with Settings switch; BibleTracker backup import. Tested in preview: plan generation (all 1189 chapters, no duplicates), streak, uncheck, behind + shift, import, auto-log on Psalm 117. Not tested: real tablet/phone, two devices syncing the log.
+- **Next:** shared translation server (Cloudflare Worker holding API.Bible + ESV keys) so ESV/NIV work for everyone without a key: waiting on the user (Cloudflare account, ESV API key, pick 3 API.Bible Bibles). Then lexicon, side-by-side passages, print/PDF, handwriting search.
 - 2026-12-11 (v21): renamed to "Scribble Study Bible" / "Scribble". Display text only; storage ids unchanged. Repo/folder/URL rename pending user decision.
 
 ## Status

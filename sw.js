@@ -3,10 +3,10 @@
 // Study texts (texts/<tr>/<BOOK>.json) are cached the first time each book is opened.
 // Commentaries not on the device load from bible.helloao.org, cached in inkbible-comm.
 // The AI model files are cached by Transformers.js itself ("transformers-cache"); leave that alone.
-const VERSION = 'inkbible-v24';
+const VERSION = 'inkbible-v25';
 const LIB = 'inkbible-lib';
 const COMM = 'inkbible-comm';      // commentary chapters loaded online (public domain), kept across app updates
-const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/store.js', 'js/geometry.js', 'js/page.js', 'js/textboxes.js', 'js/notes.js', 'js/marks.js', 'js/sermons.js', 'js/mystuff.js', 'js/viewer.js', 'js/lasso.js', 'js/ink.js', 'js/search.js', 'js/apibible.js', 'js/translations.js', 'js/notebooks.js', 'js/words.js', 'js/commentary.js', 'js/parallels.js', 'js/theme.js', 'js/study.js', 'js/sync.js', 'js/firebase-config.js', 'js/ui.js', 'js/main.js', 'bible.js', 'topics.js', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/store.js', 'js/geometry.js', 'js/page.js', 'js/textboxes.js', 'js/notes.js', 'js/marks.js', 'js/sermons.js', 'js/mystuff.js', 'js/viewer.js', 'js/lasso.js', 'js/ink.js', 'js/search.js', 'js/apibible.js', 'js/translations.js', 'js/notebooks.js', 'js/words.js', 'js/commentary.js', 'js/parallels.js', 'js/theme.js', 'js/study.js', 'js/sync.js', 'js/reading.js', 'js/firebase-config.js', 'js/ui.js', 'js/main.js', 'bible.js', 'topics.js', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('inkbible-v') && k !== VERSION).map(k => caches.delete(k))))

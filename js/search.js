@@ -85,7 +85,7 @@ function renderWords(w) {
 const TOPIC_BY_NAME = new Map((window.TOPICS || []).map(t => [t[0], t]));
 const small = new Set(['of', 'the', 'and', 'in', 'to', 'a', 'an', 'for', 'on', 'by', 'with', 'or', 'as', 'at']);
 const tcase = s => s.toLowerCase().replace(/[a-z][a-z']*/g, (w, i) => i && small.has(w) ? w : w[0].toUpperCase() + w.slice(1));
-function topicSearch(q) {
+export function topicSearch(q) {
   const qq = fold(q).replace(/["*]/g, '').trim(), words = qq.split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const stem = w => w.replace(/(ies|es|s|ing|ed|ness)$/, '');
@@ -111,7 +111,7 @@ function renderTopicList(list) {
     : '<p class="fine">No Nave\'s topics match. Try another word (e.g. "anger" rather than "angry"), or the Meaning tab.</p>';
   $('#rlist').querySelectorAll('[data-t]').forEach(el => el.onclick = () => openTopic(list[+el.dataset.t], () => renderTopicList(list)));
 }
-function parseNaveRef(s) {
+export function parseNaveRef(s) {
   const m = s.match(/^(\d+)\.(\d+)\.(\d+)(?:-(\d+)(?:\.(\d+))?)?$/);
   if (!m) return null;
   const r = { b: +m[1], c: +m[2], v1: +m[3], v2: m[4] ? +(m[5] ? m[5] : m[4]) : 0, c2: m[5] ? +m[4] : 0 };
@@ -190,7 +190,7 @@ export function loadSemantic(progress) {
     localStorage.setItem('ib.semantic', '1');
   })().catch(err => { SEM.loading = null; throw err; });
 }
-export async function meaningSearch(q) {
+export async function meaningSearch(q, opts = {}) {   // opts: {all: ignore the scope menu, limit}
   const qv = await SEM.embed(SEM.meta.query_prefix + q);
   const { dim, count, refs } = SEM.meta, V = SEM.vecs, scores = new Float32Array(count);
   for (let i = 0; i < count; i++) {
@@ -198,14 +198,14 @@ export async function meaningSearch(q) {
     for (let j = 0, o = i * dim; j < dim; j++) s += V[o + j] * qv[j];
     scores[i] = s;
   }
-  const order = Array.from(scores.keys()).filter(i => inScope(refs[i][0])).sort((a, b) => scores[b] - scores[a]);
+  const order = Array.from(scores.keys()).filter(i => opts.all || inScope(refs[i][0])).sort((a, b) => scores[b] - scores[a]);
   const res = [], taken = new Set();
   for (const i of order) {                    // skip near-duplicates (neighboring verses of a hit)
     const [b, c, v] = refs[i];
     if ([-2, -1, 0, 1, 2].some(d => taken.has(`${b}.${c}.${v + d}`))) continue;
     taken.add(`${b}.${c}.${v}`);
     res.push({ b, c, v, s: scores[i] * SEM.meta.scale / 127 });
-    if (res.length >= 60) break;
+    if (res.length >= (opts.limit || 60)) break;
   }
   return res;
 }

@@ -1,0 +1,375 @@
+// Reading plans and the daily reading log (replaces the separate BibleTracker app).
+//
+// Log: every "I read this chapter" is an event [chapKey, 'YYYY-MM-DD', +1 | -1]. Each device appends only to
+// its own record "_reads/<device>" (and an import goes to "_reads/import"), so sync never has two devices
+// overwriting the same record. Counts come from adding up every device's events.
+// Plans: "_plans" = [{id, name, kind, start, days: [[chapKey, ...], ...], why: {chapKey: verse}}]. A plan has
+// no check marks of its own: a day is done when its chapters have been logged on or after the plan's start
+// (a chapter listed twice in a plan needs two reads).
+// Auto log: a chapter counts as read when you've scrolled to its end after spending a fair share of its
+// reading time on it (Settings: "Mark chapters read automatically").
+import { $, B, NT_START, st, esc, on, emit, toast, ask, show, chapKey, refName } from './core.js';
+import { getMeta, putMeta, getPrefix } from './store.js';
+import { open, pages, scroller } from './viewer.js';
+import { findBook, loadSemantic, meaningSearch, topicSearch, parseNaveRef } from './search.js';
+
+// ---- dates (local calendar days)
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const today = () => iso(new Date());
+const dayNum = s => Math.round(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5);
+const addDays = (s, n) => { const d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10) + n)); return d.toISOString().slice(0, 10); };
+const nice = s => new Date(s + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+
+// ---- chapters
+const ALL = [];                       // every chapter key in canonical order
+const IDX = {};                       // chapKey -> [b, c]
+B.forEach((bk, b) => bk.ch.forEach((_, c) => { const k = chapKey(b, c); IDX[k] = [b, c]; ALL.push(k); }));
+const label = k => { const [b, c] = IDX[k]; return refName(b, c); };
+const weightCache = {};
+const weight = k => weightCache[k] ??= (() => { const [b, c] = IDX[k]; let n = 0; for (const [, h] of B[b].ch[c]) n += h.replace(/<[^>]+>/g, '').length; return n; })();
+const bookKeys = code => { const b = B.findIndex(x => x.code === code); return B[b].ch.map((_, c) => chapKey(b, c)); };
+const range = (code, c1, c2) => bookKeys(code).slice(c1 - 1, c2 ?? c1);
+const books = (from, to) => { const a = B.findIndex(x => x.code === from), z = B.findIndex(x => x.code === to); return ALL.filter(k => { const b = IDX[k][0]; return b >= a && b <= z; }); };
+
+// Split chapters into n days of about equal length (whole chapters, in order).
+function split(keys, n) {
+  const total = keys.reduce((s, k) => s + weight(k), 0), days = Array.from({ length: n }, () => []);
+  let acc = 0;
+  for (const k of keys) {
+    const i = Math.min(n - 1, Math.floor((acc + weight(k) / 2) / total * n));
+    days[i].push(k); acc += weight(k);
+  }
+  return days;
+}
+
+// ---- the plans you can start
+// Chronological order: our own arrangement by when events happened / books were written (approximate:
+// scholars differ on many placements). Not copied from a published plan.
+const CHRONO = [
+  ['GEN', 1, 11], ['JOB'], ['GEN', 12, 50], ['EXO'], ['LEV'], ['NUM'], ['DEU'], ['PSA', 90], ['JOS'], ['JDG'], ['RUT'],
+  ['1SA'], ['2SA'], ['1CH'], ['PSA', 1, 89], ['PSA', 91, 150], ['1KI', 1, 11], ['2CH', 1, 9], ['PRO'], ['SNG'], ['ECC'],
+  ['1KI', 12, 22], ['2CH', 10, 20], ['2KI', 1, 14], ['JOL'], ['JON'], ['AMO'], ['HOS'], ['2KI', 15, 17], ['MIC'], ['ISA'],
+  ['2KI', 18, 25], ['2CH', 21, 36], ['NAM'], ['ZEP'], ['HAB'], ['JER'], ['LAM'], ['OBA'], ['EZK'], ['DAN'],
+  ['EZR', 1, 6], ['HAG'], ['ZEC'], ['EST'], ['EZR', 7, 10], ['NEH'], ['MAL'],
+  ['MAT'], ['MRK'], ['LUK'], ['JHN'], ['ACT', 1, 14], ['JAS'], ['GAL'], ['ACT', 15, 18], ['1TH'], ['2TH'], ['ACT', 19],
+  ['1CO'], ['2CO'], ['ROM'], ['ACT', 20, 28], ['EPH'], ['PHP'], ['COL'], ['PHM'], ['1TI'], ['TIT'], ['1PE'], ['2TI'],
+  ['2PE'], ['HEB'], ['JUD'], ['1JN'], ['2JN'], ['3JN'], ['REV'],
+];
+const chronoKeys = () => CHRONO.flatMap(([code, a, z]) => a ? range(code, a, z ?? a) : bookKeys(code));
+
+const SCOPES = {
+  all: ['Whole Bible', () => ALL],
+  ot: ['Old Testament', () => ALL.filter(k => IDX[k][0] < NT_START)],
+  nt: ['New Testament', () => ALL.filter(k => IDX[k][0] >= NT_START)],
+  gospels: ['The four Gospels', () => books('MAT', 'JHN')],
+  paul: ["Paul's letters", () => books('ROM', 'PHM')],
+  wisdom: ['Psalms and Proverbs', () => [...bookKeys('PSA'), ...bookKeys('PRO')]],
+  books: ['Books I pick…', null],
+};
+export const KINDS = {
+  year: 'Bible in a year (Genesis to Revelation)',
+  chrono: 'Chronological (in the order things happened)',
+  both: 'Old and New Testament each day',
+  custom: 'Custom: pick what and how long',
+  topic: 'From a topic (finds chapters about it)',
+};
+
+async function buildPlan(f) {
+  const n = Math.max(1, Math.min(2000, Math.round(+f.days || 365)));
+  let days, why;
+  if (f.kind === 'year') days = split(ALL, n);
+  else if (f.kind === 'chrono') days = split(chronoKeys(), n);
+  else if (f.kind === 'both') {
+    const streams = [books('GEN', 'EST'), books('JOB', 'MAL'), books('MAT', 'REV')].map(s => split(s, n));
+    days = streams[0].map((_, i) => streams.flatMap(s => s[i]));
+  } else if (f.kind === 'custom') {
+    let keys = f.scope === 'books' ? f.books.flatMap(b => B[b].ch.map((_, c) => chapKey(b, c))) : SCOPES[f.scope][1]();
+    if (!keys.length) throw new Error('Pick at least one book.');
+    const nd = f.per ? Math.ceil(keys.length / Math.max(1, +f.per)) : Math.min(n, keys.length);
+    days = f.per ? Array.from({ length: nd }, (_, i) => keys.slice(i * f.per, i * f.per + +f.per)) : split(keys, nd);
+  } else {
+    const q = f.topic.trim();
+    if (!q) throw new Error('Type a topic first, e.g. "prayer" or "God\'s promises in hard times".');
+    const per = Math.max(1, +f.per || 1), want = n * per;
+    const score = {}; why = {};
+    // 1) Nave's Topical Bible: chapters it lists under a matching topic (curated, public domain).
+    const first = q.toLowerCase().split(/\s+/)[0].replace(/(ies|es|s|ing|ed)$/, '');
+    for (const t of topicSearch(q).slice(0, 3).filter(t => t[0].toLowerCase().includes(first)))
+      for (const line of t[1]) for (const ref of (line[2] || '').split(' ')) {
+        const p = parseNaveRef(ref); if (!p) continue;
+        const k = chapKey(p.b, p.c - 1);
+        score[k] = Math.min(0.45, (score[k] || 0) + 0.15);
+        if (p.v1 && !why[k]) why[k] = p.v1;
+      }
+    // 2) Meaning search on the device: chapters whose verses are closest in meaning to your words.
+    try {
+      await loadSemantic(msg => { $('#rdStatus').textContent = msg; });
+      $('#rdStatus').textContent = 'Finding chapters…';
+      const best = {};
+      for (const h of await meaningSearch(q, { all: true, limit: Math.max(300, want * 8) })) {
+        const k = chapKey(h.b, h.c);
+        best[k] = (best[k] || 0) + 1;            // a chapter counts its best verse and half its second, so long chapters of short sayings don't pile up points
+        if (best[k] === 1) { score[k] = (score[k] || 0) + h.s; why[k] ??= h.v; } else if (best[k] === 2) score[k] += h.s * 0.5;
+      }
+    } catch (e) { if (!Object.keys(score).length) throw new Error("Couldn't load the Meaning search (it needs internet the first time): " + e.message); }
+    // No more than a few chapters from one book, so a long topic plan isn't all Psalms.
+    const cap = Math.max(2, Math.ceil(want / 6)), perBook = {}, top = [];
+    for (const k of Object.keys(score).sort((a, z) => score[z] - score[a])) {
+      const b = IDX[k][0];
+      if ((perBook[b] || 0) >= cap) continue;
+      perBook[b] = (perBook[b] || 0) + 1; top.push(k);
+      if (top.length >= want) break;
+    }
+    if (!top.length) throw new Error('No chapters matched that topic.');
+    top.sort((a, z) => ALL.indexOf(a) - ALL.indexOf(z));
+    days = Array.from({ length: Math.ceil(top.length / per) }, (_, i) => top.slice(i * per, i * per + per));
+    for (const k of Object.keys(why)) if (!top.includes(k)) delete why[k];
+  }
+  days = days.filter(d => d.length);
+  const name = f.name.trim() || (f.kind === 'topic' ? `Topic: ${f.topic.trim()}` : f.kind === 'custom' ? (f.scope === 'books' ? f.books.map(b => B[b].name).join(', ') : SCOPES[f.scope][0]) : KINDS[f.kind].replace(/ \(.*\)$/, ''));
+  return { id: Date.now().toString(36), name, kind: f.kind, start: f.start || today(), days, why: why || {}, created: Date.now() };
+}
+
+// ---- state
+let plans = [], logs = {};            // logs: chapKey -> sorted dates (one per read)
+const DEV = localStorage.getItem('ib.dev') || (() => { const d = Math.random().toString(36).slice(2, 8); localStorage.setItem('ib.dev', d); return d; })();
+const MINE = '_reads/' + DEV;
+let mine = { e: [] };
+
+export async function loadReading() {
+  plans = (await getMeta('_plans')) || [];
+  const recs = (await getPrefix('_reads/')) || [];
+  mine = (await getMeta(MINE)) || { e: [] };
+  const evs = recs.flatMap(r => (r && r.e) || []);
+  logs = {};
+  for (const [k, d, s] of evs) if (s > 0) (logs[k] ||= []).push(d);
+  for (const [k, d, s] of evs) if (s < 0 && logs[k]) { const i = logs[k].indexOf(d); if (i >= 0) logs[k].splice(i, 1); }
+  for (const k in logs) logs[k].sort();
+  emit('reading');
+}
+async function addEvents(list) {               // list: [[chapKey, date, +1|-1], ...]
+  mine.e.push(...list);
+  for (const [k, d, s] of list) {
+    if (s > 0) { (logs[k] ||= []).push(d); logs[k].sort(); }
+    else if (logs[k]) { const i = logs[k].lastIndexOf(d); if (i >= 0) logs[k].splice(i, 1); }
+  }
+  await putMeta(MINE, mine);
+  emit('reading');
+}
+export const readOn = (k, d) => (logs[k] || []).includes(d);
+export const logRead = (keys, d = today()) => addEvents(keys.map(k => [k, d, 1]));
+export const unlogRead = (keys, d = today()) => addEvents(keys.filter(k => readOn(k, d)).map(k => [k, d, -1]));
+const savePlans = () => putMeta('_plans', plans);
+
+// Which days of a plan are done: each chapter's n-th appearance needs n reads since the start.
+function planState(p) {
+  const left = {};
+  for (const k of new Set(p.days.flat())) left[k] = (logs[k] || []).filter(d => d >= p.start).length;
+  const got = p.days.map(day => day.map(k => left[k]-- > 0));      // each chapter entry read or not
+  const done = got.map(d => d.every(Boolean));
+  const idx = Math.min(p.days.length - 1, dayNum(today()) - dayNum(p.start));
+  const behind = idx < 0 ? 0 : done.slice(0, idx).filter(x => !x).length;
+  return { got, done, idx, behind, pct: Math.round(100 * done.filter(Boolean).length / p.days.length) };
+}
+function streak() {
+  const days = new Set(Object.values(logs).flat());
+  let n = 0, d = today();
+  if (!days.has(d)) d = addDays(d, -1);           // today not read yet: the streak still counts through yesterday
+  while (days.has(d)) { n++; d = addDays(d, -1); }
+  return n;
+}
+const readToday = () => ALL.filter(k => readOn(k, today()));
+function lastRead() {
+  let best = null;
+  for (const [k, ds] of Object.entries(logs)) for (const d of ds) if (!best || d > best[1] || (d === best[1] && ALL.indexOf(k) > ALL.indexOf(best[0]))) best = [k, d];
+  return best;
+}
+
+// ---- auto log: dwell time on each chapter + its end scrolled into view
+const dwell = {};
+setInterval(() => {
+  if (document.hidden || localStorage.getItem('ib.autoLog') === '0') return;
+  const top = scroller.scrollTop, bot = top + scroller.clientHeight;
+  for (const p of pages) {
+    const y0 = p.el.offsetTop * st.k, y1 = (p.el.offsetTop + p.el.offsetHeight) * st.k;
+    const seen = Math.min(y1, bot) - Math.max(y0, top);       // only the chapter you're looking at counts, not a sliver of the next one
+    if (seen < Math.min(0.35 * (bot - top), 0.8 * (y1 - y0))) continue;
+    const k = chapKey(p.b, p.c);
+    dwell[k] = (dwell[k] || 0) + 1;
+    const vs = Object.keys(p.vy).map(Number), last = vs.length ? Math.max(...vs) : 0;
+    const endY = (p.el.offsetTop + (p.vy[last] ?? 0)) * st.k;
+    const need = Math.min(120, Math.max(15, weight(k) / 5.5 / 250 * 60 * 0.4));   // 40% of reading time at 250 wpm
+    if (endY < bot && dwell[k] >= need && !readOn(k, today())) { logRead([k]); toast(`${label(k)} marked as read`); }
+  }
+}, 1000);
+
+// ---- panel
+let tab = localStorage.getItem('ib.rtab') || 'today', openBook = null, logDate = null;
+$('#readBtn').onclick = () => { const on = $('#reading').hidden; show('reading', on); if (on) { show('stuff', false); render(); } };
+$('#stuffBtn').addEventListener('click', () => show('reading', false));   // both are left-side drawers
+document.querySelectorAll('#rtabs [data-rt]').forEach(b => b.onclick = () => { tab = b.dataset.rt; localStorage.setItem('ib.rtab', tab); openBook = null; render(); });
+on('reading', () => { if (!$('#reading').hidden) render(); });
+on('synced', keys => { if (keys.some(k => k === '_plans' || k.startsWith('_reads/'))) loadReading(); });
+
+const go = k => { const [b, c] = IDX[k]; open(b, c); if (innerWidth < 900) show('reading', false); };
+// since: a plan's start date. Unchecking removes your latest read of that chapter since then.
+const chapRow = (k, checked, extra = '', since = '') => `<div class="srow"><input type="checkbox" class="rchk" data-k="${k}" data-since="${since}" ${checked ? 'checked' : ''} aria-label="Read ${label(k)}">
+  <button class="sgo" data-go="${k}"><b>${label(k)}</b>${extra}</button></div>`;
+
+function render() {
+  document.querySelectorAll('#rtabs [data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === tab));
+  const el = $('#rlistR');
+  el.innerHTML = tab === 'today' ? renderToday() : tab === 'plans' ? renderPlans() : renderProgress();
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  el.querySelectorAll('.rchk').forEach(c => c.onchange = () => {
+    const k = c.dataset.k;
+    if (c.checked) return logRead([k]);
+    const d = (logs[k] || []).filter(x => x >= (c.dataset.since || today())).pop();
+    if (d) unlogRead([k], d); else render();
+  });
+  wire(el);
+}
+
+function renderToday() {
+  const s = streak(), t = readToday(), lr = lastRead();
+  let h = `<p class="rstat"><b>${s}</b> day streak · <b>${t.length}</b> chapter${t.length === 1 ? '' : 's'} today</p>`;
+  if (!plans.length) h += `<p class="fine">No reading plan yet. <button class="mini" data-newplan>Start a plan</button></p>`;
+  for (const p of plans) {
+    const ps = planState(p);
+    h += `<h4>${esc(p.name)} <span class="fine">${ps.idx < 0 ? `starts ${nice(p.start)}` : `day ${Math.min(ps.idx + 1, p.days.length)} of ${p.days.length} · ${ps.pct}%`}</span></h4>`;
+    if (ps.idx < 0) continue;
+    if (ps.done.every(Boolean)) { h += '<p class="fine">Finished. Well done!</p>'; continue; }
+    const dayRows = i => p.days[i].map((k, j) => chapRow(k, ps.got[i][j], p.why[k] ? ` <span class="fine">v${p.why[k]}</span>` : '', p.start)).join('');
+    if (ps.behind) {
+      const late = ps.done.slice(0, ps.idx).map((d, i) => d ? -1 : i).filter(i => i >= 0);
+      h += `<p class="fine">${ps.behind} day${ps.behind === 1 ? '' : 's'} behind. <button class="mini" data-shift="${p.id}">Move the plan so the next unread day is today</button></p>`;
+      for (const i of late.slice(0, 3)) h += `<div class="rday">Day ${i + 1} · ${nice(addDays(p.start, i))}</div>` + dayRows(i);
+      if (late.length > 3) h += `<p class="fine">…and ${late.length - 3} more.</p>`;
+    }
+    if (ps.idx < p.days.length) h += `<div class="rday">Today · day ${ps.idx + 1}</div>` + dayRows(ps.idx);
+    const next = ps.done.findIndex((d, i) => !d && i > ps.idx);
+    if (ps.done[ps.idx] && next > 0) h += `<div class="rday">Read ahead · day ${next + 1}</div>` + dayRows(next);
+  }
+  if (lr) {
+    const i = ALL.indexOf(lr[0]);
+    if (i + 1 < ALL.length) h += `<h4>Continue reading</h4><div class="srow"><button class="sgo" data-go="${ALL[i + 1]}"><b>${label(ALL[i + 1])}</b> <span class="fine">after ${label(lr[0])} (${nice(lr[1])})</span></button></div>`;
+  }
+  if (t.length) h += '<h4>Read today</h4>' + t.map(k => chapRow(k, true)).join('');
+  return h;
+}
+
+function renderPlans() {
+  let h = '';
+  for (const p of plans) {
+    const ps = planState(p);
+    h += `<div class="srow"><button class="sgo" data-today><b>${esc(p.name)}</b> <span class="fine">${p.days.length} days from ${nice(p.start)} · ${ps.pct}%</span></button>
+      <button class="mini" data-pdel="${p.id}" title="Delete this plan (your reading log stays)">✕</button></div>
+      <div class="rbar"><i style="width:${ps.pct}%"></i></div>`;
+  }
+  const bookOpts = B.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join('');
+  h += `<h4>New plan</h4><div class="rform">
+    <label>Kind <select id="rpKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+    <label data-for="custom">Read <select id="rpScope">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+    <label data-for="books">Books (Ctrl/Shift to pick several) <select id="rpBooks" multiple size="6">${bookOpts}</select></label>
+    <label data-for="topic">Topic <input id="rpTopic" placeholder="prayer, God's faithfulness, forgiveness…"></label>
+    <label data-for="days">Days <input id="rpDays" type="number" min="1" max="2000" value="365"></label>
+    <label data-for="per">Chapters a day <input id="rpPer" type="number" min="1" max="50" placeholder="(or set days)"></label>
+    <label>Start <input id="rpStart" type="date" value="${today()}"></label>
+    <label>Name (optional) <input id="rpName"></label>
+    <button id="rpGo">Start plan</button>
+    <p class="fine" id="rdStatus"></p>
+    <p class="fine">Topic plans use the Meaning search on this device (no internet AI): they pick the chapters that best match your words and put them in Bible order. The verse shown beside each chapter is the best match. Results are a starting point, not a curated study.</p></div>`;
+  return h;
+}
+
+function renderProgress() {
+  const counts = ALL.map(k => (logs[k] || []).length), pass = Math.min(...counts) + 1;
+  const inPass = keys => keys.filter(k => (logs[k] || []).length >= pass).length;
+  const pct = keys => Math.round(100 * inPass(keys) / keys.length);
+  const ot = ALL.filter(k => IDX[k][0] < NT_START), nt = ALL.filter(k => IDX[k][0] >= NT_START);
+  let h = `<p class="rstat">Read-through <b>${pass}</b>: whole Bible <b>${pct(ALL)}%</b> · OT ${pct(ot)}% · NT ${pct(nt)}%</p>
+    <label class="fine">Log chapters for <input type="date" id="rLogDate" value="${logDate || today()}"></label>`;
+  if (openBook != null) {
+    const keys = B[openBook].ch.map((_, c) => chapKey(openBook, c)), d = logDate || today();
+    h += `<h4><button class="mini" data-back>‹ All books</button> ${esc(B[openBook].name)}</h4><p class="fine">Tap a chapter to log it for ${nice(d)}; tap again to undo. The number is how many times you've read it.</p><div class="rgrid">`;
+    h += keys.map((k, c) => { const n = (logs[k] || []).length; return `<button class="rch${readOn(k, d) ? ' on' : ''}" data-tog="${k}" style="--n:${Math.min(n, 4)}">${c + 1}${n ? `<sub>${n}</sub>` : ''}</button>`; }).join('');
+    h += `</div><button class="mini" data-allbook>Log the whole book for ${nice(d)}</button>`;
+  } else {
+    h += B.map((b, i) => {
+      const keys = b.ch.map((_, c) => chapKey(i, c)), p = pct(keys);
+      return `${i === NT_START ? '<h4>New Testament</h4>' : i === 0 ? '<h4>Old Testament</h4>' : ''}<button class="rbook" data-book="${i}"><span>${esc(b.name)}</span><span class="fine">${p}%</span><span class="rbar"><i style="width:${p}%"></i></span></button>`;
+    }).join('');
+    h += `<h4>Bring in your BibleTracker history</h4><p class="fine">In BibleTracker, use <i>Export backup</i>, then pick that file here. Each read keeps its date. Doing it twice won't double anything.</p>
+      <label class="btn">Import BibleTracker backup…<input id="rImport" type="file" accept=".json,application/json" hidden></label>`;
+  }
+  return h;
+}
+
+function wire(el) {
+  const q = s => el.querySelector(s);
+  el.querySelectorAll('[data-newplan],[data-today]').forEach(b => b.onclick = () => { tab = b.hasAttribute('data-today') ? 'today' : 'plans'; render(); });
+  el.querySelectorAll('[data-shift]').forEach(b => b.onclick = async () => {
+    const p = plans.find(x => x.id === b.dataset.shift), ps = planState(p), first = ps.done.findIndex(d => !d);
+    p.start = addDays(today(), -first); await savePlans(); render();
+  });
+  el.querySelectorAll('[data-pdel]').forEach(b => b.onclick = async () => {
+    const p = plans.find(x => x.id === b.dataset.pdel);
+    if (!(await ask(`Delete the plan "${p.name}"? Your reading log stays.`, { ok: 'Delete' }))) return;
+    plans = plans.filter(x => x !== p); await savePlans(); render();
+  });
+  if (q('#rpKind')) {
+    const sync = () => {
+      const k = q('#rpKind').value, sc = q('#rpScope').value;
+      const showIf = { custom: k === 'custom', books: k === 'custom' && sc === 'books', topic: k === 'topic', days: true, per: k === 'custom' || k === 'topic' };
+      el.querySelectorAll('[data-for]').forEach(l => l.hidden = !showIf[l.dataset.for]);
+      if (k === 'topic' && q('#rpDays').value === '365') q('#rpDays').value = 30;
+      if (k !== 'topic' && k !== 'custom' && q('#rpDays').value === '30') q('#rpDays').value = 365;
+    };
+    q('#rpKind').onchange = q('#rpScope').onchange = sync; sync();
+    q('#rpGo').onclick = async () => {
+      const f = { kind: q('#rpKind').value, scope: q('#rpScope').value, books: [...q('#rpBooks').selectedOptions].map(o => +o.value),
+        topic: q('#rpTopic').value, days: q('#rpDays').value, per: q('#rpPer').value, start: q('#rpStart').value, name: q('#rpName').value };
+      q('#rpGo').disabled = true;
+      try {
+        await ready;
+        const p = await buildPlan(f);
+        plans.push(p); await savePlans();
+        toast(`Started "${p.name}": ${p.days.length} days`);
+        tab = 'today'; render();
+      } catch (e) { $('#rdStatus').textContent = e.message; q('#rpGo').disabled = false; }
+    };
+  }
+  if (q('#rLogDate')) q('#rLogDate').onchange = e => { logDate = e.target.value || null; render(); };
+  el.querySelectorAll('[data-book]').forEach(b => b.onclick = () => { openBook = +b.dataset.book; render(); });
+  if (q('[data-back]')) q('[data-back]').onclick = () => { openBook = null; render(); };
+  el.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const d = logDate || today(); (readOn(b.dataset.tog, d) ? unlogRead : logRead)([b.dataset.tog], d); });
+  if (q('[data-allbook]')) q('[data-allbook]').onclick = () => { const d = logDate || today(); logRead(B[openBook].ch.map((_, c) => chapKey(openBook, c)).filter(k => !readOn(k, d)), d); };
+  if (q('#rImport')) q('#rImport').onchange = e => importTracker(e.target.files[0]);
+}
+
+// BibleTracker backup: {app: "bible-tracker", reads: {"Genesis 1": ["2025-01-02", ...]}}
+async function importTracker(file) {
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || typeof data.reads !== 'object') throw new Error('This isn\'t a BibleTracker backup file.');
+    const ev = [], bad = [];
+    for (const [lbl, dates] of Object.entries(data.reads)) {
+      const m = /^(.*\S)\s+(\d+)$/.exec(lbl), b = m ? findBook(m[1]) : -1;
+      if (b < 0 || +m[2] < 1 || +m[2] > B[b].ch.length) { bad.push(lbl); continue; }
+      for (const d of dates) if (/^\d{4}-\d\d-\d\d$/.test(d)) ev.push([chapKey(b, +m[2] - 1), d, 1]);
+    }
+    if (!(await ask(`Import ${ev.length} chapter reads from BibleTracker?${bad.length ? ` (${bad.length} entries not recognized: ${bad.slice(0, 3).join(', ')}…)` : ''} This replaces any earlier BibleTracker import.`, { ok: 'Import' }))) return;
+    await putMeta('_reads/import', { e: ev, at: Date.now() });
+    await loadReading();
+    toast(`Imported ${ev.length} reads`);
+  } catch (err) { ask('Import failed: ' + err.message, { alert: true }); }
+}
+
+// Settings checkbox
+const auto = $('#autoLog');
+auto.checked = localStorage.getItem('ib.autoLog') !== '0';
+auto.onchange = () => localStorage.setItem('ib.autoLog', auto.checked ? '1' : '0');
+
+const ready = loadReading();

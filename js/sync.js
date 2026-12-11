@@ -3,7 +3,7 @@
 // users/<uid>/docs/<key> as {k, t, v: JSON | del: true, st: server time}, and changes from your other
 // devices come back live. Per record (a chapter page, _marks, a sermon...), the newest change wins.
 // The Firebase SDK loads from gstatic (pinned version, cached by sw.js) only once you've signed in.
-import { $, toast, ask } from './core.js';
+import { $, toast, ask, emit } from './core.js';
 import { writeHooks, allRecords, idb, rawPut, rawDelete } from './store.js';
 import { reload, pages } from './viewer.js';
 import { loadMarks } from './marks.js';
@@ -95,6 +95,7 @@ let down = false;
 addEventListener('pointerdown', () => down = true, true);
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => down = false, true);
 async function refresh(keys) {
+  emit('synced', keys);
   if (keys.includes('_marks')) await loadMarks();
   if (keys.includes('_notebooks')) await loadNotebooks();
   if (keys.some(k => k.startsWith('_sermon/'))) await loadSermons();

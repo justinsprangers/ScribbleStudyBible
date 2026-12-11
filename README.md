@@ -38,6 +38,15 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
 - **Backup:** Settings ⚙ → *Export my notes* saves a `.json` file. Keep it in Drive. *Import notes…* restores it on any device.
 - Help is also in the app: Settings ⚙ → Help.
 
+## Reading plans and tracker
+
+The **Reading** button (calendar icon) has three tabs:
+- **Today:** your streak, today's chapters for each plan (with any days you're behind and a button to move the plan so the next unread day is today), *Continue reading*, and what you've read today. Tick a chapter to log it, untick to undo.
+- **Plans:** start a plan. *Bible in a year*, *Chronological* (our own approximate order of events and writing, not a published plan), *Old and New Testament each day* (three streams: Genesis–Esther, Job–Malachi, Matthew–Revelation), *Custom* (whole Bible, OT, NT, Gospels, Paul's letters, Psalms and Proverbs, or books you pick; by number of days or chapters a day), or *From a topic*. Topic plans combine Nave's Topical Bible with the on-device Meaning search (no online AI, no cost), at most a few chapters per book, in Bible order. They're a starting point, not a curated study: short topics ("prayer", "forgiveness") work best.
+- **Progress:** each read-through (whole Bible, OT, NT) and every book; tap a book for a chapter grid shaded by how often you've read each chapter, and tap chapters to log them (pick a date to log past reading). At the bottom, import a BibleTracker backup (*Export backup* in BibleTracker).
+
+Chapters are logged automatically when you reach the end of one after spending a fair share of its reading time on it (about 40% of the time at 250 words a minute, between 15 seconds and 2 minutes). Turn this off in Settings. Plans and the log sync with your account.
+
 ## Running it
 - **Online:** https://justinsprangers.github.io/InkBible/ (GitHub Pages, from this repo's `main` branch).
 - **On a phone or tablet:** open that link in Chrome (Android) or Safari (iPhone/iPad), then *Add to Home screen* (Chrome menu ⋮, or Safari's Share button). It then opens like an app and works offline. Sign in (Settings ⚙ → Account and sync) with the same Google account on each device to keep your notes in step.
