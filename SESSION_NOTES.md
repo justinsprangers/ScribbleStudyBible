@@ -28,8 +28,8 @@
 - Preview pane storage can reset when the preview restarts (seen twice); not app code.
 
 ## Next steps
-- **Roadmap (user's picks, 2026-12-11), in this order:** 1) lasso select: done v19; 2) sermon notes: done v20 (both ways: sermon pages written in InkBible (blank handwriting page per sermon with date, speaker, passages, linked from those verses) + BibleNotes' sermon notes shown on their verses); 3) Google Drive sync (phase 8; user's own OAuth client); 4) lexicon definitions (STEPBible TBESG/TBESH, CC BY); 5) two passages side by side; 6) print/PDF of annotated chapters; 7) handwriting search (needs a recognition engine). Straight-line snap already exists (hold pen still ~0.55 s). Skipped: text-to-speech, reading plans, memory verses, verse images.
-- **Later goal: a polished app for other people.** Keep in mind now: nothing tied to one user (keys only in each device's storage, no personal defaults); NIV only with each user's own API.Bible key (API.Bible terms: non-commercial); public Google sign-in for others needs Google's app verification for the Drive scope (check which scopes need it before going public); onboarding/help screens; an accessible font-size option would need ink reflow (layout is fixed today).
+- **Roadmap (user's picks, 2026-12-11), in this order:** 1) lasso select: done v19; 2) sermon notes: done v20 (both ways: sermon pages written in InkBible (blank handwriting page per sermon with date, speaker, passages, linked from those verses) + BibleNotes' sermon notes shown on their verses); 3) sync on **Firebase** (Auth + Firestore, free Spark plan; user switched from Google Drive on 2026-12-11: Drive's browser tokens expire hourly and need re-sign-in pop-ups, flaky in iOS home-screen apps, and public use may need Google review; Supabase free projects pause after a week idle); 4) lexicon definitions (STEPBible TBESG/TBESH, CC BY); 5) two passages side by side; 6) print/PDF of annotated chapters; 7) handwriting search (needs a recognition engine). Straight-line snap already exists (hold pen still ~0.55 s). Skipped: text-to-speech, reading plans, memory verses, verse images.
+- **Later goal: a polished app for other people.** Keep in mind now: nothing tied to one user (keys only in each device's storage, no personal defaults); NIV only with each user's own API.Bible key (API.Bible terms: non-commercial); sync data lives in the user's Firebase project, so a privacy policy + delete-my-data are needed before others use it; Sign in with Apple is required on iOS if Google sign-in is offered; user wants $0 until the app earns money (Spark plan needs no card; check current free limits before building); onboarding/help screens; an accessible font-size option would need ink reflow (layout is fixed today).
 - Publish: user publishes the repo from GitHub Desktop and turns on Pages (main, root).
 
 ## Decisions & gotchas
@@ -46,7 +46,7 @@
 ## Log
 - 2026-12-11: v20: sermon notes + BibleNotes link.
 - 2026-12-11: v19: lasso select.
-- 2026-12-10: v18: own public repo (MIT) for GitHub Pages; PNG/maskable icons. Waiting on: publish from GitHub Desktop + enable Pages. Then phase 8 Google Drive sync.
+- 2026-12-10: v18: own public repo (MIT) for GitHub Pages; PNG/maskable icons. Waiting on: publish from GitHub Desktop + enable Pages. Then sync (now Firebase).
 - 2026-12-10: v17: phase 6 dark mode + red letter.
 - 2026-12-10: v16: Hebrew, Septuagint, Greek NT texts.
 - 2026-12-10: v15: synopsis with shared/unique highlighting and Greek.
