@@ -643,7 +643,7 @@ body.nomargin #doc .page { box-shadow: none; }
 .bklist { max-height: 240px; overflow-y: auto; }
 .bkrow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .bkrow span { flex: 1; }
-.bkrow .add, #bkBox p .add { display: inline-block; width: auto; margin: 0 0 0 4px; padding: 3px 10px; }
+.bkrow .add, #bkBox p .add, #keyTest { display: inline-block; width: auto; margin: 0 0 0 4px; padding: 3px 10px; }
 
 /* BSB footnotes: dot on the verse number (absolutely placed: text layout unchanged), notes in Parallel */
 .text sup.hasfn { position: relative; }

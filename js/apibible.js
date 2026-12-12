@@ -1,7 +1,8 @@
 // Copyrighted translations fetched live, one chapter at a time: API.Bible (NIV, NASB 1995, CSB, and any you
 // add with your own key) and Crossway's ESV API. Everyone gets the NIV/NASB/CSB/ESV through the app's key
-// server (worker/worker.js, address in SHARED below), which holds the keys. If you enter your own API.Bible key
-// in Settings, API.Bible requests go straight there with your key instead.
+// server (worker/worker.js, address in SHARED below), which holds the keys and whose limits everyone shares.
+// Bring your own key (Settings): your own API.Bible key (ib.key) and/or ESV key (ib.esvKey) are used first,
+// straight from the browser (both APIs allow it), with the shared server as the fallback if yours fails.
 // Never stored or cached (API.Bible's terms): translations.js keeps only the chapters on screen, in memory.
 // Every fetch reports the view to FUMS, and wherever the text shows we show its copyright line and an
 // api.bible link.
@@ -11,8 +12,24 @@ import { $, chapKey, toast } from './core.js';
 export const SHARED = 'https://scribble-bible.justinsprangers.workers.dev';
 
 const API_BASES = ['https://rest.api.bible/v1', 'https://api.scripture.api.bible/v1'];
-$('#apiKey').value = localStorage.getItem('ib.key') || '';
-$('#apiKey').onchange = () => localStorage.setItem('ib.key', $('#apiKey').value.trim());
+const KEYS = { apiKey: 'ib.key', esvKey: 'ib.esvKey' };
+for (const [id, k] of Object.entries(KEYS)) {
+  const el = $('#' + id); if (!el) continue;
+  el.value = localStorage.getItem(k) || '';
+  el.onchange = () => { const v = el.value.trim(); v ? localStorage.setItem(k, v) : localStorage.removeItem(k); showUsage(); $('#keyCheck') && ($('#keyCheck').textContent = ''); };
+}
+// "Check my keys": status codes only (never reads or shows text).
+if ($('#keyTest')) $('#keyTest').onclick = async () => {
+  const out = $('#keyCheck'), a = localStorage.getItem('ib.key'), e = localStorage.getItem('ib.esvKey'), res = [];
+  if (!a && !e) { out.textContent = 'No keys entered. The shared ones are in use.'; return; }
+  out.textContent = 'Checking…';
+  const say = (name, r) => r.ok ? `${name} key works.` : r.status === 401 || r.status === 403 ? `${name} key was refused (check it was copied whole).` : r.status === 429 ? `${name} key is over its own limit right now.` : `${name}: couldn't check (${r.status || 'offline'}).`;
+  const get = (u, h) => fetch(u, { headers: h, cache: 'no-store' }).catch(() => ({ ok: false, status: 0 }));
+  if (a) res.push(say('API.Bible', await get(API_BASES[0] + '/bibles?language=eng', { 'api-key': a })));
+  // api.esv.org sends refusals without CORS headers, so a bad ESV key looks like a network error here.
+  if (e) res.push(await get('https://api.esv.org/v3/passage/text/?q=John+11:35&include-short-copyright=false', { Authorization: 'Token ' + e }).then(r => r.status === 0 && navigator.onLine ? 'ESV key was refused or couldn\'t be reached (check it was copied whole).' : say('ESV', r)));
+  out.textContent = res.join(' ');
+};
 
 // ---- shared-limit usage. The key server reports X-Usage: used/limit (if its counter is set up): API.Bible
 // per calendar month (NIV, NASB, CSB together, for everyone using this app), ESV per day. We keep the last
@@ -36,7 +53,8 @@ function noteUsage(kind, header) {
 }
 function showUsage() {
   const el = $('#usageLine'); if (!el) return;
-  const line = kind => { const u = readUsage(kind); return u ? `${NAMES[kind]}: ${u.used.toLocaleString()} of ${u.limit.toLocaleString()} ${kind === 'esv' ? 'today' : 'this month'}` : ''; };
+  const own = { apibible: !!localStorage.getItem('ib.key'), esv: !!localStorage.getItem('ib.esvKey') };
+  const line = kind => { const u = readUsage(kind); return own[kind] ? `${NAMES[kind]}: using your own key` : u ? `${NAMES[kind]}: ${u.used.toLocaleString()} of ${u.limit.toLocaleString()} ${kind === 'esv' ? 'today' : 'this month'}` : ''; };
   const txt = [line('apibible'), line('esv')].filter(Boolean).join(' · ');
   el.hidden = !txt; el.textContent = txt ? 'Shared requests used (everyone using the app): ' + txt + '.' : '';
 }
@@ -95,17 +113,44 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
     : `Couldn't load the ${name} (${err}). Try again in a minute.`);
 }
 
-// ESV (Crossway), through the key server only. -> { verses: {1: 'text', ...} }
+// ESV (Crossway): your own key straight to api.esv.org (same request as worker.js), else the key server.
+// -> { verses: {1: 'text', ...} }
+const ESV_BOOKS = {
+  GEN: 'Genesis', EXO: 'Exodus', LEV: 'Leviticus', NUM: 'Numbers', DEU: 'Deuteronomy', JOS: 'Joshua', JDG: 'Judges', RUT: 'Ruth',
+  '1SA': '1 Samuel', '2SA': '2 Samuel', '1KI': '1 Kings', '2KI': '2 Kings', '1CH': '1 Chronicles', '2CH': '2 Chronicles', EZR: 'Ezra',
+  NEH: 'Nehemiah', EST: 'Esther', JOB: 'Job', PSA: 'Psalm', PRO: 'Proverbs', ECC: 'Ecclesiastes', SNG: 'Song of Solomon', ISA: 'Isaiah',
+  JER: 'Jeremiah', LAM: 'Lamentations', EZK: 'Ezekiel', DAN: 'Daniel', HOS: 'Hosea', JOL: 'Joel', AMO: 'Amos', OBA: 'Obadiah',
+  JON: 'Jonah', MIC: 'Micah', NAM: 'Nahum', HAB: 'Habakkuk', ZEP: 'Zephaniah', HAG: 'Haggai', ZEC: 'Zechariah', MAL: 'Malachi',
+  MAT: 'Matthew', MRK: 'Mark', LUK: 'Luke', JHN: 'John', ACT: 'Acts', ROM: 'Romans', '1CO': '1 Corinthians', '2CO': '2 Corinthians',
+  GAL: 'Galatians', EPH: 'Ephesians', PHP: 'Philippians', COL: 'Colossians', '1TH': '1 Thessalonians', '2TH': '2 Thessalonians',
+  '1TI': '1 Timothy', '2TI': '2 Timothy', TIT: 'Titus', PHM: 'Philemon', HEB: 'Hebrews', JAS: 'James', '1PE': '1 Peter', '2PE': '2 Peter',
+  '1JN': '1 John', '2JN': '2 John', '3JN': '3 John', JUD: 'Jude', REV: 'Revelation',
+};
+async function esvOwn(b, c, key) {
+  const [code, ch] = chapKey(b, c).split('.'), book = ESV_BOOKS[code];
+  if (!book) return null;
+  const q = new URLSearchParams({
+    q: `${book} ${ch}`, 'include-passage-references': 'false', 'include-verse-numbers': 'true', 'include-first-verse-numbers': 'true',
+    'include-footnotes': 'false', 'include-headings': 'false', 'include-short-copyright': 'false',
+    'include-passage-horizontal-lines': 'false', 'include-heading-horizontal-lines': 'false', 'indent-paragraphs': '0', 'indent-poetry': 'false',
+  });
+  try {
+    const r = await fetch('https://api.esv.org/v3/passage/text/?' + q, { headers: { Authorization: 'Token ' + key }, cache: 'no-store' });
+    if (!r.ok) return null;                                   // refused or over its limit: fall back to the shared key
+    return ((await r.json()).passages || []).join('\n');
+  } catch (e) { return null; }
+}
+const esvVerses = text => { const verses = {}, parts = (text || '').split(/\[(\d+)\]/); for (let i = 1; i < parts.length; i += 2) verses[+parts[i]] = parts[i + 1].replace(/\s+/g, ' ').trim(); return verses; };
 export async function fetchEsv(b, c) {
-  if (!SHARED) throw new Error('The ESV isn\'t set up in this copy of the app yet.');
   if (!navigator.onLine) throw new Error('Offline. The ESV needs an internet connection.');
+  const own = localStorage.getItem('ib.esvKey');
+  if (own) { const t = await esvOwn(b, c, own); if (t != null) return { verses: esvVerses(t) }; }
+  if (!SHARED) throw new Error(own ? 'Your ESV key was refused (Settings ⚙ → Check my keys).' : 'The ESV isn\'t set up in this copy of the app yet.');
   const r = await fetch(`${SHARED}/esv/${chapKey(b, c)}`, { cache: 'no-store' });
   noteUsage('esv', r.headers.get('X-Usage'));
-  if (r.status === 429) throw new Error('Today\'s shared ESV limit has been reached. It resets tomorrow.');
+  if (r.status === 429) throw new Error('Today\'s shared ESV limit has been reached. It resets tomorrow, or add a free ESV key of your own in Settings (⚙).');
   if (!r.ok) throw new Error(`Couldn't load the ESV (${r.status}). Try again in a minute.`);
-  const verses = {}, parts = ((await r.json()).text || '').split(/\[(\d+)\]/);
-  for (let i = 1; i < parts.length; i += 2) verses[+parts[i]] = parts[i + 1].replace(/\s+/g, ' ').trim();
-  return { verses };
+  return { verses: esvVerses((await r.json()).text) };
 }
 // Credit lines the publishers require under their text.
 export const ESV_NOTICE = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
