@@ -10,6 +10,7 @@ passes it on. No Bible text is stored (only optional request counts, below). Fre
 3. The Worker's **Settings** → **Variables and Secrets** → **Add**, type **Secret**:
    - `APIBIBLE_KEY` = your API.Bible key (api.bible → your app's Dashboard)
    - `ESV_KEY` = your ESV API token (api.esv.org → My API Applications)
+   - `YVP_KEY` = your YouVersion Platform App Key (platform.youversion.com → Apps), for the YouVersion Bibles
 4. Copy the Worker's address (`https://scribble-bible.<you>.workers.dev`) into `SHARED` in `js/apibible.js`, bump `sw.js`, commit.
 
 ## Usage counter (optional, free)
@@ -26,5 +27,6 @@ Without the binding the Worker works exactly as before.
 
 ## Limits (shared by everyone using the app)
 - API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (NIV, NASB 1995, CSB). Each chapter viewed = 1 request.
+- YouVersion Platform: free, non-commercial only (no ads, nothing behind a paywall); limit not published, raised after you press **Make Live** in the portal. Only the Bibles whose licenses you accepted.
 - ESV API: 5,000 a day, 1,000 an hour, 60 a minute, non-commercial, no storing more than 500 verses, no use by AI systems.
 - To allow another site (e.g. a custom domain), add it to `ORIGINS` in `worker.js`.

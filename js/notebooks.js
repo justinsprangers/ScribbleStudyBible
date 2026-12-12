@@ -4,7 +4,7 @@
 // The list lives in IndexedDB "_notebooks", so backups include it. Bookmarks and ribbons are shared.
 import { $, st, esc, on, emit, show, toast, ask } from './core.js';
 import { getMeta, putMeta, allRecords, deleteKeys } from './store.js';
-import { translations, trById, addApiTranslation, removeApiTranslation } from './translations.js';
+import { translations, trById, addApiTranslation, removeApiTranslation, LIVE_SRC } from './translations.js';
 import { saveAll, reload } from './viewer.js';
 import { toTrash } from './trash.js';
 
@@ -64,7 +64,7 @@ export async function switchTo(id) {
 // picked translation's notebooks. Rename / new read-through / delete sit in each notebook's ⋯ menu.
 let pickTr = null, menuFor = null;
 $('#nbBtn').onclick = () => { pickTr = st.nbTr; menuFor = null; render(); show('nbSheet'); };
-const LIVE = ['apibible', 'esv'];
+const LIVE = LIVE_SRC;
 function ago(t) {
   if (!t) return '';
   const d = Math.floor((Date.now() - t) / 864e5);

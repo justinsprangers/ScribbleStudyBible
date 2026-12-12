@@ -152,8 +152,52 @@ export async function fetchEsv(b, c) {
   if (!r.ok) throw new Error(`Couldn't load the ESV (${r.status}). Try again in a minute.`);
   return { verses: esvVerses((await r.json()).text) };
 }
+// ---- YouVersion Platform (free, non-commercial), through the key server only (YVP_KEY there).
+// Chapters come as HTML: <span class="yv-v" v="N"> starts verse N, .yv-vlbl is its number, .wj words of
+// Jesus, .it supplied words, .nd/.sc small caps (LORD), .rq an inline cross-reference (dropped), .d a psalm
+// title (before verse 1, dropped). We keep only wj/it/sc as markup; everything else becomes plain text.
+// -> { verses: {v: html}, copyright }
+const yvCopy = new Map();
+const yvCopyright = id => {
+  if (!yvCopy.has(id)) yvCopy.set(id, fetch(`${SHARED}/yv/${id}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => (j.copyright || j.promotional_content || '').trim()).catch(() => { yvCopy.delete(id); return ''; }));
+  return yvCopy.get(id);
+};
+const escT = s => s.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
+export function parseYv(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), verses = {};
+  let v = 0;
+  const add = s => { if (v) verses[v] = (verses[v] || '') + s; };
+  const walk = node => {
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) { add(escT(n.textContent)); continue; }
+      if (n.nodeType !== 1) continue;
+      const cls = n.getAttribute('class') || '';
+      if (cls === 'yv-v') { v = +n.getAttribute('v') || v; continue; }
+      if (['yv-vlbl', 'rq', 'd', 'yv-n', 'note', 'f', 'x'].includes(cls)) continue;
+      if (n.tagName === 'DIV') { add(' '); walk(n); add(' '); continue; }
+      const wrap = cls === 'wj' ? ['<span class="wj">', '</span>'] : cls === 'it' ? ['<i>', '</i>'] : cls === 'nd' || cls === 'sc' ? ['<span class="sc">', '</span>'] : null;
+      if (wrap) { add(wrap[0]); walk(n); add(wrap[1]); } else walk(n);
+    }
+  };
+  walk(doc.body);
+  for (const k of Object.keys(verses)) verses[k] = verses[k].replace(/\s+/g, ' ').replace(/ (<\/(?:span|i)>)/g, '$1 ').trim();
+  return verses;
+}
+export async function fetchYv(id, b, c, name = 'this translation') {
+  if (!SHARED) throw new Error(`The ${name} isn't set up in this copy of the app yet.`);
+  if (!navigator.onLine) throw new Error(`Offline. The ${name} needs an internet connection.`);
+  let r;
+  try { r = await fetch(`${SHARED}/yv/${id}/${chapKey(b, c)}`, { cache: 'no-store' }); }
+  catch (e) { throw new Error(`Couldn't load the ${name} (the shared limit may be reached; try again later).`); }
+  if (r.status === 429) throw new Error(`The shared ${name} limit has been reached for now. Try again later.`);
+  if (!r.ok) throw new Error(`Couldn't load the ${name} (${r.status}). Try again in a minute.`);
+  const [j, copyright] = await Promise.all([r.json(), yvCopyright(id)]);
+  return { verses: parseYv(j.content || ''), copyright: copyright || name, html: true };
+}
+
 // Credit lines the publishers require under their text.
 export const ESV_NOTICE = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
 export const viaHtml = src => src === 'esv'
   ? 'Text from <a href="https://www.esv.org" target="_blank" rel="noopener">esv.org</a>.'
+  : src === 'yv' ? 'Text via <a href="https://www.youversion.com" target="_blank" rel="noopener">YouVersion</a>.'
   : 'Text via <a href="https://api.bible" target="_blank" rel="noopener">api.bible</a>.';

@@ -83,7 +83,7 @@ async function fill(el, p) {
   const inRange = v => p.v && v >= p.v && v <= (p.v2 || p.v);
   box.innerHTML = `<h3>${esc(refName(p.b, p.c))} <span class="fine">${esc(t.name)}</span></h3>` +
     `<div class="cverses" ${textAttrs(p.tr, p.b)}>${vs.map(v => `<span class="cv${inRange(v) ? ' on' : ''}" data-v="${v}"><sup>${v}</sup>${r.verses[v]} </span>`).join('')}</div>` +
-    (r.copyright ? `<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(t.src)} Shown live; not saved.</p>` : '');
+    (r.copyright ? `<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} Shown live; not saved.</p>` : '');
   const first = box.querySelector('.cv.on');
   if (first) box.scrollTop = Math.max(0, first.offsetTop - box.offsetTop - 40);
   else box.scrollTop = 0;

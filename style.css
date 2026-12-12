@@ -720,3 +720,6 @@ body[data-tool="lasso"] .pimg { pointer-events: auto; cursor: move; touch-action
 .vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .sw.swadd, .palsw label, .paladd { position: relative; }
 #palBox .palsw button { min-width: 0; min-height: 0; width: 18px; height: 18px; top: -6px; right: -6px; }
+
+/* Small caps in live texts (LORD in YouVersion Bibles, apibible.js parseYv) */
+.sc { font-variant: small-caps; }

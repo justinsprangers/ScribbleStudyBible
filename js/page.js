@@ -34,7 +34,7 @@ export class ChapterPage {
   // the same way (verses the BSB leaves out, like Matt 17:21 in the KJV, follow the verse before them).
   async loadText() {
     try {
-      const { verses, copyright } = await chapterVerses(this.tr, this.b, this.c);
+      const { verses, copyright, src } = await chapterVerses(this.tr, this.b, this.c);
       const have = new Set(Object.keys(verses).map(Number)), bsb = new Set();
       const blocks = B[this.b].ch[this.c];
       for (const [, h] of blocks) for (const m of h.matchAll(/data-v="(\d+)"/g)) bsb.add(+m[1]);
@@ -51,7 +51,7 @@ export class ChapterPage {
         }
         html += `<p class="${k}">${inner.trim()}</p>`;
       }
-      if (copyright) html += `<p class="tcopy">${esc(trById(this.tr).name)}: ${esc(copyright)} ${viaHtml(trById(this.tr).src)} Shown live and not saved.</p>`;
+      if (copyright) html += `<p class="tcopy">${esc(trById(this.tr).name)}: ${esc(copyright)} ${viaHtml(src || trById(this.tr).src)} Shown live and not saved.</p>`;
       this.text.innerHTML = html;
       this.text.lang = langOf(this.tr, this.b);
       if (isRtl(this.tr, this.b)) this.text.dir = 'rtl';

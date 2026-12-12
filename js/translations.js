@@ -3,9 +3,11 @@
 //   local     public-domain texts built into texts/<id>/<BOOK>.json by build_texts.py
 //   apibible  copyrighted texts fetched live from API.Bible with your key (NIV, and any you add in the
 //             menu, e.g. NASB or CSB). Never stored: only the chapters on screen are held, in memory.
-// To add another kind of source later (e.g. the ESV API), add a `src` and a branch in chapterVerses().
+//   yv        copyrighted texts fetched live from the YouVersion Platform through the key server (yvId).
+//             NIV and NASB come from here first, with API.Bible (bibleId) as the fallback.
+// To add another kind of source later, add a `src` and a branch in chapterVerses(), and list it in LIVE_SRC.
 import { B, NT_START, on, emit } from './core.js';
-import { fetchApiBible, fetchEsv, ESV_NOTICE } from './apibible.js';
+import { fetchApiBible, fetchEsv, fetchYv, ESV_NOTICE } from './apibible.js';
 
 const BASE = [
   { id: 'bsb', name: 'BSB', full: 'Berean Standard Bible', src: 'builtin' },
@@ -16,9 +18,15 @@ const BASE = [
   // Original languages (build_original.py): one folder per testament, in BSB verse numbering.
   { id: 'heb', name: 'Hebrew/Greek', full: 'Original languages: Hebrew OT (Westminster Leningrad Codex) + Greek NT (Statistical Restoration)', src: 'local', dir: b => b < NT_START ? 'heb' : 'grknt', rtl: b => b < NT_START, lang: b => b < NT_START ? 'he' : 'grc' },
   { id: 'lxx', name: 'LXX/Greek', full: 'Greek Bible: Septuagint OT (Brenton\'s Greek text) + Greek NT (Statistical Restoration)', src: 'local', dir: b => b < NT_START ? 'lxx' : 'grknt', lang: () => 'grc' },
-  { id: 'niv', name: 'NIV', full: 'New International Version', src: 'apibible', bibleId: () => '78a9f6124f344018-01' },
+  { id: 'niv', name: 'NIV', full: 'New International Version', src: 'yv', yvId: 111, bibleId: () => '78a9f6124f344018-01' },
   { id: 'esv', name: 'ESV', full: 'English Standard Version', src: 'esv' },
-  { id: 'nasb', name: 'NASB', full: 'New American Standard Bible 1995', src: 'apibible', bibleId: () => 'b8ee27bcd1cae43a-01' },
+  { id: 'nasb', name: 'NASB', full: 'New American Standard Bible 1995', src: 'yv', yvId: 100, bibleId: () => 'b8ee27bcd1cae43a-01' },
+  { id: 'nasb20', name: 'NASB 2020', full: 'New American Standard Bible 2020', src: 'yv', yvId: 2692 },
+  { id: 'amp', name: 'AMP', full: 'Amplified Bible', src: 'yv', yvId: 1588 },
+  { id: 'nirv', name: 'NIrV', full: "New International Reader's Version", src: 'yv', yvId: 110 },
+  { id: 'nivuk', name: 'NIV UK', full: 'New International Version (Anglicized)', src: 'yv', yvId: 113 },
+  { id: 'lsv', name: 'LSV', full: 'Literal Standard Version', src: 'yv', yvId: 2660 },
+  { id: 'gnv', name: 'Geneva', full: 'Geneva Bible (1599)', src: 'yv', yvId: 2163 },
   { id: 'csb', name: 'CSB', full: 'Christian Standard Bible', src: 'apibible', bibleId: () => 'a556c5305ee15c3f-01' },
 ];
 // Extra API.Bible translations you add in the menu: [{id, name, bibleId}] in localStorage.
@@ -27,7 +35,8 @@ export function translations() {
   return [...BASE, ...extra().filter(t => !BASE.some(x => x.id === t.id)).map(t => ({ id: t.id, name: t.name, full: `${t.name} (API.Bible)`, src: 'apibible', bibleId: () => t.bibleId }))];
 }
 export const trById = id => translations().find(t => t.id === id) || BASE[0];
-export const isLive = id => ['apibible', 'esv'].includes(trById(id).src);
+export const LIVE_SRC = ['apibible', 'esv', 'yv'];
+export const isLive = id => LIVE_SRC.includes(trById(id).src);
 export function addApiTranslation(name, bibleId) {
   const list = extra(), id = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'tr' + list.length;
   if (translations().some(t => t.id === id)) return null;
@@ -91,10 +100,14 @@ export async function chapterVerses(id, b, c) {
   }
   const key = `${id}.${b}.${c}`;
   if (!live.has(key)) {
-    live.set(key, (t.src === 'esv' ? fetchEsv(b, c).then(r => ({ ...r, copyright: ESV_NOTICE })) : fetchApiBible(t.bibleId(), b, c, t.name)).then(r => {
+    const api = () => fetchApiBible(t.bibleId(), b, c, t.name).then(r => ({ ...r, src: 'apibible' }));
+    const get = t.src === 'esv' ? fetchEsv(b, c).then(r => ({ ...r, copyright: ESV_NOTICE, src: 'esv' }))
+      : t.src === 'yv' ? fetchYv(t.yvId, b, c, t.name).then(r => ({ ...r, src: 'yv' })).catch(e => { if (t.bibleId) return api(); throw e; })   // YouVersion, else API.Bible
+      : api();
+    live.set(key, get.then(r => {
       const verses = {};
-      for (const [v, s] of Object.entries(r.verses)) verses[v] = escHtml(s);
-      return { verses, copyright: r.copyright, src: t.src };
+      for (const [v, s] of Object.entries(r.verses)) verses[v] = r.html ? s : escHtml(s);   // YouVersion comes as cleaned HTML
+      return { verses, copyright: r.copyright, src: r.src };
     }).catch(e => { live.delete(key); throw e; }));
     while (live.size > 8) live.delete(live.keys().next().value);
   }

@@ -216,7 +216,7 @@ async function renderParallel(key) {
     try {
       const r = await chapterVerses(id, b, c);
       data[id] = r.verses;
-      if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(t.src)} Shown live; not saved.</p>`);
+      if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} Shown live; not saved.</p>`);
     } catch (e) {
       notes.push(`<p class="fine">${t.src === 'local' ? `Couldn't load the ${t.name} (each book downloads the first time you open it).` : esc(e.message)}</p>`);
     }

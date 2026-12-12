@@ -5,6 +5,9 @@
 //   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (NIV, NASB 1995, CSB only)
 //   GET /esv/<BOOK.chapter>                  -> {text: "[1] ... [2] ...", canonical}
 //   GET /usage                               -> {month, apibible, apibibleLimit, day, esv, esvLimit}
+//   GET /yv/bibles                           -> YouVersion Platform: English Bibles this App Key may use
+//   GET /yv/<bibleId>                        -> YouVersion Bible details (copyright line to show)
+//   GET /yv/<bibleId>/<BOOK.chapter>         -> YouVersion passage JSON for one chapter (format=html)
 //
 // Usage counter (optional): bind a KV namespace as USAGE (Settings -> Bindings -> KV namespace). Each
 // forwarded request adds one to "apibible:<YYYY-MM>" or "esv:<YYYY-MM-DD>" (UTC), and responses carry
@@ -14,6 +17,7 @@
 // Secrets (Workers dashboard -> this Worker -> Settings -> Variables and Secrets, type "Secret"):
 //   APIBIBLE_KEY   your API.Bible key
 //   ESV_KEY        your ESV API token
+//   YVP_KEY        your YouVersion Platform App Key (platform.youversion.com -> Apps)
 // Deploy: paste this file into the Worker's editor (Edit code) and Deploy. See worker/README.md.
 
 const ORIGINS = ['https://justinsprangers.github.io', 'http://localhost:8820'];
@@ -62,6 +66,16 @@ export default {
       const now = new Date().toISOString(), month = now.slice(0, 7), day = now.slice(0, 10);
       const [a, e] = await Promise.all([env.USAGE.get('apibible:' + month), env.USAGE.get('esv:' + day)]);
       return Response.json({ counting: true, month, apibible: +a || 0, apibibleLimit: LIMITS.apibible, day, esv: +e || 0, esvLimit: LIMITS.esv }, { headers: cors });
+    }
+    // YouVersion Platform (free, non-commercial; text is for display only, never stored here).
+    if (parts[0] === 'yv' && env.YVP_KEY) {
+      const yv = path => fetch('https://api.youversion.com/v1' + path, { headers: { 'X-YVP-App-Key': env.YVP_KEY, Accept: 'application/json' } });
+      const pass = r => new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+      if (parts.length === 2 && parts[1] === 'bibles') return pass(await yv('/bibles?language_ranges[]=en&page_size=99'));
+      if (parts.length === 2 && /^\d{1,6}$/.test(parts[1])) return pass(await yv(`/bibles/${parts[1]}`));
+      if (parts.length === 3 && /^\d{1,6}$/.test(parts[1]) && /^[1-3A-Z]{3}\.\d{1,3}$/.test(parts[2]))
+        return pass(await yv(`/bibles/${parts[1]}/passages/${parts[2]}?format=html`));
+      return new Response('Not found', { status: 404, headers: cors });
     }
     const chap = parts.at(-1) || '';
     const m = /^([1-3A-Z]{3})\.(\d{1,3})$/.exec(chap);
