@@ -55,14 +55,14 @@
 </div>
 
 <aside id="results" class="drawer left" hidden>
-  <div class="dhead"><span id="rtabs"><button id="rt-words" data-rt="words">Words</button><button id="rt-topics" data-rt="topics">Topics</button><button id="rt-meaning" data-rt="meaning">Meaning</button></span>
+  <div class="dhead"><span id="rtabs"><button id="rt-words" data-rt="words">Words</button><button id="rt-topics" data-rt="topics">Topics</button><button id="rt-meaning" data-rt="meaning">Meaning</button><button id="rt-hw" data-rt="hw" title="Search your own handwriting">Ink</button></span>
     <select id="scope"><option value="all">Whole Bible</option><option value="ot">Old Testament</option><option value="nt">New Testament</option><option value="book">This book</option></select>
     <button class="close" data-close="results">✕</button></div>
   <div id="rlist"></div>
 </aside>
 
 <aside id="reading" class="drawer left" hidden>
-  <div class="dhead"><span id="rtabs"><button data-rt="today">Today</button><button data-rt="plans">Plans</button><button data-rt="progress">Progress</button></span>
+  <div class="dhead"><span id="readTabs"><button data-rt="today">Today</button><button data-rt="plans">Plans</button><button data-rt="progress">Progress</button></span>
     <button class="close" data-close="reading">✕</button></div>
   <div id="rlistR"></div>
 </aside>
@@ -117,6 +117,8 @@
   <label>Thumb eraser works by <select id="thumbMode"><option value="toggle">Tap to switch on/off</option><option value="hold">Press and hold</option></select></label>
   <p class="fine">A round eraser button in the corner. <i>Tap to switch</i>: tap it (finger or pen) to turn the eraser on, tap again to go back. <i>Press and hold</i>: the pen erases while a finger holds it.</p>
   <label class="chk"><input id="scribbleErase" type="checkbox"> Scribble out to erase (zigzag over pen ink to delete it)</label>
+  <label class="chk"><input id="hwSearch" type="checkbox"> Ink search: read my handwriting on this device so search can find it (Search → <i>Ink</i>; downloads a 63 MB model once)</label>
+  <p id="hwLine" class="fine" hidden></p>
   <h3>Your own API.Bible key (optional)</h3>
   <p id="usageLine" class="fine" hidden></p>
   <p class="fine">The NIV, ESV, NASB and CSB work without a key (online only). Only add a key of your own to use other API.Bible translations. It stays on this device.</p>
@@ -150,6 +152,7 @@
     <p><b>Gospel parallels:</b> in the Study panel's <i>Gospels</i> tab, tap <i>Synopsis ⤢</i>, then <i>⛶ Full screen</i> for the passage list and all four Gospels side by side (A− A+ change the text size, ☰ hides the list, ← → step through passages). It reopens the way you left it.</p>
     <p><b>Hide the margin:</b> the button with a page-and-column icon (next to ⛶, top) hides the notes margin so the Bible text fills the screen and gets bigger. Your margin notes stay saved; tap it again to show them.</p>
     <p><b>Print or save as PDF:</b> Settings ⚙ → <i>Print or save as PDF…</i> (or Ctrl+P). Pick the chapters (up to 40 at a time); your ink, text boxes and bookmarks print in light colors, and sticky notes can be listed after each chapter. Choose <i>Save as PDF</i> in the print window to get a file.</p>
+    <p><b>Search your handwriting:</b> search for any word, then pick the <i>Ink</i> tab. Turn it on once (it downloads a 63 MB handwriting model, then works offline; nothing leaves the device). Your margin notes, sticky notes and sermon pages are read in the background, and new writing a little while after you stop. Tap a result to jump there; the line is circled for a moment. Messy writing reads less well, so the search allows a letter or two to be off.</p>
     <p><b>Word study in the Old Testament:</b> Study panel → <i>Words</i>. In OT books a <i>Hebrew | Greek (LXX)</i> switch shows either the Hebrew or the Septuagint (the Greek OT the apostles often quoted), word by word with parsing, definitions and every other verse using that word, including its New Testament uses. A few verses have no Septuagint match (its Jeremiah and Proverbs are shorter or ordered differently).</p>
     <p><b>Side by side:</b> tap <i>⇆</i> in the Study panel's header to compare two passages (or one passage in two translations). Each side has its own passage box (type e.g. <i>Galatians 2:15-21</i> and press Enter), ‹ › chapter arrows and translation. Tap a verse number to mark it (Shift-tap marks a range). In Cross-refs, the ⇆ beside a reference opens it next to the verse you're on. <i>Open on page</i> takes the Bible there.</p>
     <p><b>Study panel:</b> tap <i>Study</i> (top) to open it beside the page on a wide screen, or below it on a portrait screen. Tap <i>⛶</i> in its header to fill the whole screen with any tab (Words, Parallel, Commentary…); <i>A− A+</i> change the text size there, and <i>✕ Exit full screen</i> (or Esc) goes back. It follows the verse you're reading; tap a verse number on the page to focus that verse (‹ › step through verses). <i>Parallel</i> shows the chapter in the translations you pick (BSB, BLB, KJV, WEB, YLT, and the NIV online); tap a verse number there to bring the page to it. <i>Cross-refs</i> lists related passages for the focus verse, most helpful first; tap one to go there and ⮌ to come back. Each book's texts download the first time you open it.</p>

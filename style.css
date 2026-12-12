@@ -543,9 +543,9 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
 
 /* Reading panel */
 #reading:not([hidden]) { display: flex; flex-direction: column; }
-#rtabs { display: flex; gap: 2px; flex: 1; }
-#rtabs button { font-size: 13px; padding: 5px 8px; }
-#rtabs button.on, #stabs button.on { font-weight: 600; }
+#readTabs { display: flex; gap: 2px; flex: 1; }
+#readTabs button { font-size: 13px; padding: 5px 8px; }
+#rtabs button.on, #readTabs button.on, #stabs button.on { font-weight: 600; }
 #rlistR { overflow-y: auto; flex: 1; padding: 4px 12px 40px; }
 #rlistR h4 { margin: 14px 0 6px; font-size: 14px; }
 .rstat { font-size: 14px; margin: 10px 0; }
@@ -628,3 +628,7 @@ body.nomargin #doc .page { box-shadow: none; }
 .wsrc button { border: 0; border-radius: 0; padding: 5px 12px; font: 600 13px system-ui, sans-serif; }
 .wsrc button.on { background: var(--accent); color: var(--c-fff); }
 .locc h4 { margin: 12px 0 4px; }
+
+/* Ink search: ring around the matching line for a moment */
+.hwring { position: absolute; border: 3px solid var(--accent); border-radius: 10px; pointer-events: none; z-index: 5; animation: hwring 2.6s ease-out forwards; }
+@keyframes hwring { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }

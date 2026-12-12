@@ -174,6 +174,7 @@ function pickChapter(b) {
 $('#exportBtn').onclick = async () => {
   await saveAll();
   const all = await allRecords();
+  for (const k of Object.keys(all)) if (k.startsWith('_hw/')) delete all[k];   // handwriting index: rebuilt on any device
   const blob = new Blob([JSON.stringify({ app: 'Scribble', exported: new Date().toISOString(), chapters: all })], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

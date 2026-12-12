@@ -1,6 +1,7 @@
 // Search: references ("Jn 3:16"), and three result tabs: Words (exact words), Topics (Nave's), Meaning (on-device AI).
-import { $, B, NT_START, st, esc, show, toast } from './core.js';
-import { open } from './viewer.js';
+import { $, B, NT_START, st, esc, show, toast, on, offX } from './core.js';
+import { open, pageFor } from './viewer.js';
+import { hwEnabled, hwTurnOn, hwRun, hwSearch, hwState } from './handwriting.js';
 
 const ALIAS = { jn: 'JHN', jhn: 'JHN', mt: 'MAT', mk: 'MRK', mr: 'MRK', lk: 'LUK', ps: 'PSA', pss: 'PSA', psalm: 'PSA',
   psalms: 'PSA', psa: 'PSA', songofsongs: 'SNG', songofsolomon: 'SNG',
@@ -52,7 +53,7 @@ const fold = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g,
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Search has three tabs: Words (exact words), Topics (Nave's Topical Bible), Meaning (AI, by meaning).
-let lastQ = '', rtab = localStorage.getItem('ib.rtab') || 'words';
+let lastQ = '', rtab = ['words', 'topics', 'meaning', 'hw'].includes(localStorage.getItem('ib.rtab')) ? localStorage.getItem('ib.rtab') : 'words';
 const inScope = b => { const sc = $('#scope').value; return sc === 'all' || (sc === 'ot' ? b < NT_START : sc === 'nt' ? b >= NT_START : b === st.b); };
 const hitHtml = (r, i, body) => `<button class="hit" data-i="${i}"><b>${B[r.b].name} ${r.c + 1}:${r.v}</b>${body}</button>`;
 function bindHits(list) {
@@ -240,6 +241,7 @@ function setTab(t) {
   $('#rlist').scrollTop = 0;
   if (t === 'words') renderWords(search.words);
   else if (t === 'topics') renderTopicList(search.topics);
+  else if (t === 'hw') renderHw(lastQ);
   else renderMeaning(lastQ);
 }
 function search(q) {
@@ -253,6 +255,7 @@ function search(q) {
   let t = rtab;
   if (t === 'words' && !search.words.res.length) t = search.topics.length ? 'topics' : 'meaning';
   if (t === 'topics' && !search.topics.length) t = search.words.res.length ? 'words' : 'meaning';
+  updHwCount(q);
   setTab(t);
   if (t !== rtab) rtab = t;
 }
@@ -266,3 +269,65 @@ $('#searchForm').onsubmit = e => {
   search(q); $('#q').blur();
 };
 $('#scope').onchange = () => lastQ && search(lastQ);
+
+// ---- Ink (your handwriting, read on this device by handwriting.js)
+async function updHwCount(q) {
+  const el = $('#rt-hw');
+  if (!hwEnabled()) { el.textContent = 'Ink'; return; }
+  const n = (await hwSearch(q, inScope)).length;
+  if (q === lastQ) el.textContent = `Ink ${n}`;
+}
+async function renderHw(q) {
+  const list = $('#rlist');
+  if (!hwEnabled()) {
+    list.innerHTML = `<div class="sem-off"><p><b>Ink search</b> finds words in your own handwriting: margin notes, sticky notes and sermon pages.</p>
+      <p class="fine">Your ink is read into text on this device by a handwriting model (Microsoft TrOCR, about 63 MB, downloaded once). It works offline after that, and nothing leaves the device. Reading happens in the background a line at a time, and new writing is read a little while after you stop. It's imperfect with messy writing, so the search allows for a letter or two being off.</p>
+      <button id="hwOn">Turn on ink search</button></div>`;
+    $('#hwOn').onclick = () => { hwTurnOn(); renderHw(q); };
+    return;
+  }
+  const s = hwState(), res = await hwSearch(q, inScope);
+  if (q !== lastQ || rtab !== 'hw') return;
+  const status = s.err ? `<p class="fine">Couldn't read handwriting (${esc(s.err)}). The first time needs an internet connection. <button class="add" id="hwRetry">Try again</button></p>`
+    : s.download != null ? `<p class="fine">Downloading the handwriting model… ${s.download}% (first time only)</p>`
+    : s.running ? `<p class="fine">Reading your handwriting… ${s.done} of ${s.total} lines. Results fill in as it goes.</p>` : '';
+  const where = h => h.sermon ? 'sermon' : h.item.src === 'note' ? 'sticky note' : h.item.z === 'm' ? 'margin' : 'on the text';
+  const title = h => {
+    if (h.sermon) { const sm = SERMONS().find(x => x.id === h.sermon); return esc(sm ? sm.title || 'Sermon' : 'Sermon'); }
+    const nb = h.nb !== 'main' ? NB(h.nb) : null;
+    return `${B[h.b].name} ${h.c + 1}${h.item.v ? ':' + h.item.v : ''}${nb ? ` <i class="fine">(${esc(nb.name)})</i>` : ''}`;
+  };
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean).map(reEsc);
+  const hl = terms.length ? new RegExp('\\b(' + terms.map(t => t.slice(0, Math.max(3, t.length - 2))).join('|') + ')\\w*', 'gi') : null;
+  list.innerHTML = status + (res.length
+    ? `<p class="fine">Read from your handwriting, so spelling can be off. ${res.length} line${res.length === 1 ? '' : 's'}.</p>` +
+      res.slice(0, 200).map((h, i) => `<button class="hit" data-i="${i}"><b>${title(h)}</b> <span class="fine">${where(h)}</span><br>“${hl ? esc(h.item.t).replace(hl, '<mark>$&</mark>') : esc(h.item.t)}”</button>`).join('')
+    : s.running ? '' : `<p class="fine">No handwriting matches "${esc(q)}". ${s.lines ? `${s.lines} lines of your writing have been read so far.` : 'Nothing has been read yet: write something, or wait a moment.'}</p>`);
+  const r = $('#hwRetry'); if (r) r.onclick = () => { hwRun(); setTimeout(() => renderHw(q), 300); };
+  list.querySelectorAll('.hit').forEach(el => el.onclick = () => openHw(res[+el.dataset.i]));
+}
+on('hw', () => { if (rtab === 'hw' && lastQ && !$('#results').hidden) { clearTimeout(renderHw.t); renderHw.t = setTimeout(() => renderHw(lastQ), 600); } });
+let SERMONS = () => [], NB = () => null;
+import('./sermons.js').then(m => SERMONS = () => m.sermons);
+import('./notebooks.js').then(m => NB = m.nbById);
+async function openHw(h) {
+  if (innerWidth < 900) show('results', false);
+  if (h.sermon) { const m = await import('./sermons.js'); const sm = m.sermons.find(x => x.id === h.sermon); if (sm) m.openSermon(sm); return; }
+  const nbm = await import('./notebooks.js');
+  if (st.nb !== h.nb && nbm.nbById(h.nb)) await nbm.switchTo(h.nb);
+  await open(h.b, h.c, h.item.v || null);
+  const p = pageFor(h.b, h.c);
+  if (!p) return;
+  if (h.item.src === 'note') {
+    const n = p.notes.find(x => x.id === h.item.nid);
+    if (n) (await import('./notes.js')).openNote(p, n);
+    return;
+  }
+  // Ring the line on the page for a moment.
+  const [x0, y0, x1, y1] = h.item.bb, dy = p.dyOf({ a: h.item.a }), dx = offX(h.item.z || 't');
+  const ring = document.createElement('div');
+  ring.className = 'hwring';
+  Object.assign(ring.style, { left: x0 + dx - 8 + 'px', top: y0 + dy - 8 + 'px', width: x1 - x0 + 16 + 'px', height: y1 - y0 + 16 + 'px' });
+  p.el.appendChild(ring);
+  setTimeout(() => ring.remove(), 2600);
+}

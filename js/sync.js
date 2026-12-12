@@ -13,7 +13,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { mergeRecords } from './merge.js';
 
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.0/';
-const SKIP = k => k === '_bnotes' || k.startsWith('_sync') || k.startsWith('_trash/');   // per device: BibleNotes copy, sync bookmark, trash
+const SKIP = k => k === '_bnotes' || k.startsWith('_sync') || k.startsWith('_trash/') || k.startsWith('_hw/');   // per device: BibleNotes copy, sync bookmark, trash, handwriting index
 const MAX = 900000;                                             // Firestore documents max out at 1 MiB
 
 // Local changes not yet in the cloud {key: time}. Kept across restarts (and while signed out).

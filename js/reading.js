@@ -210,10 +210,10 @@ setInterval(() => {
 }, 1000);
 
 // ---- panel
-let tab = localStorage.getItem('ib.rtab') || 'today', openBook = null, logDate = null;
+let tab = localStorage.getItem('ib.readTab') || 'today', openBook = null, logDate = null;
 $('#readBtn').onclick = () => { const on = $('#reading').hidden; show('reading', on); if (on) { show('stuff', false); render(); } };
 $('#stuffBtn').addEventListener('click', () => show('reading', false));   // both are left-side drawers
-document.querySelectorAll('#rtabs [data-rt]').forEach(b => b.onclick = () => { tab = b.dataset.rt; localStorage.setItem('ib.rtab', tab); openBook = null; render(); });
+document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.onclick = () => { tab = b.dataset.rt; localStorage.setItem('ib.readTab', tab); openBook = null; render(); });
 on('reading', () => { if (!$('#reading').hidden) render(); });
 on('synced', keys => { if (keys.some(k => k === '_plans' || k.startsWith('_reads/'))) loadReading(); });
 
@@ -223,7 +223,7 @@ const chapRow = (k, checked, extra = '', since = '') => `<div class="srow"><inpu
   <button class="sgo" data-go="${k}"><b>${label(k)}</b>${extra}</button></div>`;
 
 function render() {
-  document.querySelectorAll('#rtabs [data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === tab));
+  document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === tab));
   const el = $('#rlistR');
   el.innerHTML = tab === 'today' ? renderToday() : tab === 'plans' ? renderPlans() : renderProgress();
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));

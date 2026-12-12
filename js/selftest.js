@@ -74,6 +74,13 @@ const asyncTests = [
     const g = await (await fetch('texts/lxxwords/GEN.json')).json();
     return g[0]['1'][1][2] === 'ἀρχῇ' && g[0]['1'][1][5] === 'G746';
   }],
+  ['Ink search', 'two written lines are grouped as two lines, an underline is left out', async () => {
+    const { lineGroups } = await import('./handwriting.js');
+    const word = (x, y) => Array.from({ length: 6 }, (_, i) => ({ t: 'pen', z: 'm', p: [x + i * 12, y, .5, x + i * 12 + 8, y + 20, .5, x + i * 12 + 10, y + 5, .5, x + i * 12 + 4, y + 18, .5], bb: [x + i * 12, y, x + i * 12 + 10, y + 20] }));
+    const strokes = [...word(20, 100), ...word(110, 102), ...word(20, 160), { t: 'pen', z: 'm', p: [20, 190, .5, 200, 191, .5], bb: [20, 190, 200, 191] }];
+    const g = lineGroups(strokes);
+    return g.length === 2 && g[0].strokes.length + g[1].strokes.length === 18;
+  }],
   ['Start-up', 'the app starts and shows a chapter (no errors)', () => new Promise((res, rej) => {
     const f = document.createElement('iframe'), errs = [];
     const hook = () => { try { f.contentWindow.addEventListener('error', e => errs.push(e.message)); f.contentWindow.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); } catch {} };
