@@ -81,23 +81,29 @@ $('#scrollMode').checked = st.mode === 'scroll';
 $('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
 $('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
 $('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDraw').checked ? '1' : '0');
-// Thumb eraser: hold = the pen erases (any tool); quick tap = toggle the eraser tool.
+// Thumb eraser. Toggle mode (default): each press switches the eraser on or off. Hold mode: the pen erases
+// while a finger holds the button. Touch is read from touch events (they keep coming with a palm on the
+// page, where pointer events can be cancelled), and it reacts on the press, not the release. The pen can
+// tap it too (Galaxy tablets ignore fingers while the S Pen is near the screen).
 {
-  const btn = $('#thumbErase'), sel = $('#thumbSide');
+  const btn = $('#thumbErase'), sel = $('#thumbSide'), modeSel = $('#thumbMode');
   const def = matchMedia('(pointer: coarse)').matches ? 'left' : 'off';
   const place = () => { const v = localStorage.getItem('ib.thumb') || def; sel.value = v; btn.hidden = v === 'off'; btn.classList.toggle('right', v === 'right'); };
   sel.onchange = () => { localStorage.setItem('ib.thumb', sel.value); place(); };
   place();
-  let t0 = 0, prevTool = 'pen';
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) { } thumb.held = true; thumb.used = false; t0 = e.timeStamp; btn.classList.add('held'); });
-  const up = e => {
-    if (!thumb.held) return;
-    thumb.held = false; btn.classList.remove('held');
-    if (e.type === 'pointerup' && !thumb.used && e.timeStamp - t0 < 400) {
-      if (st.tool === 'erase') setTool(prevTool === 'erase' ? 'pen' : prevTool); else { prevTool = st.tool; setTool('erase'); }
-    }
-  };
-  btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
+  const mode = () => localStorage.getItem('ib.thumbMode') || 'toggle';
+  modeSel.value = mode();
+  modeSel.onchange = () => { localStorage.setItem('ib.thumbMode', modeSel.value); release(); };
+  let prevTool = 'pen';
+  const toggle = () => { if (st.tool === 'erase') setTool(prevTool === 'erase' ? 'pen' : prevTool); else { prevTool = st.tool; setTool('erase'); } };
+  const release = () => { thumb.held = false; btn.classList.remove('held'); };
+  btn.addEventListener('touchstart', e => {
+    e.preventDefault();                                     // no mouse emulation, no double handling
+    if (mode() === 'hold') { thumb.held = true; thumb.used = false; btn.classList.add('held'); } else toggle();
+  }, { passive: false });
+  const touchEnd = e => { if (!e.targetTouches.length) release(); };
+  btn.addEventListener('touchend', touchEnd); btn.addEventListener('touchcancel', touchEnd);
+  btn.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; e.preventDefault(); toggle(); });   // pen or mouse: always a toggle
   btn.addEventListener('contextmenu', e => e.preventDefault());
   on('tool', t => btn.classList.toggle('on', t === 'erase'));
 }
