@@ -94,6 +94,7 @@ function dockNote() {
   if (ic) requestAnimationFrame(() => {
     const sc = document.querySelector('#scroll'), r = ic.getBoundingClientRect(), s = sc.getBoundingClientRect();
     if (r.top < s.top + 10 || r.bottom > s.bottom - 10) sc.scrollTop += r.top - s.top - s.height * 0.3;
+    if (r.left < s.left + 10 || r.right > s.right - 10) sc.scrollLeft += r.left - s.left - s.width * 0.3;   // page keeps its size: slide it
   });
 }
 new MutationObserver(dockNote).observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });

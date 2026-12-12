@@ -43,7 +43,11 @@ function dock() {
   if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
   cl.toggle('docked', side); cl.toggle('docked-bottom', bottom);
   emit('resized');
-  if (focus) requestAnimationFrame(showFocus);
+  requestAnimationFrame(() => {
+    // Beside the page, the page keeps its size and scrolls sideways: line up the Bible text (not the margin).
+    if (side) scroller.scrollLeft = st.side === 'right' ? 0 : Math.max(0, 420 * st.k - 8);
+    if (focus) showFocus();
+  });
 }
 // Keep the focused verse on screen after the page area shrinks.
 function showFocus() {

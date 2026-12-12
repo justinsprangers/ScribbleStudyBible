@@ -11,7 +11,11 @@ const KEEP = 5;                          // most chapters kept loaded in scroll 
 let current = null, gen = 0, extending = false;
 
 export function layout() {
-  const fit = Math.min(scroller.clientWidth, MAX_W) / PAGE_W, oldK = st.k, top = scroller.scrollTop;
+  // With a panel docked beside the page (Study, an open note), keep the size the text had before, so opening
+  // one doesn't shrink everything: the page just scrolls sideways in the narrower space.
+  const side = document.body.classList.contains('docked') || document.body.classList.contains('notedock');
+  const fitW = side ? innerWidth - (scroller.offsetWidth - scroller.clientWidth) : scroller.clientWidth;
+  const fit = Math.min(fitW, MAX_W) / PAGE_W, oldK = st.k, top = scroller.scrollTop;
   st.k = fit * (st.lock ? 1 : st.zoom);
   doc.style.transform = `scale(${st.k})`;
   doc.style.setProperty('--ico', Math.max(40, 30 / st.k) + 'px');   // sticky notes stay tappable when zoomed out

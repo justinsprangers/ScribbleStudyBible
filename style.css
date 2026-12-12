@@ -141,6 +141,7 @@ body.readonly #thumbErase { display: none; }
 #stage { position: fixed; inset: var(--barH, 52px) 0 0 0; }
 #scroll { position: absolute; inset: 0; overflow: auto; touch-action: none; overscroll-behavior: contain; }
 #scroll.locked { overflow-x: hidden; }
+body.docked #scroll.locked, body.notedock #scroll.locked { overflow-x: auto; }   /* page keeps its size beside a panel: allow sideways */
 #sizer { margin: 0 auto; position: relative; }
 body.zlock #zoom { display: none; }
 #zoom { display: flex; align-items: center; }
