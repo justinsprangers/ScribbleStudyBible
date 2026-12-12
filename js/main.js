@@ -33,6 +33,7 @@ import './mystuff.js';
 import './sync.js';
 import './reading.js';
 import './print.js';
+import './backup.js';
 import { setTool, applySide } from './ui.js';
 
 setTool('pen');

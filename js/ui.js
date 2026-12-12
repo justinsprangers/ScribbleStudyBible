@@ -197,6 +197,7 @@ $('#exportBtn').onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   const n = Object.keys(all).length;
   toast(`Exported ${n} chapter${n === 1 ? '' : 's'} of notes`);
+  import('./backup.js').then(m => m.noteExported());
 };
 $('#importFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';

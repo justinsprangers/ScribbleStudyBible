@@ -637,3 +637,10 @@ body.nomargin #doc .page { box-shadow: none; }
 #pickBody .prow { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 #pickBody .pback { margin-bottom: 8px; }
 #pickBody .pchap { margin-bottom: 8px; font-weight: 600; }
+
+/* Settings: automatic backups */
+#bkBox details { margin: 4px 0 8px; }
+.bklist { max-height: 240px; overflow-y: auto; }
+.bkrow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.bkrow span { flex: 1; }
+.bkrow .add, #bkBox p .add { display: inline-block; width: auto; margin: 0 0 0 4px; padding: 3px 10px; }
