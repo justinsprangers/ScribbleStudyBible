@@ -95,6 +95,15 @@ $('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDr
   for (const t of ['pointerdown', 'pointerup', 'pointercancel']) pad.addEventListener(t, show);
   pad.addEventListener('pointermove', e => { if (e.timeStamp - last > 250 || (e.buttons & 34)) { last = e.timeStamp; show(e); } });
   pad.addEventListener('contextmenu', e => { e.preventDefault(); lines.unshift('contextmenu (the system treated it as a long press / right-click)'); log.textContent = lines.slice(0, 8).join('\n'); });
+  // While the test is open, also log anything else the button might send (keys from Air actions, touch,
+  // mouse, selection), anywhere on the page.
+  const other = e => {
+    if (!pad.closest('details').open || !pad.offsetParent) return;
+    if (e.type === 'touchstart' && e.target !== pad) return;
+    lines.unshift(`${e.type}${e.key ? ' key=' + e.key + ' code=' + e.code : ''}${e.button != null && e.type.startsWith('mouse') ? ' button=' + e.button : ''}${e.touches ? ' touches=' + e.touches.length : ''}`);
+    lines.length = Math.min(lines.length, 8); log.textContent = lines.join('\n');
+  };
+  for (const t of ['keydown', 'keyup', 'mousedown', 'auxclick', 'touchstart', 'selectstart', 'dragstart', 'wheel']) addEventListener(t, other, true);
 }
 $('#scribbleErase').checked = localStorage.getItem('ib.scribble') !== '0';
 $('#scribbleErase').onchange = () => localStorage.setItem('ib.scribble', $('#scribbleErase').checked ? '1' : '0');
