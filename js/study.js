@@ -10,7 +10,7 @@ import { open, here, scroller, pageFor } from './viewer.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
 import { viaHtml } from './apibible.js';
-import { renderVerseWords, verseWords, rowForToken } from './words.js';
+import { renderVerseWords, verseWords, rowForToken, lxxOn } from './words.js';
 import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
 import { openCompare } from './compare.js';
@@ -177,6 +177,7 @@ async function renderWords(key) {
   try {
     await renderVerseWords(body, focus, wordSel, {
       select: i => { wordSel = i; render(); },
+      reload: () => { wordSel = null; render(true); },   // Hebrew <-> LXX switch
       go: (b, c, v) => { pinned = null; open(b, c, v); },
     });
   } catch (e) { body.innerHTML = `<p class="fine">Couldn't load the word data (each book downloads the first time you open it).</p>`; }
@@ -186,7 +187,7 @@ async function renderWords(key) {
 on('wordTap', async f => {
   pinned = scroller.scrollTop;
   let sel = null;
-  if (st.nbTr === 'bsb') { try { sel = rowForToken(await verseWords(f.b, f.c, f.v), f.text, f.k); } catch (e) { } }
+  if (st.nbTr === 'bsb' && !lxxOn(f.b)) { try { sel = rowForToken(await verseWords(f.b, f.c, f.v), f.text, f.k); } catch (e) { } }
   focus = { b: f.b, c: f.c, v: f.v }; wordSel = sel; xrefShowAll = false;
   if (tab !== 'words') setTab('words', false);
   if (!isOpen()) openStudy(); else render(true);

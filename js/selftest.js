@@ -70,6 +70,10 @@ const asyncTests = [
     const g = (await (await fetch('texts/lex/G0.json')).json()).G26, h = (await (await fetch('texts/lex/H1.json')).json()).H157;
     return g && g[0] === 'love' && h && /love/.test(h[0]);
   }],
+  ['Word definitions', 'the Septuagint word data has Genesis 1:1 (ἐν ἀρχῇ…)', async () => {
+    const g = await (await fetch('texts/lxxwords/GEN.json')).json();
+    return g[0]['1'][1][2] === 'ἀρχῇ' && g[0]['1'][1][5] === 'G746';
+  }],
   ['Start-up', 'the app starts and shows a chapter (no errors)', () => new Promise((res, rej) => {
     const f = document.createElement('iframe'), errs = [];
     const hook = () => { try { f.contentWindow.addEventListener('error', e => errs.push(e.message)); f.contentWindow.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); } catch {} };
