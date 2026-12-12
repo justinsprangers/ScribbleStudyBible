@@ -36,6 +36,7 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
   - Each book's texts download the first time you open it, then work offline.
 - **NIV (optional, online):** Settings ⚙ → enter your API.Bible key → tap **NIV** (or pick NIV in Parallel). It is fetched live each time and never saved (see "NIV rules" below).
 - **Backup:** Settings ⚙ → *Export my notes* saves a `.json` file. Keep it in Drive. *Import notes…* restores it on any device.
+- **Hide the margin:** the page-and-column button (top, next to ⛶) hides the notes margin so the text fills the screen; margin ink stays saved.
 - **Print or save as PDF:** Settings ⚙ → *Print or save as PDF…* (or Ctrl+P). Pick chapters of the current book (up to 40), optionally list sticky notes after each chapter, then choose a printer or *Save as PDF*. Always printed in light colors.
 - **Side by side:** Study panel → ⇆ (or ⇆ beside a cross-reference) compares two passages, or one passage in two translations. Type a passage in either box (e.g. *Galatians 2:15-21*), use ‹ › for chapters, tap verse numbers to mark them, ⇄ Swap, *Open on page*. Stacks top and bottom on a phone.
 - **Trash:** deleted notebooks, sermons, sticky notes and reading plans stay in My Stuff → Trash for 30 days (this device only). Tap Restore to bring one back.

@@ -47,7 +47,7 @@ function dock() {
   emit('resized');
   requestAnimationFrame(() => {
     // Beside the page, the page keeps its size and scrolls sideways: line up the Bible text (not the margin).
-    if (side) scroller.scrollLeft = st.side === 'right' ? 0 : Math.max(0, 420 * st.k - 8);
+    if (side) scroller.scrollLeft = st.side === 'right' || st.noMargin ? 0 : Math.max(0, 420 * st.k - 8);
     if (focus) showFocus();
   });
 }

@@ -615,3 +615,10 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
   #printDoc p { orphans: 3; widows: 3; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Margin hidden (#marginBtn): #doc shows only the 680-wide text column; the margin is clipped, not removed */
+body.nomargin #doc { width: 680px; overflow: hidden; }
+body.nomargin:not(.side-right) #doc .page { margin-left: -400px; }
+body.nomargin #doc .page { box-shadow: none; }
+#marginBtn.on { color: var(--accent); }
+#marginBtn.on .mb-arrow { transform: scaleX(-1); transform-origin: 14px 12px; }

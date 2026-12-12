@@ -15,11 +15,15 @@ export function layout() {
   // one doesn't shrink everything: the page just scrolls sideways in the narrower space.
   const side = document.body.classList.contains('docked') || document.body.classList.contains('notedock');
   const fitW = side ? innerWidth - (scroller.offsetWidth - scroller.clientWidth) : scroller.clientWidth;
-  const fit = Math.min(fitW, MAX_W) / PAGE_W, oldK = st.k, top = scroller.scrollTop;
+  // Margin hidden (top bar button): only the text column is shown, so it fills the width. Never larger than
+  // the biggest normal scale, so a wide desktop doesn't get giant text.
+  const visW = st.noMargin ? PAGE_W - 400 : PAGE_W;
+  document.body.classList.toggle('nomargin', st.noMargin);
+  const fit = Math.min(fitW / visW, MAX_W / PAGE_W), oldK = st.k, top = scroller.scrollTop;
   st.k = fit * (st.lock ? 1 : st.zoom);
   doc.style.transform = `scale(${st.k})`;
   doc.style.setProperty('--ico', Math.max(40, 30 / st.k) + 'px');   // sticky notes stay tappable when zoomed out
-  sizer.style.width = PAGE_W * st.k + 'px';
+  sizer.style.width = visW * st.k + 'px';
   sizer.style.height = doc.offsetHeight * st.k + 'px';
   if (oldK !== st.k && pages.length) scroller.scrollTop = top * st.k / oldK;   // keep your place when the scale changes
   scroller.classList.toggle('locked', st.lock);

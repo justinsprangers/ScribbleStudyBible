@@ -60,6 +60,19 @@ $('#next').onclick = () => step(1);
 $('#zoomIn').onclick = () => setZoom(st.zoom * 1.25);
 $('#zoomOut').onclick = () => setZoom(st.zoom / 1.25);
 $('#zoomPct').onclick = () => setZoom(1);
+// Hide / show the notes margin: the text column fills the screen; margin ink stays saved, just out of view.
+function marginUI() {
+  const b = $('#marginBtn');
+  b.classList.toggle('on', st.noMargin); b.setAttribute('aria-pressed', st.noMargin);
+  b.title = st.noMargin ? 'Show the notes margin' : 'Hide the notes margin (more room for the Bible text)';
+}
+$('#marginBtn').onclick = () => {
+  const sc = $('#scroll'), y = sc.scrollTop / st.k;
+  st.noMargin = !st.noMargin; prefs(); marginUI();
+  emit('resized');
+  sc.scrollTop = y * st.k; sc.scrollLeft = 0;
+};
+marginUI();
 $('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 
 // ---- menu settings

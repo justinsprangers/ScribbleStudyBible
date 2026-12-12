@@ -33,14 +33,14 @@ const LEFT_DX = { m: 0, t: 80 }, RIGHT_DX = { m: 680, t: -320 };
 export const st = {
   b: 42, c: 0,                           // current book index, chapter index (0-based); default John 1
   tool: 'pen', color: { pen: PEN_COLORS[0], hl: HL_COLORS[0] }, width: WIDTHS[1], hlWidth: HL_WIDTHS[1], tsize: 14,
-  k: 1, zoom: 1, lock: false, side: 'left', contain: true, hlStraight: true,
+  k: 1, zoom: 1, lock: false, side: 'left', contain: true, hlStraight: true, noMargin: false,
   readOnly: false,                       // "Just read" a translation with no notebook (notebooks.js)
   mode: 'scroll',                        // 'scroll' = continuous through chapters, 'page' = one chapter at a time
   activeText: null,
   dark: false, red: localStorage.getItem('ib.red') !== '0',   // theme.js
   nb: localStorage.getItem('ib.nb') || 'main', nbTr: 'bsb',   // current notebook and its translation (notebooks.js)
 };
-const PREF_KEYS = ['color', 'width', 'hlWidth', 'tsize', 'zoom', 'lock', 'side', 'contain', 'hlStraight', 'mode'];
+const PREF_KEYS = ['color', 'width', 'hlWidth', 'tsize', 'zoom', 'lock', 'side', 'contain', 'hlStraight', 'mode', 'noMargin'];
 try { const p = JSON.parse(localStorage.getItem('ib.pos') || '{}'); st.b = p.b ?? st.b; st.c = p.c ?? st.c; } catch (e) {}
 try { Object.assign(st, JSON.parse(localStorage.getItem('ib.prefs') || '{}')); } catch (e) {}
 if (!(st.b >= 0 && st.b < B.length)) st.b = 42;
