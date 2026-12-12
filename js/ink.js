@@ -153,8 +153,21 @@ function isScribble(p) {
   }
   return turns >= 5;
 }
+// A scribble anywhere in the stroke counts: scribble in one spot, then keep going with a line, and the
+// whole path erases what it touches. Look at stretches of the stroke for one that is a scribble.
+function hasScribble(p) {
+  if (isScribble(p)) return true;
+  const n = p.length / 3, step = Math.max(1, Math.floor(n / 60));
+  for (let i = 0; i + 12 <= n; i += step)
+    for (let j = i + 12; j <= n; j += step) {
+      const q = p.slice(i * 3, j * 3);
+      if (isScribble(q)) return true;
+      if (pathLength(q) > 1500) break;
+    }
+  return false;
+}
 function scribbleOut(s, page) {
-  if (!isScribble(s.p)) return false;
+  if (!hasScribble(s.p)) return false;
   // sample the scribble every ~3 units along its path (its points alone can step over a thin line)
   const z = zoneOf(s), removed = [], q = [];
   for (let k = 0; k + 3 < s.p.length; k += 3) {
