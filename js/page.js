@@ -217,7 +217,7 @@ export class ChapterPage {
   drawExtra() {
     let sp = this.el.querySelector('.xspace');
     if (this.extra && !sp) { sp = document.createElement('div'); sp.className = 'xspace'; this.el.insertBefore(sp, this.hlL); }
-    if (sp) { if (!this.extra) sp.remove(); else Object.assign(sp.style, { top: this.textEnd + 'px', height: this.extra + 'px' }); }
+    if (sp) { if (!this.extra) sp.remove(); else Object.assign(sp.style, { top: this.textEnd + 'px', height: this.extra + 'px', backgroundPositionY: -(this.textEnd % 33.6) + 'px' }); }
     if (this.ro || this.print) return;
     let bar = this.el.querySelector('.xadd');
     if (!bar) {

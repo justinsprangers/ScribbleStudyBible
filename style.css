@@ -654,6 +654,8 @@ body.nomargin #doc .page { box-shadow: none; }
 
 /* Tags */
 .tagbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.tagbar:empty { display: none; }
+#stTag.on { color: var(--accent); }
 .tagchip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 8px; border: 1px solid var(--line); border-radius: 12px; font-size: 12px; color: var(--accent); background: none; }
 .tagchip button { border: 0; padding: 0 4px; font-size: 10px; color: var(--c-999); }
 .tagchip.big { padding: 4px 10px; font-size: 14px; margin: 3px; }
@@ -676,7 +678,7 @@ body.nomargin #doc .page { box-shadow: none; }
 .dpin { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--wj); border: 2px solid var(--c-fff); box-shadow: 0 0 0 2px var(--wj); }
 
 /* Added writing space below a chapter (page.js drawExtra) */
-.page .xspace { position: absolute; left: 0; right: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 39px, var(--line) 39px 40px); border-top: 1px dashed var(--line); }
+.page .xspace { position: absolute; left: 0; right: 0; pointer-events: none; background: linear-gradient(to bottom, transparent 32.4px, var(--c-ece3d0) 32.4px, var(--c-ece3d0) 33.8px, transparent 33.8px) 0 0 / 100% 33.6px repeat-y; }
 .page .xadd { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; z-index: 4; }
 .page .xadd button { font: 13px system-ui, sans-serif; padding: 4px 12px; border: 1px dashed var(--line); border-radius: 14px; color: var(--c-999); background: var(--c-fffdf8); }
 body.readonly .page .xadd, #printDoc .xadd { display: none; }

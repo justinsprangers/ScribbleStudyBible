@@ -35,14 +35,19 @@ export const allTagNames = () => [...new Set(Object.values(tags).flat())].sort()
 export function renderTagBar(el, f) {
   if (!el || !f) return;
   const list = tagsFor(f);
-  el.innerHTML = `<span class="fine">Tags</span>${list.map(t => `<span class="tagchip">#${esc(t)}<button data-x="${esc(t)}" title="Remove tag">✕</button></span>`).join('')}
-    <button class="tagadd" title="Tag ${esc(refName(f.b, f.c))}:${f.v}">+ tag</button>`;
+  // Chips show under the header only when the verse has tags; the header's # button adds one.
+  el.innerHTML = list.length ? list.map(t => `<span class="tagchip">#${esc(t)}<button data-x="${esc(t)}" title="Remove tag">✕</button></span>`).join('') +
+    `<button class="tagadd" title="Tag ${esc(refName(f.b, f.c))}:${f.v}">+</button>` : '';
+  const btn = document.getElementById('stTag');
+  if (btn) { btn.classList.toggle('on', !!list.length); btn.title = `Tag ${refName(f.b, f.c)}:${f.v}`; }
   el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => removeTag(f, b.dataset.x).then(() => renderTagBar(el, f)));
-  el.querySelector('.tagadd').onclick = async () => {
+  const add = async () => {
     const known = allTagNames();
     const t = await ask(`Tag ${refName(f.b, f.c)}:${f.v} (one word or a short phrase${known.length ? `; yours so far: ${known.slice(0, 12).join(', ')}${known.length > 12 ? '…' : ''}` : ''}):`, { input: '', ok: 'Add tag' });
     if (t) { for (const x of t.split(',')) await addTag(f, x); renderTagBar(el, f); }
   };
+  if (el.querySelector('.tagadd')) el.querySelector('.tagadd').onclick = add;
+  if (btn) btn.onclick = add;
 }
 
 // ---- everything tagged, for My Stuff
