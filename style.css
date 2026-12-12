@@ -565,3 +565,27 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
 .rform label[hidden] { display: none; }
 .rform input, .rform select { padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
 #rpGo { border: 1px solid var(--accent); border-radius: 8px; padding: 8px; font-weight: 600; }
+
+/* Side by side (compare.js): full screen, two panes (stacked on narrow screens) */
+#cmp { background: none; align-items: stretch; justify-content: stretch; }
+#cmp .sheet.wide { width: 100%; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; display: flex; flex-direction: column; overflow: hidden; }
+#cmp .dhead { flex: none; flex-wrap: wrap; }
+#cmp .gwsize { display: inline-flex; gap: 2px; }
+#cmpBody { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; --cmpfs: 17px; }
+@media (max-width: 760px) { #cmpBody { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+.cpane { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-right: 1px solid var(--line); }
+.cpane + .cpane { border-right: 0; }
+@media (max-width: 760px) { .cpane { border-right: 0; border-bottom: 1px solid var(--line); } }
+.cbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); flex: none; }
+.cbar .cref { flex: 1 1 9em; min-width: 7em; font: 600 15px system-ui, sans-serif; padding: 5px 8px; }
+.cbar .cref.bad { outline: 2px solid var(--wj); }
+.cbar .ctr { max-width: 9em; }
+.ctext { flex: 1; overflow: auto; padding: 4px 18px 40px; }
+.ctext h3 { font: 600 20px Georgia, "Times New Roman", serif; margin: 10px 0 6px; }
+.cverses { font: var(--cmpfs)/1.6 Georgia, "Times New Roman", serif; max-width: 46em; }
+.cv sup { font: 700 0.62em system-ui, sans-serif; color: var(--accent); cursor: pointer; padding: 0 2px; }
+.cv.on { background: var(--c-fdf3dc); border-radius: 3px; }
+.cv .wj { color: var(--wj); }
+.xrrow { display: flex; gap: 4px; align-items: stretch; }
+.xrrow .xr { flex: 1; }
+.xrrow .xrcmp { flex: none; align-self: center; }

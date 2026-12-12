@@ -13,6 +13,7 @@ import { viaHtml } from './apibible.js';
 import { renderVerseWords, verseWords, rowForToken } from './words.js';
 import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
+import { openCompare } from './compare.js';
 
 const panel = $('#study'), body = $('#studyBody');
 let tab = localStorage.getItem('ib.stTab') || 'par';
@@ -73,6 +74,8 @@ function setFull(f) {
   } catch (e) { }
 }
 $('#stFull').onclick = () => setFull(!panel.classList.contains('full'));
+// ⇆ side by side: the verse you're on at the left; the right keeps whatever it showed last time.
+$('#stCmp').onclick = () => { if (panel.classList.contains('full')) setFull(false); openCompare({ ...(focus || here()) }); };
 // Leaving the browser's full screen (Esc, back gesture) leaves the full view too; closing the panel exits both.
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && panel.classList.contains('full')) setFull(false); });
 new MutationObserver(() => {
@@ -258,7 +261,7 @@ async function renderXref(key) {
   if (shown !== key) return;
   const LIMIT = 25, rows = xrefShowAll ? list : list.slice(0, LIMIT);
   body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${esc(bsbVerse(b, c, v) || '')}</p>` +
-    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<button class="xr" data-i="${i}"><b>${targetLabel(r)}</b>${targetText(r)}</button>`; }).join('')
+    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<div class="xrrow"><button class="xr" data-i="${i}"><b>${targetLabel(r)}</b>${targetText(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(b, c)}:${v}">⇆</button></div>`; }).join('')
       : '<p class="fine">No cross-references for this verse.</p>') +
     (list.length > LIMIT && !xrefShowAll ? `<button class="add" id="xrAll">Show all ${list.length}</button>` : '') +
     '<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes. Tap one to go there; ⮌ comes back.</p>';
@@ -266,6 +269,11 @@ async function renderXref(key) {
     const r = parseTarget(rows[+el.dataset.i][0]);
     if (innerWidth < 1000) closeStudy();
     open(r.b, r.c - 1, r.v);
+  });
+  body.querySelectorAll('.xrcmp').forEach(el => el.onclick = () => {
+    const r = parseTarget(rows[+el.dataset.i][0]);
+    const same = r.b2 == null || (r.b2 === r.b && r.c2 === r.c);
+    openCompare({ b, c, v, v2: v }, { b: r.b, c: r.c - 1, v: r.v, v2: same && r.v2 ? r.v2 : r.v });
   });
   const all = $('#xrAll'); if (all) all.onclick = () => { xrefShowAll = true; render(true); };
 }
