@@ -1,0 +1,37 @@
+// Merging when the same record changed on two devices before they synced (e.g. both offline).
+// Instead of the newer copy replacing the older one, the two are combined where that makes sense:
+//   chapter pages: every stroke, text box and sticky note from both (same item on both: this device's copy)
+//   _notebooks: every notebook from both     _marks: every bookmark, ribbon (newest position) and color name
+// Anything else (reading plans, sermons...) keeps the newer copy, as before.
+// Trade-off: something deleted on one device while the other changed the same page comes back once.
+
+const strokeKey = s => [s.t, s.c, s.w, ...(s.p || []).slice(0, 6), (s.p || []).length].join(',');
+const textKey = t => [Math.round(t.x), Math.round(t.y)].join(',');
+const union = (mine, theirs, key, pick = (a) => a) => {
+  const out = new Map();
+  for (const x of theirs || []) out.set(key(x), x);
+  for (const x of mine || []) { const k = key(x); out.set(k, out.has(k) ? pick(x, out.get(k)) : x); }
+  return [...out.values()];
+};
+
+export function mergeRecords(key, mine, theirs) {
+  if (mine === undefined || mine === null) return theirs;      // deleted here, changed there: keep theirs
+  if (theirs === undefined || theirs === null) return mine;
+  if (Array.isArray(mine.strokes) || Array.isArray(theirs.strokes)) {   // a chapter page
+    return {
+      ...theirs, ...mine, updated: Math.max(mine.updated || 0, theirs.updated || 0),
+      strokes: union(mine.strokes, theirs.strokes, strokeKey),
+      texts: union(mine.texts, theirs.texts, textKey),
+      notes: union(mine.notes, theirs.notes, n => n.id),
+    };
+  }
+  if (key === '_notebooks' && Array.isArray(mine) && Array.isArray(theirs)) return union(mine, theirs, n => n.id);
+  if (key === '_marks') {
+    return {
+      bookmarks: union(mine.bookmarks, theirs.bookmarks, m => `${m.b}.${m.c}.${m.v}`),
+      ribbons: union(mine.ribbons, theirs.ribbons, r => r.name, (a, b) => (a.at || 0) >= (b.at || 0) ? a : b),
+      colors: { ...(theirs.colors || {}), ...(mine.colors || {}) },
+    };
+  }
+  return null;                                                    // no merge rule: newest wins
+}

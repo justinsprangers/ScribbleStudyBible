@@ -10,6 +10,7 @@ import { loadMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { loadSermons } from './sermons.js';
 import { firebaseConfig } from './firebase-config.js';
+import { mergeRecords } from './merge.js';
 
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.0/';
 const SKIP = k => k === '_bnotes' || k.startsWith('_sync');   // the BibleNotes copy stays per device
@@ -86,8 +87,15 @@ function listen() {
       if (x.st) seen = Math.max(seen, x.st.toMillis());
       cloudKeys.add(k);
       if (SKIP(k) || t <= (state.known[k] ?? -1)) continue;   // already have it (e.g. our own write)
-      if (dirty[k] && dirty[k] > t) continue;                   // changed here more recently: ours goes up
-      if (x.del) await rawDelete(k); else await rawPut(k, JSON.parse(x.v));
+      const theirs = x.del ? undefined : JSON.parse(x.v);
+      if (dirty[k]) {                                           // changed on both sides since the last sync
+        const mine = await idb('readonly', s => s.get(k));
+        const m = mergeRecords(k, mine, theirs);
+        state.known[k] = t;
+        if (m !== null) { if (m === undefined) await rawDelete(k); else await rawPut(k, m); dirty[k] = Date.now(); changed.push(k); continue; }
+        if (dirty[k] > t) continue;                             // no merge rule: the newer one wins (ours goes up)
+      }
+      if (x.del) await rawDelete(k); else await rawPut(k, theirs);
       state.known[k] = t;
       if (dirty[k]) delete dirty[k];
       changed.push(k);
@@ -138,20 +146,35 @@ async function push() {
   pushing = true; render();
   let retry = 0;
   try {
-    const { setDoc, serverTimestamp } = fb.fs;
+    const { runTransaction, serverTimestamp } = fb.fs;
+    const merged = [];
     for (let i = 0; i < keys.length; i += 20) await Promise.all(keys.slice(i, i + 20).map(async k => {
       const t = dirty[k];
-      const val = await idb('readonly', s => s.get(k));
-      const data = { k, t, st: serverTimestamp() };
-      if (val === undefined) data.del = true;
-      else {
-        data.v = JSON.stringify(val);
-        if (data.v.length > MAX) { delete dirty[k]; toast(`${k} is too big to sync (it stays on this device)`); return; }
-      }
-      state.known[k] = t;                 // before writing, so the echo from the cloud is skipped
-      await setDoc(docRef(k), data);
+      let val = await idb('readonly', s => s.get(k)), mergedFrom = null;
+      // Check the cloud copy first: if another device changed it since we last saw it (both were offline),
+      // merge the two instead of overwriting theirs.
+      await runTransaction(db, async tx => {
+        const cur = await tx.get(docRef(k)), c = cur.exists() ? cur.data() : null;
+        let v = val;
+        mergedFrom = null;
+        if (c && (c.t || 0) > (state.known[k] ?? -1) && (c.t || 0) !== t) {
+          const m = mergeRecords(k, val, c.del ? undefined : JSON.parse(c.v));
+          if (m !== null) { v = m; mergedFrom = c.t; }
+          else if ((c.t || 0) > t) { v = c.del ? undefined : JSON.parse(c.v); mergedFrom = c.t; }   // theirs is newer
+        }
+        const data = { k, t: Math.max(t, (mergedFrom || 0) + 1), st: serverTimestamp() };
+        if (v === undefined) data.del = true;
+        else {
+          data.v = JSON.stringify(v);
+          if (data.v.length > MAX) throw Object.assign(new Error('too big'), { big: true });
+        }
+        tx.set(docRef(k), data);
+        val = v; state.known[k] = data.t;      // before the write lands, so the echo from the cloud is skipped
+      }).catch(e => { if (!e.big) throw e; delete dirty[k]; toast(`${k} is too big to sync (it stays on this device)`); mergedFrom = null; });
+      if (mergedFrom !== null) { if (val === undefined) await rawDelete(k); else await rawPut(k, val); merged.push(k); }
       if (dirty[k] === t) delete dirty[k];
     }));
+    if (merged.length) refresh(merged);
     lastSync = Date.now(); err = '';
   } catch (e) { err = e.message; retry = 60000; }
   finally {
