@@ -36,6 +36,7 @@ def png(size, corner=True, scale=1.0):
 
 open('icon.svg', 'w', newline='\n').write(svg())
 png(192).save('icons/icon-192.png'); png(512).save('icons/icon-512.png')
+png(512).save('icons/icon.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])   # Windows shortcuts
 png(180, corner=False).save('icons/apple-touch-icon.png')          # iPhone rounds the corners itself
 png(512, corner=False, scale=0.8).save('icons/maskable-512.png')   # Android crops to its own shape
 print('icons written')
