@@ -5,7 +5,7 @@
 // Never stored or cached (API.Bible's terms): translations.js keeps only the chapters on screen, in memory.
 // Every fetch reports the view to FUMS, and wherever the text shows we show its copyright line and an
 // api.bible link.
-import { $, chapKey } from './core.js';
+import { $, chapKey, toast } from './core.js';
 
 // The key server (Cloudflare Worker). Empty = not set up yet: then only your own API.Bible key works.
 export const SHARED = 'https://scribble-bible.justinsprangers.workers.dev';
@@ -13,6 +13,45 @@ export const SHARED = 'https://scribble-bible.justinsprangers.workers.dev';
 const API_BASES = ['https://rest.api.bible/v1', 'https://api.scripture.api.bible/v1'];
 $('#apiKey').value = localStorage.getItem('ib.key') || '';
 $('#apiKey').onchange = () => localStorage.setItem('ib.key', $('#apiKey').value.trim());
+
+// ---- shared-limit usage. The key server reports X-Usage: used/limit (if its counter is set up): API.Bible
+// per calendar month (NIV, NASB, CSB together, for everyone using this app), ESV per day. We keep the last
+// numbers seen, warn once at 80% and once at 95% of a period, and show them in Settings.
+const PERIOD = { apibible: () => new Date().toISOString().slice(0, 7), esv: () => new Date().toISOString().slice(0, 10) };
+const NAMES = { apibible: 'NIV, NASB and CSB', esv: 'ESV' };
+const readUsage = kind => { try { const u = JSON.parse(localStorage.getItem('ib.usage.' + kind)); return u && u.period === PERIOD[kind]() ? u : null; } catch (e) { return null; } };
+function noteUsage(kind, header) {
+  const m = /^(\d+)\/(\d+)$/.exec(header || ''); if (!m) return;
+  const used = +m[1], limit = +m[2], period = PERIOD[kind](), old = readUsage(kind) || {};
+  const u = { used, limit, period, warned: old.warned || 0 };
+  const level = used >= limit * 0.95 ? 95 : used >= limit * 0.8 ? 80 : 0;
+  if (level > u.warned) {
+    u.warned = level;
+    const when = kind === 'esv' ? 'today' : 'this month';
+    toast(`The shared ${NAMES[kind]} have used ${used.toLocaleString()} of ${limit.toLocaleString()} requests ${when}. ` +
+      (kind === 'esv' ? 'It resets tomorrow.' : 'It resets next month; a free API.Bible key of your own (Settings ⚙) avoids the limit.'));
+  }
+  localStorage.setItem('ib.usage.' + kind, JSON.stringify(u));
+  showUsage();
+}
+function showUsage() {
+  const el = $('#usageLine'); if (!el) return;
+  const line = kind => { const u = readUsage(kind); return u ? `${NAMES[kind]}: ${u.used.toLocaleString()} of ${u.limit.toLocaleString()} ${kind === 'esv' ? 'today' : 'this month'}` : ''; };
+  const txt = [line('apibible'), line('esv')].filter(Boolean).join(' · ');
+  el.hidden = !txt; el.textContent = txt ? 'Shared requests used (everyone using the app): ' + txt + '.' : '';
+}
+// Fresh numbers each time Settings opens (asking costs nothing against the limits).
+export async function refreshUsage() {
+  showUsage();
+  if (!SHARED || !navigator.onLine) return;
+  try {
+    const j = await (await fetch(`${SHARED}/usage`, { cache: 'no-store' })).json();
+    if (!j.counting) return;
+    noteUsage('apibible', `${j.apibible}/${j.apibibleLimit}`);
+    noteUsage('esv', `${j.esv}/${j.esvLimit}`);
+  } catch (e) {}
+}
+new MutationObserver(() => { if (!$('#menu').hidden) refreshUsage(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
 
 let fumsLoaded;
 function fumsTrack(token) {
@@ -40,6 +79,8 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
     if (!viaShared && keyRefused) continue;
     try {
       const r = await fetch(url, { headers, cache: 'no-store' });
+      if (viaShared) noteUsage('apibible', r.headers.get('X-Usage'));
+      if (viaShared && r.status === 429) { err = 'limit'; continue; }
       if (!r.ok) { err = `${r.status} ${r.statusText}`.trim(); if (!viaShared && (r.status === 401 || r.status === 403)) keyRefused = true; continue; }
       const j = await r.json(), d = j.data || {};
       fumsTrack(j.meta && j.meta.fumsToken);
@@ -49,6 +90,7 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
       return { verses, copyright: d.copyright || name };
     } catch (e) { err = e.message; }
   }
+  if (err === 'limit') throw new Error(`The shared ${name} limit for this month has been reached (it's shared by everyone using the app). It resets next month, or add a free API.Bible key of your own in Settings (⚙).`);
   throw new Error(key && keyRefused ? `Couldn't load the ${name}: API.Bible refused the key in Settings (⚙). Clear it (the NIV, NASB and CSB don't need one) or check that your API.Bible plan includes this Bible.`
     : `Couldn't load the ${name} (${err}). Try again in a minute.`);
 }
@@ -58,6 +100,8 @@ export async function fetchEsv(b, c) {
   if (!SHARED) throw new Error('The ESV isn\'t set up in this copy of the app yet.');
   if (!navigator.onLine) throw new Error('Offline. The ESV needs an internet connection.');
   const r = await fetch(`${SHARED}/esv/${chapKey(b, c)}`, { cache: 'no-store' });
+  noteUsage('esv', r.headers.get('X-Usage'));
+  if (r.status === 429) throw new Error('Today\'s shared ESV limit has been reached. It resets tomorrow.');
   if (!r.ok) throw new Error(`Couldn't load the ESV (${r.status}). Try again in a minute.`);
   const verses = {}, parts = ((await r.json()).text || '').split(/\[(\d+)\]/);
   for (let i = 1; i < parts.length; i += 2) verses[+parts[i]] = parts[i + 1].replace(/\s+/g, ' ').trim();

@@ -2,7 +2,7 @@
 
 Gives every copy of Scribble the NIV, NASB 1995, CSB (API.Bible) and ESV (Crossway) without putting the API
 keys in the public app. The app asks the Worker for one chapter; the Worker adds the key, fetches it and
-passes it on. Nothing is stored. Free Cloudflare plan (100,000 requests a day).
+passes it on. No Bible text is stored (only optional request counts, below). Free Cloudflare plan (100,000 requests a day).
 
 ## Set up (once)
 1. dash.cloudflare.com → **Workers & Pages** → **Create** → **Create Worker** (Hello World). Name it `scribble-bible`, **Deploy**.
@@ -11,6 +11,18 @@ passes it on. Nothing is stored. Free Cloudflare plan (100,000 requests a day).
    - `APIBIBLE_KEY` = your API.Bible key (api.bible → your app's Dashboard)
    - `ESV_KEY` = your ESV API token (api.esv.org → My API Applications)
 4. Copy the Worker's address (`https://scribble-bible.<you>.workers.dev`) into `SHARED` in `js/apibible.js`, bump `sw.js`, commit.
+
+## Usage counter (optional, free)
+Lets the app show how much of the shared limits is used (Settings ⚙) and warn everyone at 80% and 95%.
+1. dash.cloudflare.com → **Storage & Databases** → **KV** (Workers KV) → **Create** a namespace named `scribble-usage`.
+2. Open the `scribble-bible` Worker → **Settings** → **Bindings** → **Add** → **KV namespace**: variable name `USAGE`, namespace `scribble-usage`. Save.
+3. **Edit code**, replace everything with the current `worker.js`, **Deploy**.
+4. Check: open `https://scribble-bible.<you>.workers.dev/usage`. It should say `"counting":true`.
+
+It stores only numbers (`apibible:2026-12` = requests this month, `esv:2026-12-12` = today), which expire after 70 days.
+Counts are approximate (two requests at the same instant can count once) and start from zero when you set it up,
+so the first month reads low. Free KV allows 1,000 writes a day, far above what the API.Bible limit allows.
+Without the binding the Worker works exactly as before.
 
 ## Limits (shared by everyone using the app)
 - API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (NIV, NASB 1995, CSB). Each chapter viewed = 1 request.

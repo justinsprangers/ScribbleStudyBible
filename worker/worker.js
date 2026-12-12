@@ -4,6 +4,12 @@
 //
 //   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (NIV, NASB 1995, CSB only)
 //   GET /esv/<BOOK.chapter>                  -> {text: "[1] ... [2] ...", canonical}
+//   GET /usage                               -> {month, apibible, apibibleLimit, day, esv, esvLimit}
+//
+// Usage counter (optional): bind a KV namespace as USAGE (Settings -> Bindings -> KV namespace). Each
+// forwarded request adds one to "apibible:<YYYY-MM>" or "esv:<YYYY-MM-DD>" (UTC), and responses carry
+// X-Usage: <used>/<limit> so the app can warn before the shared limit runs out. Only counts are stored,
+// never Bible text. Without the binding everything works as before, just without counts.
 //
 // Secrets (Workers dashboard -> this Worker -> Settings -> Variables and Secrets, type "Secret"):
 //   APIBIBLE_KEY   your API.Bible key
@@ -11,6 +17,18 @@
 // Deploy: paste this file into the Worker's editor (Edit code) and Deploy. See worker/README.md.
 
 const ORIGINS = ['https://justinsprangers.github.io', 'http://localhost:8820'];
+const LIMITS = { apibible: 5000, esv: 5000 };   // API.Bible free plan: per month; ESV: per day
+
+// Add one to this period's count (approximate: KV isn't atomic, fine for a warning). Never blocks or breaks a request.
+async function bump(env, ctx, kind) {
+  if (!env.USAGE) return null;
+  const now = new Date().toISOString(), key = kind === 'esv' ? 'esv:' + now.slice(0, 10) : 'apibible:' + now.slice(0, 7);
+  try {
+    const n = (parseInt(await env.USAGE.get(key), 10) || 0) + 1;
+    ctx.waitUntil(env.USAGE.put(key, String(n), { expirationTtl: 60 * 60 * 24 * 70 }).catch(() => {}));
+    return `${n}/${LIMITS[kind]}`;
+  } catch (e) { return null; }
+}
 const BIBLES = new Set(['78a9f6124f344018-01', 'b8ee27bcd1cae43a-01', 'a556c5305ee15c3f-01']); // NIV, NASB 1995, CSB
 const ESV_BOOKS = {
   GEN: 'Genesis', EXO: 'Exodus', LEV: 'Leviticus', NUM: 'Numbers', DEU: 'Deuteronomy', JOS: 'Joshua', JDG: 'Judges', RUT: 'Ruth',
@@ -25,19 +43,26 @@ const ESV_BOOKS = {
 };
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
       'Cache-Control': 'no-store',
       'Vary': 'Origin',
+      'Access-Control-Expose-Headers': 'X-Usage',
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: cors });
     if (origin && !ORIGINS.includes(origin)) return new Response('Not allowed', { status: 403, headers: cors });
 
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
+    if (parts[0] === 'usage' && parts.length === 1) {
+      if (!env.USAGE) return Response.json({ counting: false }, { headers: cors });
+      const now = new Date().toISOString(), month = now.slice(0, 7), day = now.slice(0, 10);
+      const [a, e] = await Promise.all([env.USAGE.get('apibible:' + month), env.USAGE.get('esv:' + day)]);
+      return Response.json({ counting: true, month, apibible: +a || 0, apibibleLimit: LIMITS.apibible, day, esv: +e || 0, esvLimit: LIMITS.esv }, { headers: cors });
+    }
     const chap = parts.at(-1) || '';
     const m = /^([1-3A-Z]{3})\.(\d{1,3})$/.exec(chap);
     if (!m) return new Response('Not found', { status: 404, headers: cors });
@@ -46,7 +71,8 @@ export default {
       if (!BIBLES.has(parts[1])) return new Response('Bible not offered', { status: 404, headers: cors });
       const url = `https://rest.api.bible/v1/bibles/${parts[1]}/chapters/${chap}?content-type=text&include-notes=false&include-titles=false&include-verse-numbers=true`;
       const r = await fetch(url, { headers: { 'api-key': env.APIBIBLE_KEY } });
-      return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+      const used = await bump(env, ctx, 'apibible');
+      return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json', ...(used ? { 'X-Usage': used } : {}) } });
     }
     if (parts[0] === 'esv' && parts.length === 2) {
       const book = ESV_BOOKS[m[1]];
@@ -57,9 +83,10 @@ export default {
         'include-passage-horizontal-lines': 'false', 'include-heading-horizontal-lines': 'false', 'indent-paragraphs': '0', 'indent-poetry': 'false',
       });
       const r = await fetch('https://api.esv.org/v3/passage/text/?' + q, { headers: { Authorization: 'Token ' + env.ESV_KEY } });
-      if (!r.ok) return new Response(`ESV API ${r.status}`, { status: r.status, headers: cors });
+      const used = await bump(env, ctx, 'esv'), uh = used ? { 'X-Usage': used } : {};
+      if (!r.ok) return new Response(`ESV API ${r.status}`, { status: r.status, headers: { ...cors, ...uh } });
       const j = await r.json();
-      return Response.json({ text: (j.passages || []).join('\n'), canonical: j.canonical }, { headers: cors });
+      return Response.json({ text: (j.passages || []).join('\n'), canonical: j.canonical }, { headers: { ...cors, ...uh } });
     }
     return new Response('Not found', { status: 404, headers: cors });
   },
