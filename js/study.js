@@ -5,7 +5,7 @@
 //   Commentary  19 public-domain commentaries, each with a short background (commentary.js)
 //   Gospels    the same event in Matthew, Mark, Luke and John (parallels.js)
 //   Cross-refs OpenBible.info cross-references for the focus verse (texts/xref/), most votes first
-import { $, B, st, esc, on, emit, refName, show } from './core.js';
+import { $, B, st, esc, on, emit, refName, show, marginHidden } from './core.js';
 import { open, here, scroller, pageFor } from './viewer.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
@@ -49,7 +49,7 @@ function dock() {
   emit('resized');
   requestAnimationFrame(() => {
     // Beside the page, the page keeps its size and scrolls sideways: line up the Bible text (not the margin).
-    if (side) scroller.scrollLeft = st.side === 'right' || st.noMargin ? 0 : Math.max(0, 420 * st.k - 8);
+    if (side) scroller.scrollLeft = st.side === 'right' || marginHidden() ? 0 : Math.max(0, 420 * st.k - 8);
     if (focus) showFocus();
   });
 }

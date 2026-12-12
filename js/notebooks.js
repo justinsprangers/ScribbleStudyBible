@@ -31,6 +31,7 @@ const saveList = () => putMeta('_notebooks', notebooks);
 // tools are hidden; the bar offers to make a notebook or go back. Not remembered across restarts.
 let lastNb = 'main';
 function setReadUI(on) {
+  if (on && !st.readOnly) st.readMargin = false;   // each read-through starts with the margin hidden
   st.readOnly = on;
   document.body.classList.toggle('readonly', on);
   $('#readBar').hidden = !on;

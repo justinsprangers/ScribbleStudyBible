@@ -1,5 +1,5 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc } from './core.js';
+import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc } from './core.js';
 import { styleText, editActive } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './viewer.js';
@@ -70,12 +70,15 @@ $('#zoomPct').onclick = () => setZoom(1);
 // Hide / show the notes margin: the text column fills the screen; margin ink stays saved, just out of view.
 function marginUI() {
   const b = $('#marginBtn');
-  b.classList.toggle('on', st.noMargin); b.setAttribute('aria-pressed', st.noMargin);
-  b.title = st.noMargin ? 'Show the notes margin' : 'Hide the notes margin (more room for the Bible text)';
+  const h = marginHidden();
+  b.classList.toggle('on', h); b.setAttribute('aria-pressed', h);
+  b.title = h ? 'Show the notes margin' : 'Hide the notes margin (more room for the Bible text)';
 }
+on('notebook', () => { marginUI(); emit('resized'); });   // "Just read" starts with the margin hidden
 $('#marginBtn').onclick = () => {
   const sc = $('#scroll'), y = sc.scrollTop / st.k;
-  st.noMargin = !st.noMargin; prefs(); marginUI();
+  if (st.readOnly) st.readMargin = !st.readMargin; else { st.noMargin = !st.noMargin; prefs(); }
+  marginUI();
   emit('resized');
   sc.scrollTop = y * st.k; sc.scrollLeft = 0;
 };

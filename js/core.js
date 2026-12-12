@@ -49,6 +49,9 @@ export const st = {
   dark: false, red: localStorage.getItem('ib.red') !== '0',   // theme.js
   nb: localStorage.getItem('ib.nb') || 'main', nbTr: 'bsb',   // current notebook and its translation (notebooks.js)
 };
+// Is the notes margin hidden? Notebooks use your saved choice (st.noMargin); "Just read" has no notes, so it
+// starts hidden, and the margin button shows it for that reading only (st.readMargin, never saved).
+export const marginHidden = () => st.readOnly ? !st.readMargin : st.noMargin;
 const PREF_KEYS = ['color', 'width', 'hlWidth', 'tsize', 'zoom', 'lock', 'side', 'contain', 'hlStraight', 'mode', 'noMargin'];
 try { const p = JSON.parse(localStorage.getItem('ib.pos') || '{}'); st.b = p.b ?? st.b; st.c = p.c ?? st.c; } catch (e) {}
 try { Object.assign(st, JSON.parse(localStorage.getItem('ib.prefs') || '{}')); } catch (e) {}

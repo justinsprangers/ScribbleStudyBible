@@ -1,7 +1,7 @@
 // The scrolling view: chapter pages stacked in #doc (scaled as one), zoom, and moving between chapters.
 // Two modes: 'scroll' keeps a few chapters loaded around where you are and adds the next/previous one
 // as you near an edge; 'page' shows one chapter at a time.
-import { $, B, st, PAGE_W, MAX_W, GAP, prefs, on, emit, neighbor, refName } from './core.js';
+import { $, B, st, PAGE_W, MAX_W, GAP, prefs, on, emit, neighbor, refName, marginHidden } from './core.js';
 import { ChapterPage } from './page.js';
 
 export const scroller = $('#scroll');
@@ -17,8 +17,8 @@ export function layout() {
   const fitW = side ? innerWidth - (scroller.offsetWidth - scroller.clientWidth) : scroller.clientWidth;
   // Margin hidden (top bar button): only the text column is shown, so it fills the width. Never larger than
   // the biggest normal scale, so a wide desktop doesn't get giant text.
-  const visW = st.noMargin ? PAGE_W - 400 : PAGE_W;
-  document.body.classList.toggle('nomargin', st.noMargin);
+  const hideM = marginHidden(), visW = hideM ? PAGE_W - 400 : PAGE_W;
+  document.body.classList.toggle('nomargin', hideM);
   const fit = Math.min(fitW / visW, MAX_W / PAGE_W), oldK = st.k, top = scroller.scrollTop;
   st.k = fit * (st.lock ? 1 : st.zoom);
   doc.style.transform = `scale(${st.k})`;
