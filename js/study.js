@@ -6,7 +6,7 @@
 //   Gospels    the same event in Matthew, Mark, Luke and John (parallels.js)
 //   Cross-refs OpenBible.info cross-references for the focus verse (texts/xref/), most votes first
 import { $, B, st, esc, on, emit, refName, show } from './core.js';
-import { open, here, scroller } from './viewer.js';
+import { open, here, scroller, pageFor } from './viewer.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
 import { viaHtml } from './apibible.js';
@@ -36,12 +36,21 @@ export function openStudy(t) {
   render(true);
 }
 function closeStudy() { show('study', false); $('#studyBtn').classList.remove('on'); dock(); }
-// On wide screens the panel sits beside the page instead of over it.
+// The panel never covers the page: on wide screens it sits beside it; when there isn't room for both side
+// by side (portrait tablet, phone) it takes the bottom part of the screen and the page shrinks above it.
 function dock() {
-  const d = isOpen() && innerWidth >= 1000;
-  if (d === document.body.classList.contains('docked')) return;
-  document.body.classList.toggle('docked', d);
+  const side = isOpen() && innerWidth >= 1000, bottom = isOpen() && !side, cl = document.body.classList;
+  if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
+  cl.toggle('docked', side); cl.toggle('docked-bottom', bottom);
   emit('resized');
+  if (focus) requestAnimationFrame(showFocus);
+}
+// Keep the focused verse on screen after the page area shrinks.
+function showFocus() {
+  const p = pageFor(focus.b, focus.c), sup = p && p.el.querySelector(`sup[data-v="${focus.v}"]`);
+  if (!sup) return;
+  const r = sup.getBoundingClientRect(), s = scroller.getBoundingClientRect();
+  if (r.top < s.top + 20 || r.bottom > s.bottom - 20) scroller.scrollTop += r.top - s.top - s.height * 0.25;
 }
 addEventListener('resize', dock);
 $('#studyBtn').onclick = () => isOpen() ? closeStudy() : openStudy();

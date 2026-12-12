@@ -289,6 +289,8 @@ body[data-tool=note] .sticky { cursor: grab; }
 #study { width: min(420px, 100vw); }
 body.docked #stage { right: min(420px, 100vw); }
 body.docked #study { box-shadow: -1px 0 0 var(--line); }
+body.docked-bottom #stage { bottom: 45vh; }
+body.docked-bottom #study { top: auto; height: 45vh; width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
 #studyBtn { font-weight: 600; font-size: 13px; }
 #studyBtn.on { color: var(--accent); }
 #study .dhead { flex-wrap: wrap; }
