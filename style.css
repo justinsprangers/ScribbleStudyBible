@@ -644,3 +644,10 @@ body.nomargin #doc .page { box-shadow: none; }
 .bkrow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .bkrow span { flex: 1; }
 .bkrow .add, #bkBox p .add { display: inline-block; width: auto; margin: 0 0 0 4px; padding: 3px 10px; }
+
+/* BSB footnotes: dot on the verse number (absolutely placed: text layout unchanged), notes in Parallel */
+.text sup.hasfn { position: relative; }
+.text sup.hasfn::after { content: ''; position: absolute; top: -4px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: .85; }
+.pfn { font-size: 13px; color: var(--c-666); margin: 2px 0 4px; line-height: 1.4; }
+.pfn .trl { color: var(--accent); }
+.pfn .lref { color: var(--accent); cursor: pointer; text-decoration: underline; }

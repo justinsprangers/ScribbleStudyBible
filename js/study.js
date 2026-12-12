@@ -204,6 +204,7 @@ async function renderParallel(key) {
   });
   if (!trs.length) { body.querySelector('.par').innerHTML = '<p class="fine">Pick one or more translations above.</p>'; return; }
   const data = {}, notes = [];
+  const fnp = loadBook('fn', b).then(f => f[c] || {}).catch(() => ({}));
   await Promise.all(trs.map(async id => {
     const t = translations().find(x => x.id === id);
     if (!t) return;
@@ -215,12 +216,18 @@ async function renderParallel(key) {
       notes.push(`<p class="fine">${t.src === 'local' ? `Couldn't load the ${t.name} (each book downloads the first time you open it).` : esc(e.message)}</p>`);
     }
   }));
+  const fn = await fnp;
   if (shown !== key) return;                     // moved on while loading
   const vs = Object.keys(verseCount(b, c)).map(Number);
   const get = (id, v) => (data[id] || {})[v] || '';
   const one = trs.length === 1;
   body.querySelector('.par').innerHTML = `<h3>${refName(b, c)}</h3>` + vs.map(v => `<div class="pv" data-v="${v}"><button class="pvn" data-v="${v}" title="Focus this verse">${v}</button>` +
-    trs.map(id => { const t = get(id, v); return t ? `<div class="pl" ${textAttrs(id, b)}>${one ? '' : `<span class="trl">${(translations().find(x => x.id === id) || {}).name || id}</span>`}${t}</div>` : ''; }).join('') + '</div>').join('') + notes.join('');
+    trs.map(id => { const t = get(id, v); return t ? `<div class="pl" ${textAttrs(id, b)}>${one ? '' : `<span class="trl">${(translations().find(x => x.id === id) || {}).name || id}</span>`}${t}</div>` : ''; }).join('') +
+    (fn[v] || []).map(h => `<div class="pfn"><span class="trl">BSB note</span>${h}</div>`).join('') + '</div>').join('') + notes.join('');
+  body.querySelectorAll('.pfn .lref').forEach(a => a.onclick = () => {   // "Cited in Matthew 19:4"
+    const [b2, c2, v2] = a.dataset.r.split('.').map(Number);
+    if (B[b2] && c2 >= 1 && c2 <= B[b2].ch.length) open(b2, c2 - 1, v2);
+  });
   body.querySelectorAll('.pvn').forEach(el => el.onclick = async () => {
     const v = +el.dataset.v;
     setFocus({ b, c, v });

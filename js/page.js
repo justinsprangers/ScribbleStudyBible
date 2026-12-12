@@ -3,7 +3,7 @@
 // and everything inside is in "page units".
 // Stacking: margin, highlights, text, pen ink, text boxes, sticky notes.
 import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } from './core.js';
-import { chapterVerses, trById, isRtl, langOf } from './translations.js';
+import { chapterVerses, trById, isRtl, langOf, loadBook } from './translations.js';
 import { viaHtml } from './apibible.js';
 import { makePath } from './geometry.js';
 import { loadRecord, saveRecord } from './store.js';
@@ -72,6 +72,18 @@ export class ChapterPage {
     for (const n of this.notes) addNoteEl(this, n);
     this.renderMarks();
     this.fillSpans();
+    this.markFootnotes();
+  }
+  // BSB footnotes (texts/fn, build_footnotes.py): a dot on the verse number, drawn outside the text flow so
+  // nothing moves. The notes themselves show in the Study panel's Parallel tab.
+  markFootnotes() {
+    if (this.tr !== 'bsb') return;
+    loadBook('fn', this.b).then(fn => {
+      for (const v of Object.keys(fn[this.c] || {})) {
+        const s = this.text.querySelector(`sup[data-v="${v}"]`);
+        if (s) { s.classList.add('hasfn'); s.title = 'This verse has a BSB footnote (tap the number to see it)'; }
+      }
+    }).catch(() => {});
   }
 
   // Verse positions (page units, from layout, so zoom doesn't matter) and anything that depends on them.
