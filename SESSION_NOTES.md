@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-12, v68, live on GitHub Pages)
+## Status (2026-12-12, v74, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter, eraser, lasso, text boxes, sticky notes, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans, Study panel (Parallel, Words, Commentary, Gospels, Cross-refs).
@@ -26,8 +26,11 @@
 - v62: automatic backups (`backup.js`): daily on-device snapshots (separate DB, 7 daily / 6 weekly / 6 monthly) with Restore + undo; daily backup file to a chosen folder on desktop Chrome/Edge; 14-day download reminder elsewhere. Snapshot/restore/undo/reminder tested in the preview; **folder writing untested** (the preview has no folder picker).
 
 - v63–v68 (user approved all six "other apps have it" items): v63 BSB footnotes (4,854, `texts/fn`, dot on the verse number, notes in Parallel; layout verified unchanged); v64 tags (`_tags` verse tags + #hashtags, My Stuff → Tags); v65 People & places tab (Theographic, CC BY-SA, `texts/dict`, OSM maps online); v66 original-word search (Greek/Hebrew or Strong's, `texts/lemmas.json`); v67 writing space (`extra` on chapter records); v68 pictures in the margin (`images.js`, `_img/<id>`). All tested in the preview; none on the tablet yet. Backup folder set: Drive for desktop, first file written 2026-12-12.
+- v69–v74: writing-space lines match the margin; tags via a # button in the Study header; bring-your-own API.Bible/ESV keys (Settings, Check my keys); scribble-out needs 5 stacked passes (cursive "above" no longer erases itself; self-test case); Settings scrolls on short screens; v72–v73 from a forked session (bundled fonts, paired pen/highlighter palette, Just read hides margin); v74 YouVersion Platform Bibles (NASB 2020, AMP, NIrV, NIV UK, LSV, Geneva; NIV/NASB via YouVersion with API.Bible fallback). YouVersion app registered (non-commercial), Biblica + Lockman licenses accepted, `YVP_KEY` in the Worker, app marked LIVE (2026-12-12).
 
 ## Next steps
+- NIV/NASB moved to YouVersion, freeing 2 of API.Bible's 3 copyrighted-Bible slots: check whether NLT/NKJV are available on API.Bible Starter and swap them in (user's choice).
+- User staying on the free github.io address (no custom domain); switching later strands device-only data (different origin), so sync/export first.
 - User tried the tablet (results not reported yet); ask how ink search does on real handwriting.
 - If ink search reads real handwriting poorly: consider `trocr-base-handwritten` (bigger, better) as an option, or better line splitting.
 - **Later goal, a polished app for others:** nothing tied to one user (keys only on each device); privacy policy + delete-my-data before others sync; Sign in with Apple needed on iOS if Google sign-in is offered; $0 until it earns money; onboarding; **remove the LXX word study (non-commercial) before any commercial release**; NIV etc. are non-commercial under API.Bible terms too.
@@ -35,6 +38,7 @@
 
 ## Decisions & gotchas
 - AI features run on the device (free, offline, private): Meaning search and ink search. No chat API.
+- Shared limits: API.Bible Starter 5,000/**month** and max 3 copyrighted Bibles; ESV 5,000/day; YouVersion unpublished (raised after Make Live). Tyndale's NLT API shuts down 2027-01-01 (use API.Bible).
 - Live translations (NIV, ESV, NASB, CSB) come through the Cloudflare Worker `scribble-bible`; never stored or cached; ESV text may not be processed by AI (check status codes/verse counts only). API.Bible limit 5,000 calls/month shared; ESV 5,000/day.
 - Ink sits on the BSB (fixed layout, page 1080 wide, saved coordinates layout 2). Never change font/size/margins without bumping `LAYOUT`.
 - Finger scrolling is hand-made (`touch-action: none`) so the stylus never pans. Galaxy S Pen's button never reaches the browser, hence the thumb eraser.
@@ -47,7 +51,7 @@
 - Text pulled from web data can have malformed rows (e.g. LXX word list lines missing a column): read the last column, not a fixed index.
 
 ## Log
-- 2026-12-12: v63–v68 footnotes, tags, people & places, original-word search, writing space, pictures; v62 automatic backups; v61 verse picker; Worker usage counter deployed.
+- 2026-12-12: v69–v74 (keys, scribble fix, YouVersion Bibles); v63–v68 footnotes, tags, people & places, original-word search, writing space, pictures; v62 automatic backups; v61 verse picker; Worker usage counter deployed.
 - 2026-12-11: v52–v60 (above). Earlier same day: v28–v51 rename to Scribble, icon, notebook sheet, Just read, eraser/scribble out, thumb eraser, wider margin, docked panels keep text size, Gospel synopsis full screen, sync recovery + offline merge; review fixes (bookmark tabs, double sync listener, failed-upload state).
 - 2026-12-11: v27 Cloudflare Worker for shared translations; v25 toolbar icons + reading plans; v22 Firebase sync; v19 lasso; v20 sermon notes + BibleNotes link.
 - 2026-12-10: v18 own public repo; v17 dark mode + red letter; v16 Hebrew/LXX/Greek NT texts; v15 synopsis; v13 commentaries + parallels; v10–v12 Words tab, verse-level My Stuff; v9 notebooks, in-app dialogs; v8 Study panel; v7 sticky notes, bookmarks, My Stuff; v6 modules + scrolling; v5 Topics + Meaning search; v2–v4 SVG ink, zoom, text boxes, column blocker, straight highlighter; v1 test version.
