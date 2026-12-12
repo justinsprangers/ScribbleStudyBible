@@ -1,5 +1,5 @@
 // One chapter page: its text, ink layers, text boxes, sticky notes, bookmark tabs, verse positions, saving.
-// The page is laid out 1000 px wide and scaled by the viewer (transform), so line breaks never change
+// The page is laid out 1080 px wide (PAGE_W) and scaled by the viewer (transform), so line breaks never change
 // and everything inside is in "page units".
 // Stacking: margin, highlights, text, pen ink, text boxes, sticky notes.
 import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } from './core.js';

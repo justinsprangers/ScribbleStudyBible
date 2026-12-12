@@ -265,7 +265,7 @@ body[data-tool=note] .sticky { cursor: grab; }
 #noteDel { font-size: 16px; }
 
 /* Bookmark and ribbon tabs on the page edge */
-.bm { position: absolute; left: 974px; width: 22px; height: 34px; z-index: 6; pointer-events: none;
+.bm { position: absolute; left: 1054px; width: 22px; height: 34px; z-index: 6; pointer-events: none;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); opacity: .9; }
 
 /* My Stuff */
@@ -286,7 +286,7 @@ body[data-tool=note] .sticky { cursor: grab; }
 .snip { display: block; width: 100%; text-align: left; font: 14.5px/1.4 Georgia, serif; padding: 4px 8px 4px 22px; min-height: 0; border-radius: 0; }
 .snip .nico { color: var(--c-b8932b); margin-right: 4px; }
 .hrow { justify-content: space-between; width: 100%; border-bottom: 1px solid var(--c-f0ece3); }
-.bm.ribbon { left: 948px; }
+.bm.ribbon { left: 1028px; }
 
 /* Study panel */
 #study { width: min(420px, 100vw); }

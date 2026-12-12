@@ -45,7 +45,9 @@ async function load() {
 // survives, sync would never download again. So the bookmark carries an id that is also written into the
 // database; when the database doesn't have it, start over and download everything.
 const MARK = uid => '_syncmark/' + uid;
+let startN = 0;
 async function started(u) {
+  const my = ++startN;                    // a newer sign-in callback supersedes this one (no double listeners)
   if (unsub) { unsub(); unsub = null; }
   user = u; err = '';
   if (!u) { state = null; render(); return; }
@@ -53,6 +55,7 @@ async function started(u) {
   state = JSON.parse(localStorage.getItem('ib.sync.' + u.uid) || 'null');
   const mark = await idb('readonly', s => s.get(MARK(u.uid))).catch(() => null);
   if (!state || !state.mark || state.mark !== mark) await fresh(u);
+  if (my !== startN) return;
   listen();
   render();
 }
@@ -151,6 +154,7 @@ async function push() {
     for (let i = 0; i < keys.length; i += 20) await Promise.all(keys.slice(i, i + 20).map(async k => {
       const t = dirty[k];
       let val = await idb('readonly', s => s.get(k)), mergedFrom = null;
+      const knownBefore = state.known[k];
       // Check the cloud copy first: if another device changed it since we last saw it (both were offline),
       // merge the two instead of overwriting theirs.
       await runTransaction(db, async tx => {
@@ -170,7 +174,12 @@ async function push() {
         }
         tx.set(docRef(k), data);
         val = v; state.known[k] = data.t;      // before the write lands, so the echo from the cloud is skipped
-      }).catch(e => { if (!e.big) throw e; delete dirty[k]; toast(`${k} is too big to sync (it stays on this device)`); mergedFrom = null; });
+      }).catch(e => {
+        mergedFrom = null;
+        if (knownBefore === undefined) delete state.known[k]; else state.known[k] = knownBefore;
+        if (!e.big) throw e;
+        delete dirty[k]; toast(`${k} is too big to sync (it stays on this device)`);
+      });
       if (mergedFrom !== null) { if (val === undefined) await rawDelete(k); else await rawPut(k, val); merged.push(k); }
       if (dirty[k] === t) delete dirty[k];
     }));
