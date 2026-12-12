@@ -302,6 +302,13 @@ body.docked-bottom #study { top: auto; height: 45vh; width: 100vw; left: 0; righ
 .stnav { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0; font-size: 13px; white-space: nowrap; }
 .stnav button { min-width: 28px; padding: 4px; }
 #studyBody { flex: 1; overflow-y: auto; padding: 0 12px 40px; position: relative; }
+/* Study panel full screen (⛶): covers everything, content centered at a readable width, A− / A+ text size */
+#study .stsize { display: none; gap: 2px; }
+body #study.full, body.docked #study.full, body.docked-bottom #study.full { position: fixed; inset: 0; top: 0; bottom: 0; left: 0; right: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 30; box-shadow: none; }
+#study.full .stsize { display: inline-flex; }
+#study.full #studyBody { zoom: var(--stz, 1.15); }
+#study.full #studyBody > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
+#study:fullscreen { background: var(--c-fff); }
 .trbar { position: sticky; top: 0; background: var(--c-fff); display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--c-eee); z-index: 1; }
 .trchip { font-size: 12px; padding: 3px 8px; min-height: 0; min-width: 0; border: 1px solid var(--line); border-radius: 12px; color: var(--c-777); }
 .trchip.on { background: var(--accent); border-color: var(--accent); color: var(--c-fff); }

@@ -31,6 +31,7 @@ const isOpen = () => !panel.hidden;
 export function openStudy(t) {
   if (t) setTab(t, false);
   show('study'); $('#studyBtn').classList.add('on');
+  if (localStorage.getItem('ib.stFull') === '1' && !panel.classList.contains('full')) setFull(true);
   dock();
   if (!focus) focus = here();
   render(true);
@@ -59,6 +60,33 @@ function showFocus() {
 addEventListener('resize', dock);
 $('#studyBtn').onclick = () => isOpen() ? closeStudy() : openStudy();
 $('#studyClose').onclick = closeStudy;
+
+// ---- full screen (any tab): the panel covers the whole screen, like the Gospel synopsis. Remembered for next time.
+function setFull(f) {
+  panel.classList.toggle('full', f);
+  $('#stFull').textContent = f ? '✕ Exit full screen' : '⛶';
+  $('#stFull').title = f ? 'Back to the panel beside the page' : 'Full screen (any tab)';
+  localStorage.setItem('ib.stFull', f ? '1' : '0');
+  try {
+    if (f && !document.fullscreenElement && panel.requestFullscreen) panel.requestFullscreen().catch(() => { });
+    if (!f && document.fullscreenElement === panel) document.exitFullscreen().catch(() => { });
+  } catch (e) { }
+}
+$('#stFull').onclick = () => setFull(!panel.classList.contains('full'));
+// Leaving the browser's full screen (Esc, back gesture) leaves the full view too; closing the panel exits both.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && panel.classList.contains('full')) setFull(false); });
+new MutationObserver(() => {
+  if (panel.hidden && panel.classList.contains('full')) {
+    panel.classList.remove('full'); $('#stFull').textContent = '⛶';
+    if (document.fullscreenElement === panel) document.exitFullscreen().catch(() => { });
+  }
+}).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+// Text size in full screen (scales the whole tab: interlinear, definitions, commentary).
+const stz = () => +(localStorage.getItem('ib.stz') || 1.15);
+const setZ = v => { v = Math.round(Math.min(2, Math.max(0.8, v)) * 100) / 100; localStorage.setItem('ib.stz', v); $('#studyBody').style.setProperty('--stz', v); };
+$('#stSmaller').onclick = () => setZ(stz() - 0.1);
+$('#stBigger').onclick = () => setZ(stz() + 0.1);
+setZ(stz());
 // The toolbar's NIV button opens Parallel with the NIV turned on.
 
 function setTab(t, draw = true) {
