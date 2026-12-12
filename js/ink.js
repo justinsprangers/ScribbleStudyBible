@@ -35,10 +35,8 @@ scroller.addEventListener('pointerdown', e => {
   const [x, y] = page.toPage(e);
   if (st.tool === 'text') return textTap(page, x, y);
   if (st.tool === 'note') return noteTap(page, x, y);
-  // S Pen side button (buttons & 2) or eraser end (buttons & 32) erase.
-  if (st.tool === 'erase' || (e.pointerType === 'pen' && (e.buttons & 34))) {
-    cur = { erase: true, removed: [] }; eraseAt(e); return;
-  }
+  // S Pen side button or eraser end erase, whatever tool is picked.
+  if (st.tool === 'erase' || penButton(e)) { startErase(e); return; }
   if (st.tool === 'lasso') { cur = { lasso: true }; return lassoDown(page, x, y); }
   const t = st.tool, z = zoneAtScreen(x);
   cur = { t, z, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(y), r2(pressureOf(e))] };
@@ -56,6 +54,12 @@ scroller.addEventListener('pointermove', e => {
   if (cur.lasso) return lassoMove(e);
   const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
   if (cur.erase) { for (const ev of evs.length ? evs : [e]) eraseAt(ev); return; }
+  // Side button pressed partway through a stroke: keep what was drawn (drop it if it's only a dot) and erase from here.
+  if (penButton(e)) {
+    const s0 = cur; cancelAnimationFrame(liveRq); liveRq = 0; clearTimeout(holdT);
+    if (pathLength(s0.p) < 12) { els.get(s0).remove(); s0._page.busy = false; } else commitStroke(s0);
+    startErase(e); return;
+  }
   const page = cur._page;
   if ((cur.t === 'hl' && st.hlStraight) || cur.straight) {   // straight: start point -> current point
     const [sx, sy] = page.toPage(e);
@@ -115,33 +119,53 @@ function endPointer(e) {
       }
     }
     drawLive();
-    s.bb = bbox(s.p);
-    s.a = page.anchorAt((s.bb[1] + s.bb[3]) / 2);
-    page.placeStroke(s);
-    page.strokes.push(s);
-    undoStack.push({ page, add: s }); redoStack.length = 0;
-    page.changed();
-    page.fit();
+    commitStroke(s, page);
   }
   cur = null;
 }
+function commitStroke(s, page = s._page) {
+  delete s._page; delete s._tap; delete s.straight;
+  page.busy = false;
+  els.get(s).setAttribute('d', strokeD(s));
+  s.bb = bbox(s.p);
+  s.a = page.anchorAt((s.bb[1] + s.bb[3]) / 2);
+  page.placeStroke(s);
+  page.strokes.push(s);
+  undoStack.push({ page, add: s }); redoStack.length = 0;
+  page.changed();
+  page.fit();
+}
+// Side button held (buttons 2, or button 2 on the press) or the eraser end (buttons 32 / button 5).
+const penButton = e => e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5);
+function startErase(e) { cur = { erase: true, removed: [], last: null }; eraseAt(e); }
 scroller.addEventListener('pointerup', endPointer);
 scroller.addEventListener('pointercancel', endPointer);
 scroller.addEventListener('contextmenu', e => e.preventDefault());
 
+// The eraser sweeps the path between pointer events (so a fast swipe doesn't skip ink) and tests each
+// stroke's segments, not just its points (straight lines are stored as only their two ends).
 function eraseAt(e) {
-  const page = pageAtPoint(e.clientY); if (!page) return;
-  const [sx, y] = page.toPage(e);
+  const x1 = e.clientX, y1 = e.clientY, last = cur.last || [x1, y1];
+  cur.last = [x1, y1];
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - last[0], y1 - last[1]) / 4));
+  for (let i = 1; i <= n; i++) eraseHit(last[0] + (x1 - last[0]) * i / n, last[1] + (y1 - last[1]) * i / n);
+}
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+function eraseHit(cx, cy) {
+  const page = pageAtPoint(cy); if (!page) return;
+  const [sx, y] = page.toPage({ clientX: cx, clientY: cy });
   const R = 9 / Math.min(st.k, 1.5) * 1.2;
   for (let i = page.strokes.length - 1; i >= 0; i--) {
     const s = page.strokes[i], dy = page.dyOf(s), b = s.bb, r = R + s.w / 2, x = sx - offX(zoneOf(s));
     if (x < b[0] - r || x > b[2] + r || y < b[1] + dy - r || y > b[3] + dy + r) continue;
-    const p = s.p;
-    for (let j = 0; j < p.length; j += 3) {
-      if (Math.hypot(p[j] - x, p[j + 1] + dy - y) < r) {
-        cur.removed.push({ page, s }); page.strokes.splice(i, 1); els.get(s).remove(); break;
-      }
-    }
+    const p = s.p, yy = y - dy;
+    let hit = p.length < 6 && Math.hypot(p[0] - x, p[1] - yy) < r;
+    for (let j = 0; !hit && j + 5 < p.length; j += 3) hit = segDist(x, yy, p[j], p[j + 1], p[j + 3], p[j + 4]) < r;
+    if (hit) { cur.removed.push({ page, s }); page.strokes.splice(i, 1); els.get(s).remove(); }
   }
 }
 
