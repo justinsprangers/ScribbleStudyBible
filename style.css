@@ -660,3 +660,17 @@ body.nomargin #doc .page { box-shadow: none; }
 .tagchip i { color: var(--c-999); font-style: normal; font-size: 12px; margin-left: 4px; }
 .tagadd { padding: 1px 8px; font-size: 12px; border: 1px dashed var(--line); border-radius: 12px; }
 .tagcloud { display: flex; flex-wrap: wrap; }
+
+/* Study → People & places */
+.dsearch input { width: 100%; margin: 4px 0 8px; }
+.dchips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.dchip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 14px; font-size: 13px; }
+.dchip.kl { border-style: dashed; }
+.dname { font-size: 18px; }
+.dlink { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.dbody .lref { color: var(--accent); cursor: pointer; }
+.dmap { position: relative; height: 220px; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); margin: 8px 0 2px; background: var(--line); }
+.dtiles { position: absolute; left: 50%; top: 50%; width: 768px; height: 512px; transform: translate(calc(-1 * var(--px)), calc(-1 * var(--py))); }
+.dtiles img { position: absolute; width: 256px; height: 256px; }
+:root[data-theme="dark"] .dtiles img { filter: brightness(.75) contrast(1.1); }
+.dpin { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--wj); border: 2px solid var(--c-fff); box-shadow: 0 0 0 2px var(--wj); }

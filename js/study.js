@@ -15,6 +15,7 @@ import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
 import { openCompare } from './compare.js';
 import { renderTagBar } from './tags.js';
+import { renderDict, dictVerse } from './dict.js';
 
 const panel = $('#study'), body = $('#studyBody');
 let tab = localStorage.getItem('ib.stTab') || 'par';
@@ -146,17 +147,19 @@ async function render(force) {
   if (!focus) return;
   $('#stRef').textContent = `${refName(focus.b, focus.c)}:${focus.v}`;
   renderTagBar($('#stTags'), focus);
-  const key = `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v + xrefShowAll : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
+  const key = tab === 'dict' ? 'dict' : `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v + xrefShowAll : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
   if (force || key !== shown) {
     shown = key;
     if (tab === 'par') await renderParallel(key);
     else if (tab === 'words') await renderWords(key);
     else if (tab === 'comm') { await renderCommentary(body, focus, comm, links); commFocus(body, focus.v, true); return; }
     else if (tab === 'gp') { await renderGospels(body, focus, gpAlt, links); body.scrollTop = 0; return; }
+    else if (tab === 'dict') { await renderDict(body, focus, links); return; }
     else await renderXref(key);
   }
   if (tab === 'par') markFocus();
   if (tab === 'comm') commFocus(body, focus.v, true);
+  if (tab === 'dict') dictVerse(body, focus, links);       // the entry you're reading stays; the verse chips follow
 }
 
 const links = {
