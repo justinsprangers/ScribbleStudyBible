@@ -25,7 +25,7 @@
   <div id="tools">
     <button data-tool="pen" class="on" title="Pen (P)">✎</button>
     <button data-tool="hl" title="Highlighter (H)" aria-label="Highlighter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M12.5 5.5l4 4"/><path d="M4.5 13.5l4 4"/><path class="hlTip" d="M21 15v4h-8l4 -4z"/></svg></button>
-    <button data-tool="erase" title="Eraser (E). The S Pen side button also erases." aria-label="Eraser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20 3.6 15.1a1.5 1.5 0 0 1 0-2.1L13 3.6a1.5 1.5 0 0 1 2.1 0l5.3 5.3a1.5 1.5 0 0 1 0 2.1L11.5 20Z"/><path d="m8 9 7 7"/><path d="M8.5 20H21"/></svg></button>
+    <button data-tool="erase" title="Eraser (E). Or scribble out pen ink with the pen." aria-label="Eraser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20 3.6 15.1a1.5 1.5 0 0 1 0-2.1L13 3.6a1.5 1.5 0 0 1 2.1 0l5.3 5.3a1.5 1.5 0 0 1 0 2.1L11.5 20Z"/><path d="m8 9 7 7"/><path d="M8.5 20H21"/></svg></button>
     <button data-tool="lasso" title="Lasso (L): circle ink to select it, then drag to move, drag the corner to resize, or recolor, copy or delete it" aria-label="Lasso"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="9.5" rx="8.5" ry="5.5" stroke-dasharray="3 2.6"/><path d="M7.5 14c-1.5 1.5-1 4 1 4.5 1.6.4 2.6-.8 2-2.2"/></svg></button>
     <button data-tool="text" title="Text box (T): tap where you want to type">T</button>
     <button data-tool="note" title="Sticky note (N): tap to place one; tap a note to open it. With this tool, drag a note to move it." aria-label="Sticky note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4Z"/><path d="M20 14h-6v6"/><path d="M8 9h8M8 13h4"/></svg></button>
@@ -102,9 +102,6 @@
   <label class="chk"><input id="scrollMode" type="checkbox"> Scroll through chapters (off = one chapter at a time, use ‹ › to turn)</label>
   <label class="chk"><input id="lockZoom" type="checkbox"> Lock zoom: always fit the page to the screen width (no pinch zoom or side-to-side panning)</label>
   <label class="chk"><input id="fingerDraw" type="checkbox"> Draw with finger too (off = finger scrolls, pen draws)</label>
-  <details class="pentest"><summary>Test the S Pen button</summary>
-    <p class="fine">Draw in the box, then hold the side button and draw again. Also try just clicking the button with the pen in the air. Anything the button sends shows below.</p>
-    <div id="penPad"></div><pre id="penLog"></pre></details>
   <label class="chk"><input id="scribbleErase" type="checkbox"> Scribble out to erase (zigzag over pen ink to delete it)</label>
   <h3>Your own API.Bible key (optional)</h3>
   <p class="fine">The NIV, ESV, NASB and CSB work without a key (online only). Only add a key of your own to use other API.Bible translations. It stays on this device.</p>
@@ -116,7 +113,7 @@
 <div id="help" class="modal" hidden><div class="sheet">
   <div class="dhead"><b>How to use Scribble</b><button class="close" data-close="help">✕</button></div>
   <div class="helptext">
-    <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Settings ⚙ → Margin side picks left or right). Hold the S Pen side button while you touch or drag to erase, with any tool (pressing it mid-stroke keeps what you drew and erases from there). If it does nothing, turn off Air Command (Settings → Advanced features → S Pen), which can take over the button.</p>
+    <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Settings ⚙ → Margin side picks left or right). To erase without switching tools, scribble back and forth over pen ink (Settings ⚙ → Scribble out to erase). Pens whose side button reaches the browser (many Windows pens, some tablets) can also hold it to erase; Galaxy tablets keep the S Pen button for themselves.</p>
     <p><b>Tools:</b> ✎ pen, ▮ highlighter (goes under the words; ⟶ makes it snap straight, on by default), eraser (removes whole strokes), T text box, colors, ● pen width, ↶ ↷ undo/redo. Keyboard: P, H, E, T, Ctrl+Z, Ctrl+Y.</p>
     <p><b>Text boxes:</b> pick T, tap where you want it, and type. Tap a box to edit it; while editing, drag "⠿ move" to move it, "⇔" to change its width, ✕ to delete. The size menu and colors change the box you're editing. Empty boxes disappear.</p>
     <p><b>Sticky notes:</b> pick the note tool (next to T) and tap where you want one. A small note icon stays on the page; tap it any time to open it. Inside, type at the top and write or draw below with the same pen, highlighter and eraser (↶ ↷ work too). "More space" adds room. Closing an empty note removes it; 🗑 deletes one. To move a note, pick the note tool and drag it.</p>

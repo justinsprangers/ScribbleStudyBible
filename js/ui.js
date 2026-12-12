@@ -81,30 +81,6 @@ $('#scrollMode').checked = st.mode === 'scroll';
 $('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
 $('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
 $('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDraw').checked ? '1' : '0');
-// Pen test pad (Settings): shows what the pen and its button report, to see why the button might not erase.
-{
-  const pad = $('#penPad'), log = $('#penLog'), lines = [];
-  let hov = false;
-  const show = (e, note = '') => {
-    if (e.pointerType === 'pen' && e.type === 'pointermove' && !e.pressure) hov = !!(e.buttons & 34);
-    const erase = e.pointerType === 'pen' && (e.buttons & 34 || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && hov));
-    lines.unshift(`${e.type.replace('pointer', '')} ${e.pointerType} button=${e.button ?? '-'} buttons=${e.buttons ?? '-'} pressure=${(e.pressure ?? 0).toFixed(2)}${e.type === 'pointerdown' ? (erase ? '  → erases' : '  → draws') : ''}${note}`);
-    lines.length = Math.min(lines.length, 8); log.textContent = lines.join('\n');
-  };
-  let last = 0;
-  for (const t of ['pointerdown', 'pointerup', 'pointercancel']) pad.addEventListener(t, show);
-  pad.addEventListener('pointermove', e => { if (e.timeStamp - last > 250 || (e.buttons & 34)) { last = e.timeStamp; show(e); } });
-  pad.addEventListener('contextmenu', e => { e.preventDefault(); lines.unshift('contextmenu (the system treated it as a long press / right-click)'); log.textContent = lines.slice(0, 8).join('\n'); });
-  // While the test is open, also log anything else the button might send (keys from Air actions, touch,
-  // mouse, selection), anywhere on the page.
-  const other = e => {
-    if (!pad.closest('details').open || !pad.offsetParent) return;
-    if (e.type === 'touchstart' && e.target !== pad) return;
-    lines.unshift(`${e.type}${e.key ? ' key=' + e.key + ' code=' + e.code : ''}${e.button != null && e.type.startsWith('mouse') ? ' button=' + e.button : ''}${e.touches ? ' touches=' + e.touches.length : ''}`);
-    lines.length = Math.min(lines.length, 8); log.textContent = lines.join('\n');
-  };
-  for (const t of ['keydown', 'keyup', 'mousedown', 'auxclick', 'touchstart', 'selectstart', 'dragstart', 'wheel']) addEventListener(t, other, true);
-}
 $('#scribbleErase').checked = localStorage.getItem('ib.scribble') !== '0';
 $('#scribbleErase').onchange = () => localStorage.setItem('ib.scribble', $('#scribbleErase').checked ? '1' : '0');
 
