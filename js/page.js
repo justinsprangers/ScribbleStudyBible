@@ -155,6 +155,25 @@ export class ChapterPage {
   }
   // The verse at a page y (the last verse starting at or above it).
   verseAt(y) { const a = this.anchorAt(y); return a ? +a.v : 1; }
+  // Middle of the line of Bible text nearest page y (page units), or null when no line is within a line
+  // height. Used to keep the straight highlighter centered on the line. Verse numbers (smaller rects) and
+  // line fragments are ignored by keeping only rects close to the block's tallest.
+  lineMidAt(y) {
+    const top = this.el.getBoundingClientRect().top, k = st.k, lh = this.lineH || 30, rg = document.createRange();
+    let best = null, bd = lh;
+    for (const blk of this.text.children) {
+      const br = blk.getBoundingClientRect(), b0 = (br.top - top) / k, b1 = (br.bottom - top) / k;
+      if (y < b0 - lh || y > b1 + lh) continue;
+      rg.selectNodeContents(blk);
+      const rs = [...rg.getClientRects()].filter(r => r.width > 1), maxH = Math.max(0, ...rs.map(r => r.height));
+      for (const r of rs) {
+        if (r.height < 0.8 * maxH) continue;
+        const mid = ((r.top + r.bottom) / 2 - top) / k;
+        if (Math.abs(mid - y) < bd) { bd = Math.abs(mid - y); best = Math.round(mid * 10) / 10; }
+      }
+    }
+    return best;
+  }
   toPage(e) {
     const r = this.el.getBoundingClientRect();
     return [(e.clientX - r.left) / st.k, (e.clientY - r.top) / st.k];

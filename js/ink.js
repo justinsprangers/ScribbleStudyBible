@@ -39,7 +39,10 @@ scroller.addEventListener('pointerdown', e => {
   if (st.tool === 'note') return noteTap(page, x, y);
   if (st.tool === 'lasso') { cur = { lasso: true }; return lassoDown(page, x, y); }
   const t = st.tool, z = zoneAtScreen(x);
-  cur = { t, z, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(y), r2(pressureOf(e))] };
+  // Straight highlighter on the Bible text: locked to the middle of the nearest line (length stays free).
+  const snapY = t === 'hl' && st.hlStraight && z === 't' && localStorage.getItem('ib.hlSnap') !== '0' ? page.lineMidAt(y) : null;
+  cur = { t, z, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
+  if (snapY != null) cur.snapY = snapY;
   cur._page = page; page.busy = true;
   const sup = e.target.closest && e.target.closest('sup[data-v]');
   // A quick tap on a verse number focuses it; with the Words tab open, a quick tap on a word looks it up.
@@ -64,7 +67,7 @@ scroller.addEventListener('pointermove', e => {
   if ((cur.t === 'hl' && st.hlStraight) || cur.straight) {   // straight: start point -> current point
     const [sx, sy] = page.toPage(e);
     // Snap level when close to horizontal (~12° for the highlighter, ~7° for the pen).
-    cur.p = lineTo(cur.p, clampX(sx - offX(cur.z), cur.z), sy, cur.t === 'hl' ? 0.21 : 0.12);
+    cur.p = lineTo(cur.p, clampX(sx - offX(cur.z), cur.z), cur.snapY ?? sy, cur.t === 'hl' ? 0.21 : 0.12);
     if (!liveRq) liveRq = requestAnimationFrame(drawLive);
     return;
   }
@@ -138,7 +141,7 @@ function endPointer(e) {
   cur = null;
 }
 function commitStroke(s, page = s._page) {
-  delete s._page; delete s._tap; delete s.straight; delete s._pred;
+  delete s._page; delete s._tap; delete s.straight; delete s._pred; delete s.snapY;
   page.busy = false;
   els.get(s).setAttribute('d', strokeD(s));
   s.bb = bbox(s.p);
