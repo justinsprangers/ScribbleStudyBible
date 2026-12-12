@@ -180,7 +180,12 @@ function scribbleOut(s, page) {
   return true;
 }
 // Side button held (buttons 2, or button 2 on the press) or the eraser end (buttons 32 / button 5).
-const penButton = e => e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5);
+// Some devices only report the button while the pen hovers and drop it on contact, so a hover with the
+// button held is remembered until the pen touches down (or hovers again without it).
+let hoverBtn = false;
+const penButton = e => e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && hoverBtn));
+scroller.addEventListener('pointermove', e => { if (e.pointerType === 'pen' && !cur && !e.pressure) hoverBtn = !!(e.buttons & 34); }, true);
+scroller.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') hoverBtn = false; });
 function startErase(e) { cur = { erase: true, removed: [], last: null }; eraseAt(e); }
 scroller.addEventListener('pointerup', endPointer);
 scroller.addEventListener('pointercancel', endPointer);
