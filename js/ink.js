@@ -238,6 +238,10 @@ let fling = 0, vel = { x: 0, y: 0 }, lastMove = 0, tap = null, pinch = null;
 const center = () => { const v = [...touches.values()]; return [(v[0].x + v[1].x) / 2, (v[0].y + v[1].y) / 2]; };
 const spread = () => { const v = [...touches.values()]; return Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); };
 
+// Scroll strip (shown while the finger highlights): dragging it scrolls the page like a finger normally does.
+const rail = $('#scrollRail'), railIds = new Set();
+rail.addEventListener('pointerdown', e => { e.preventDefault(); railIds.add(e.pointerId); fingerDown(e); tap = null; });
+rail.addEventListener('contextmenu', e => e.preventDefault());
 function fingerDown(e) {
   scroller.setPointerCapture(e.pointerId);
   cancelAnimationFrame(fling);
@@ -252,7 +256,7 @@ function fingerMove(e) {
   f.x = e.clientX; f.y = e.clientY;
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null;
   if (touches.size === 1) {
-    if (!st.lock) scroller.scrollLeft -= dx;
+    if (!st.lock && !railIds.has(e.pointerId)) scroller.scrollLeft -= dx;
     scroller.scrollTop -= dy;
     const dt = Math.max(1, e.timeStamp - lastMove);
     vel = { x: 0.7 * dx / dt * 16 + 0.3 * vel.x, y: 0.7 * dy / dt * 16 + 0.3 * vel.y };
@@ -268,6 +272,7 @@ function fingerMove(e) {
 }
 function fingerUp(e) {
   touches.delete(e.pointerId);
+  if (railIds.delete(e.pointerId)) vel.x = 0;
   if (touches.size === 1) { pinch = null; vel = { x: 0, y: 0 }; return; }
   if (touches.size) return;
   if (tap && tap.sup && e.timeStamp - tap.t < 350) {      // finger tap on a verse number

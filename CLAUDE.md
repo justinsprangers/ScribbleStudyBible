@@ -39,6 +39,8 @@ Handwriting-on-the-Bible web app (PWA): BSB text, pen ink per chapter, full-text
 - **Trash** (`trash.js`): deletes of notebooks, sermons, sticky notes and plans first save `_trash/<id>` = `{kind, label, at, recs, extra}` (30 days, sync skips `_trash/`); restore loads the owning module on demand (no import cycles). New delete paths should call `toTrash`.
 - **Self-test** (`test.html` + `js/selftest.js`): read-only checks (start-up in an iframe, every `sw.js` FILES entry, merge, scribble, layout). Run it before publishing; extend it when fixing a bug. Pen ink draws Chrome's predicted points live (`cur._pred`, never saved).
 - `sw.js`: app files network-first; the pinned Transformers.js from cdn.jsdelivr.net cache-first in `scribble-lib`. It only deletes old `scribble-v*` and `inkbible-*` caches; never delete `transformers-cache` (the model). Add any new app file to `FILES`.
+- **Phone mode** (ui.js block after `#fingerDraw`): `body.simple` (Settings `#barMode`, `ib.bar`: auto = width ≤ 700) hides pen/lasso/text/note/picture/zoom/full screen/labels and shows `#searchBtn`; `#fingerBtn` flips `#fingerDraw` (`ib.finger`), `body.fingerink` shows `#scrollRail` (ink.js: drags call `fingerDown`, vertical only) and the stage makes 40 px room for it (`ib.rail` side). main.js starts on the highlighter in simple mode.
+- **Plan parts:** plans slower than a chapter a day list `JHN.3:1-18` keys (`plan()` in reading.js); logged under their own key, done when the part or its whole chapter was logged since the start; ticking the last part also logs the chapter.
 - Preview: launch config `scribble` (port 8820). Finger scrolling and pen pressure can only be tested on the real tablet.
 
 ## Repo and deploy

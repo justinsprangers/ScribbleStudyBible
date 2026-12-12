@@ -103,7 +103,40 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
 $('#scrollMode').checked = st.mode === 'scroll';
 $('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
 $('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
-$('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDraw').checked ? '1' : '0');
+// ---- phone: simple top bar, the hand button (finger scrolls or highlights) and the scroll strip
+{
+  const body = document.body, fd = $('#fingerDraw'), fb = $('#fingerBtn'), barSel = $('#barMode'), railSel = $('#railSide');
+  const phone = matchMedia('(max-width: 700px)');
+  const HIDDEN = ['pen', 'lasso', 'text', 'note'];          // tools the simple bar doesn't show
+  const applyBar = () => {
+    const v = localStorage.getItem('ib.bar') || 'auto';
+    barSel.value = v;
+    body.classList.toggle('simple', v === 'simple' || (v === 'auto' && phone.matches));
+    if (body.classList.contains('simple') && HIDDEN.includes(st.tool)) setTool('hl');
+  };
+  barSel.onchange = () => { localStorage.setItem('ib.bar', barSel.value); applyBar(); };
+  phone.addEventListener('change', applyBar);
+  const applyFinger = () => {
+    const on = fd.checked;
+    body.classList.toggle('fingerink', on);
+    fb.classList.toggle('on', on); fb.setAttribute('aria-pressed', on);
+    fb.querySelector('span').textContent = on ? 'Highlight' : 'Scroll';
+    dispatchEvent(new Event('resize'));                       // the page refits beside the strip
+  };
+  const setFinger = on => {
+    fd.checked = on; localStorage.setItem('ib.finger', on ? '1' : '0');
+    if (on && body.classList.contains('simple') && st.tool !== 'hl' && st.tool !== 'erase') setTool('hl');
+    applyFinger();
+  };
+  fd.onchange = () => setFinger(fd.checked);
+  fb.onclick = () => { setFinger(!fd.checked); toast(fd.checked ? 'Your finger highlights now. Scroll with the strip at the side.' : 'Your finger scrolls now.'); };
+  const applyRail = () => { const v = localStorage.getItem('ib.rail') || 'right'; railSel.value = v; $('#scrollRail').classList.toggle('left', v === 'left'); body.classList.toggle('railleft', v === 'left'); dispatchEvent(new Event('resize')); };
+  railSel.onchange = () => { localStorage.setItem('ib.rail', railSel.value); applyRail(); };
+  $('#searchBtn').onclick = () => { const on = body.classList.toggle('searching'); if (on) $('#q').focus(); };
+  $('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value) body.classList.remove('searching'); }, 200));
+  $('#searchForm').addEventListener('submit', () => setTimeout(() => { $('#q').blur(); body.classList.remove('searching'); }, 0));
+  applyBar(); applyFinger(); applyRail();
+}
 // Thumb eraser. Toggle mode (default): each press switches the eraser on or off. Hold mode: the pen erases
 // while a finger holds the button. Touch is read from touch events (they keep coming with a palm on the
 // page, where pointer events can be cancelled), and it reacts on the press, not the release. The pen can

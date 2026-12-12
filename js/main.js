@@ -36,7 +36,7 @@ import './print.js';
 import './backup.js';
 import { setTool, applySide } from './ui.js';
 
-setTool('pen');
+setTool(document.body.classList.contains('simple') ? 'hl' : 'pen');   // the simple (phone) bar has no pen button
 applySide();
 layout();
 // Page fonts must be loaded before the first page measures its verse positions (fonts load only when asked).

@@ -135,6 +135,28 @@ button.on { background: var(--c-fff); border-color: var(--line); box-shadow: 0 1
 #q { width: 100%; padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--c-fff); }
 #tools { display: flex; align-items: center; gap: 2px; }
 #swatches { display: flex; gap: 3px; margin: 0 4px; }
+/* Phone: hand button (finger scrolls / highlights), scroll strip, simple top bar */
+#searchBtn, #fingerBtn { display: none; }
+@media (any-pointer: coarse) { #fingerBtn { display: inline-flex; } }
+#fingerBtn.on { color: var(--accent); }
+#scrollRail { display: none; position: absolute; top: 0; bottom: 0; right: -40px; width: 40px; z-index: 6; touch-action: none;
+  background: var(--bar); border-left: 1px solid var(--line); opacity: .92; user-select: none; -webkit-user-select: none; }
+#scrollRail.left { right: auto; left: -40px; border-left: 0; border-right: 1px solid var(--line); }
+#scrollRail i { position: absolute; top: 50%; left: 50%; width: 6px; height: 64px; margin: -32px 0 0 -3px; border-radius: 3px; background: var(--line); }
+body.fingerink #scrollRail { display: block; }
+body.fingerink:not(.readonly) #stage { right: 40px; }            /* the page makes room for the strip */
+body.fingerink.railleft:not(.readonly) #stage { right: 0; left: 40px; }
+body.fingerink.docked:not(.readonly) #stage { right: calc(min(420px, 100vw) + 40px); }
+body.readonly #scrollRail, body.readonly #fingerBtn { display: none; }
+body.simple #fingerBtn, body.simple #searchBtn { display: inline-flex; }
+body.simple #backBtn, body.simple #zoom, body.simple #fs, body.simple #bar .nb span, body.simple #thumbErase,
+body.simple #tools [data-tool="pen"], body.simple #tools [data-tool="lasso"], body.simple #tools [data-tool="text"],
+body.simple #tools [data-tool="note"], body.simple #tools .imgbtn, body.simple #widths, body.simple #toolExtra { display: none; }
+body.simple #bar .nb { padding: 6px 8px; }
+body.simple:not(.fingerink) #tools { display: none; }
+body.simple #tools { flex-basis: 100%; justify-content: center; }
+body.simple:not(.searching) #searchForm { display: none; }
+body.simple.searching #searchForm { flex-basis: 100%; order: 9; }
 #thumbErase { position: absolute; left: 14px; bottom: 18px; z-index: 6; width: 64px; height: 64px; border-radius: 50%;
   background: var(--bar); border: 1px solid var(--line); box-shadow: 0 2px 8px #0003; color: var(--ink); opacity: .85;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

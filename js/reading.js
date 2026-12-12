@@ -6,6 +6,8 @@
 // Plans: "_plans" = [{id, name, kind, start, days: [[chapKey, ...], ...], why: {chapKey: verse}}]. A plan has
 // no check marks of its own: a day is done when its chapters have been logged on or after the plan's start
 // (a chapter listed twice in a plan needs two reads).
+// Plans slower than a chapter a day list parts of chapters ("JHN.3:1-18"): a part is logged under its own key,
+// and counts as read once the part or its whole chapter has been logged since the start.
 // Auto log: a chapter counts as read when you've scrolled to its end after spending a fair share of its
 // reading time on it (Settings: "Mark chapters read automatically").
 import { $, B, NT_START, st, esc, on, emit, toast, ask, show, chapKey, refName } from './core.js';
@@ -22,13 +24,29 @@ const dayNum = s => Math.round(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.s
 const addDays = (s, n) => { const d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10) + n)); return d.toISOString().slice(0, 10); };
 const nice = s => new Date(s + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-// ---- chapters
+// ---- chapters (and parts of chapters: "JHN.3:1-18", for plans slower than a chapter a day)
 const ALL = [];                       // every chapter key in canonical order
 const IDX = {};                       // chapKey -> [b, c]
 B.forEach((bk, b) => bk.ch.forEach((_, c) => { const k = chapKey(b, c); IDX[k] = [b, c]; ALL.push(k); }));
-const label = k => { const [b, c] = IDX[k]; return refName(b, c); };
+const PART = /^([^:]+):(\d+)-(\d+)$/;
+const base = k => k.split(':')[0];                         // part key -> its chapter key
+const label = k => { const [b, c] = IDX[base(k)], m = PART.exec(k); return refName(b, c) + (m ? `:${m[2]}–${m[3]}` : ''); };
+// Length of each verse in a chapter (letters of text), [[verse, length], ...]
+const versesCache = {};
+const verseLens = k => versesCache[k] ??= (() => {
+  const [b, c] = IDX[k], out = [];
+  for (const [, h] of B[b].ch[c]) for (const piece of h.split(/(?=<sup data-v=")/)) {
+    const m = /^<sup data-v="(\d+)"/.exec(piece), n = piece.replace(/<sup[^>]*>.*?<\/sup>/, '').replace(/<[^>]+>/g, '').length;
+    if (m) out.push([+m[1], n]); else if (out.length) out[out.length - 1][1] += n;
+  }
+  return out;
+})();
 const weightCache = {};
-const weight = k => weightCache[k] ??= (() => { const [b, c] = IDX[k]; let n = 0; for (const [, h] of B[b].ch[c]) n += h.replace(/<[^>]+>/g, '').length; return n; })();
+const weight = k => weightCache[k] ??= (() => {
+  const m = PART.exec(k);
+  if (m) return verseLens(m[1]).filter(([v]) => v >= +m[2] && v <= +m[3]).reduce((t, [, n]) => t + n, 0);
+  const [b, c] = IDX[k]; let n = 0; for (const [, h] of B[b].ch[c]) n += h.replace(/<[^>]+>/g, '').length; return n;
+})();
 const bookKeys = code => { const b = B.findIndex(x => x.code === code); return B[b].ch.map((_, c) => chapKey(b, c)); };
 const range = (code, c1, c2) => bookKeys(code).slice(c1 - 1, c2 ?? c1);
 const books = (from, to) => { const a = B.findIndex(x => x.code === from), z = B.findIndex(x => x.code === to); return ALL.filter(k => { const b = IDX[k][0]; return b >= a && b <= z; }); };
@@ -42,6 +60,23 @@ function split(keys, n) {
     days[i].push(k); acc += weight(k);
   }
   return days;
+}
+
+// Spread chapters over n days. With more days than chapters, chapters are cut into parts of about a day's
+// reading each (by length, at verse breaks), so a plan can go slower than a chapter a day. pieces: cut every
+// chapter into that many parts instead (from "chapters a day" under 1: 0.5 -> halves).
+function plan(keys, n, pieces = 0) {
+  if (n <= keys.length && !pieces) return split(keys, n);
+  const day = keys.reduce((t, k) => t + weight(k), 0) / n, parts = [];
+  for (const k of keys) {
+    const vs = verseLens(k), m = Math.max(1, Math.min(vs.length, pieces || Math.round(weight(k) / day)));
+    if (m === 1) { parts.push(k); continue; }
+    const tot = weight(k), groups = Array.from({ length: m }, () => []);
+    let acc = 0;
+    for (const [v, len] of vs) { groups[Math.min(m - 1, Math.floor((acc + len / 2) / tot * m))].push(v); acc += len; }
+    for (const g of groups) if (g.length) parts.push(`${k}:${g[0]}-${g[g.length - 1]}`);
+  }
+  return pieces ? parts.map(k => [k]) : split(parts, n);
 }
 
 // ---- the plans you can start
@@ -79,20 +114,21 @@ export const KINDS = {
 async function buildPlan(f) {
   const n = Math.max(1, Math.min(2000, Math.round(+f.days || 365)));
   let days, why;
-  if (f.kind === 'year') days = split(ALL, n);
-  else if (f.kind === 'chrono') days = split(chronoKeys(), n);
+  if (f.kind === 'year') days = plan(ALL, n);
+  else if (f.kind === 'chrono') days = plan(chronoKeys(), n);
   else if (f.kind === 'both') {
-    const streams = [books('GEN', 'EST'), books('JOB', 'MAL'), books('MAT', 'REV')].map(s => split(s, n));
+    const streams = [books('GEN', 'EST'), books('JOB', 'MAL'), books('MAT', 'REV')].map(s => plan(s, n));
     days = streams[0].map((_, i) => streams.flatMap(s => s[i]));
   } else if (f.kind === 'custom') {
     let keys = f.scope === 'books' ? f.books.flatMap(b => B[b].ch.map((_, c) => chapKey(b, c))) : SCOPES[f.scope][1]();
     if (!keys.length) throw new Error('Pick at least one book.');
-    const nd = f.per ? Math.ceil(keys.length / Math.max(1, +f.per)) : Math.min(n, keys.length);
-    days = f.per ? Array.from({ length: nd }, (_, i) => keys.slice(i * f.per, i * f.per + +f.per)) : split(keys, nd);
+    const per = +f.per > 0 ? Math.max(0.05, +f.per) : 0;      // chapters a day; under 1 = parts of chapters
+    const nd = Math.min(2000, per ? Math.ceil(keys.length / per) : n);
+    days = per && Number.isInteger(per) ? Array.from({ length: nd }, (_, i) => keys.slice(i * per, i * per + per)) : per && per < 1 ? plan(keys, nd, Math.round(1 / per)) : plan(keys, nd);
   } else {
     const q = f.topic.trim();
     if (!q) throw new Error('Type a topic first, e.g. "prayer" or "God\'s promises in hard times".');
-    const per = Math.max(1, +f.per || 1), want = n * per;
+    const per = Math.max(1, Math.round(+f.per || 1)), want = n * per;
     const score = {}; why = {};
     // 1) Nave's Topical Bible: chapters it lists under a matching topic (curated, public domain).
     const first = q.toLowerCase().split(/\s+/)[0].replace(/(ies|es|s|ing|ed)$/, '');
@@ -171,7 +207,9 @@ export async function restorePlan(p) {           // Trash → Restore
 function planState(p) {
   const left = {};
   for (const k of new Set(p.days.flat())) left[k] = (logs[k] || []).filter(d => d >= p.start).length;
-  const got = p.days.map(day => day.map(k => left[k]-- > 0));      // each chapter entry read or not
+  const chapSince = k => (logs[k] || []).some(d => d >= p.start);
+  // each entry read or not; a part also counts once its whole chapter was read
+  const got = p.days.map(day => day.map(k => left[k]-- > 0 || (PART.test(k) && chapSince(base(k)))));
   const done = got.map(d => d.every(Boolean));
   const idx = Math.min(p.days.length - 1, dayNum(today()) - dayNum(p.start));
   const behind = idx < 0 ? 0 : done.slice(0, idx).filter(x => !x).length;
@@ -187,7 +225,7 @@ function streak() {
 const readToday = () => ALL.filter(k => readOn(k, today()));
 function lastRead() {
   let best = null;
-  for (const [k, ds] of Object.entries(logs)) for (const d of ds) if (!best || d > best[1] || (d === best[1] && ALL.indexOf(k) > ALL.indexOf(best[0]))) best = [k, d];
+  for (const [k, ds] of Object.entries(logs)) if (IDX[k]) for (const d of ds) if (!best || d > best[1] || (d === best[1] && ALL.indexOf(k) > ALL.indexOf(best[0]))) best = [k, d];
   return best;
 }
 
@@ -217,7 +255,7 @@ document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.onclick = () => 
 on('reading', () => { if (!$('#reading').hidden) render(); });
 on('synced', keys => { if (keys.some(k => k === '_plans' || k.startsWith('_reads/'))) loadReading(); });
 
-const go = k => { const [b, c] = IDX[k]; open(b, c); if (innerWidth < 900) show('reading', false); };
+const go = k => { const [b, c] = IDX[base(k)], m = PART.exec(k); open(b, c, m ? +m[2] : undefined); if (innerWidth < 900) show('reading', false); };
 // since: a plan's start date. Unchecking removes your latest read of that chapter since then.
 const chapRow = (k, checked, extra = '', since = '') => `<div class="srow"><input type="checkbox" class="rchk" data-k="${k}" data-since="${since}" ${checked ? 'checked' : ''} aria-label="Read ${label(k)}">
   <button class="sgo" data-go="${k}"><b>${label(k)}</b>${extra}</button></div>`;
@@ -228,10 +266,14 @@ function render() {
   el.innerHTML = tab === 'today' ? renderToday() : tab === 'plans' ? renderPlans() : renderProgress();
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   el.querySelectorAll('.rchk').forEach(c => c.onchange = () => {
-    const k = c.dataset.k;
-    if (c.checked) return logRead([k]);
+    const k = c.dataset.k, m = PART.exec(k);
+    // Checking the last part of a chapter also logs the chapter (so Progress counts it).
+    const whole = m && +m[3] === verseLens(m[1]).at(-1)[0] ? [m[1]] : [];
+    if (c.checked) return logRead([k, ...whole.filter(x => !readOn(x, today()))]);
     const d = (logs[k] || []).filter(x => x >= (c.dataset.since || today())).pop();
-    if (d) unlogRead([k], d); else render();
+    if (d) unlogRead([k, ...whole], d);
+    else if (m && (logs[m[1]] || []).some(x => x >= (c.dataset.since || today()))) toast(`The whole of ${label(m[1])} is logged as read. Untick it under Progress to undo.`);
+    else render();
   });
   wire(el);
 }
@@ -279,11 +321,12 @@ function renderPlans() {
     <label data-for="books">Books (Ctrl/Shift to pick several) <select id="rpBooks" multiple size="6">${bookOpts}</select></label>
     <label data-for="topic">Topic <input id="rpTopic" placeholder="prayer, God's faithfulness, forgiveness…"></label>
     <label data-for="days">Days <input id="rpDays" type="number" min="1" max="2000" value="365"></label>
-    <label data-for="per">Chapters a day <input id="rpPer" type="number" min="1" max="50" placeholder="(or set days)"></label>
+    <label data-for="per">Chapters a day <input id="rpPer" type="number" min="0.1" max="50" step="any" placeholder="(or set days)"></label>
     <label>Start <input id="rpStart" type="date" value="${today()}"></label>
     <label>Name (optional) <input id="rpName"></label>
     <button id="rpGo">Start plan</button>
     <p class="fine" id="rdStatus"></p>
+    <p class="fine">Slower than a chapter a day: set <i>Chapters a day</i> under 1 (0.5 = half a chapter a day), or more days than there are chapters. Chapters are then split into parts at verse breaks.</p>
     <p class="fine">Topic plans use the Meaning search on this device (no internet AI): they pick the chapters that best match your words and put them in Bible order. The verse shown beside each chapter is the best match. Results are a starting point, not a curated study.</p></div>`;
   return h;
 }
