@@ -34,6 +34,7 @@ export function mergeRecords(key, mine, theirs) {
       bookmarks: union(mine.bookmarks, theirs.bookmarks, m => `${m.b}.${m.c}.${m.v}`),
       ribbons: union(mine.ribbons, theirs.ribbons, r => r.name, (a, b) => (a.at || 0) >= (b.at || 0) ? a : b),
       colors: { ...(theirs.colors || {}), ...(mine.colors || {}) },
+      ...((mine.palette || theirs.palette) ? { palette: ((mine.palette && mine.palette.at) || 0) >= ((theirs.palette && theirs.palette.at) || 0) ? mine.palette || theirs.palette : theirs.palette } : {}),   // newest palette wins
     };
   }
   if (key === '_tags') {                                          // verse tags: union per verse

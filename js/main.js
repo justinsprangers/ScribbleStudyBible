@@ -39,5 +39,7 @@ import { setTool, applySide } from './ui.js';
 setTool('pen');
 applySide();
 layout();
-Promise.all([document.fonts ? document.fonts.ready : null, loadNotebooks()]).then(() => open(st.b, st.c));
+// Page fonts must be loaded before the first page measures its verse positions (fonts load only when asked).
+const pageFonts = document.fonts ? Promise.all(['21px "Scribble Serif"', 'italic 21px "Scribble Serif"', '600 34px "Scribble Serif"', '700 12px "Scribble Sans"'].map(f => document.fonts.load(f, 'Aa'))).catch(() => {}) : null;
+Promise.all([pageFonts, loadNotebooks()]).then(() => open(st.b, st.c));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

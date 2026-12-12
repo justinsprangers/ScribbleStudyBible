@@ -1,7 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen } from './core.js';
+import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, inkColor } from './core.js';
 import { hasScribble, segDist, bbox, pathLength } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
@@ -24,6 +24,10 @@ t('Page layout', 'left margin: text column shown 80 to the right', () => { const
 t('Page layout', 'right margin: margin shown at the right edge', () => { const s = st.side; st.side = 'right'; const r = offX('m') === 680 && offX('t') === -320; st.side = s; return r; });
 t('Page layout', 'old items without a column get one from their middle', () => zoneOf({ bb: [10, 0, 100, 5] }) === 'm' && zoneOf({ bb: [400, 0, 600, 5] }) === 't' && zoneOf({ x: 380, w: 100 }) === 't');
 t('Page layout', 'the column split on screen sits between margin and text', () => { const s = st.side; st.side = 'left'; const r = zoneAtScreen(410) === 'm' && zoneAtScreen(430) === 't'; st.side = s; return r; });
+
+// ---- dark mode colors keep their hue (pink used to turn orange)
+const hueOf = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return ((h * 60) + 360) % 360; };
+t('Dark mode', 'pink pen and highlighter stay pink', () => { const k = st.dark; st.dark = true; try { return ['#d6336c', '#ffb0cf'].every((c, i) => { const o = inkColor(c, i === 1); const dh = Math.abs(hueOf(o) - hueOf(c)); return Math.min(dh, 360 - dh) < 20; }); } finally { st.dark = k; } });
 
 // ---- scribble out
 t('Scribble out', 'a tight scribble counts', () => hasScribble(pts(zigzag(500, 300, 40, 20, 8))));

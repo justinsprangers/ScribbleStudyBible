@@ -13,8 +13,17 @@ export const MAX_W = 1150;               // at 100 % zoom, don't scale the page 
 export const GAP = 36;                   // space between chapter pages when scrolling through chapters (page units)
 export const LAYOUT = 2;                 // 1 = margin on the right (old), 2 = margin on the left
 export const SVGNS = 'http://www.w3.org/2000/svg';
-export const PEN_COLORS = ['#1f2a44', '#c0392b', '#1e6fd9', '#2e8b57', '#8e44ad'];
-export const HL_COLORS = ['#ffe15a', '#a6eb98', '#9bd9ff', '#ffb0cf', '#ffc27a'];
+// Pen and highlighter colors line up by position: black (white in dark mode) goes with yellow, then red, blue,
+// green, pink. Your own palette (Settings) is kept in _marks.palette and synced; setPalette() changes these
+// arrays in place, so every module that imported them sees the new colors.
+export const DEFAULT_PEN = ['#1f2a44', '#c0392b', '#1e6fd9', '#2e8b57', '#d6336c'];
+export const DEFAULT_HL = ['#ffe15a', '#ff9e9e', '#9bd9ff', '#a6eb98', '#ffb0cf'];
+export const PEN_COLORS = [...DEFAULT_PEN];
+export const HL_COLORS = [...DEFAULT_HL];
+export function setPalette(p) {
+  PEN_COLORS.splice(0, PEN_COLORS.length, ...((p && p.pen && p.pen.length) ? p.pen : DEFAULT_PEN));
+  HL_COLORS.splice(0, HL_COLORS.length, ...((p && p.hl && p.hl.length) ? p.hl : DEFAULT_HL));
+}
 export const WIDTHS = [1.6, 2.6, 4];
 export const HL_WIDTHS = [14, 22, 32];
 
@@ -116,6 +125,7 @@ export function inkColor(c, hl) {
   const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
   let hu = 0;
   if (d) hu = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  if (hu < 0) hu += 6;                       // pinks/magentas (red with more blue than green) came out orange
   const L = (0.12 + 0.8 * (1 - l)) * (hl ? 0.62 : 1), C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs((hu % 2 + 2) % 2 - 1)), m = L - C / 2;
   const [r1, g1, b1] = hu < 1 ? [C, X, 0] : hu < 2 ? [X, C, 0] : hu < 3 ? [0, C, X] : hu < 4 ? [0, X, C] : hu < 5 ? [X, 0, C] : [C, 0, X];
   const out = '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');

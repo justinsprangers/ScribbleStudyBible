@@ -1,9 +1,9 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc } from './core.js';
+import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc } from './core.js';
 import { styleText, editActive } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './viewer.js';
-import { loadMarks, marks } from './marks.js';
+import { loadMarks, marks, saveMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote } from './notes.js';
 import { undo, redo } from './ink.js';
@@ -33,6 +33,13 @@ function renderSwatches() {
     b.onclick = () => { st.color[kind] = c; prefs(); renderSwatches(); editActive(t => t.c = c); };
     box.append(b);
   }
+  // + : add a color to this tool's palette (the device's color picker), and use it.
+  const add = document.createElement('label');
+  add.className = 'sw swadd'; add.title = `Add a ${kind === 'hl' ? 'highlighter' : 'pen'} color (change or remove them in Settings ⚙)`;
+  add.innerHTML = '+<input type="color" class="vh">';
+  const inp = add.querySelector('input'); inp.value = kind === 'hl' ? '#ffe15a' : '#1f2a44';
+  inp.onchange = () => { addColor(kind, inp.value); st.color[kind] = inp.value; prefs(); renderSwatches(); };
+  box.append(add);
   // Thickness: three sizes, one tap each (pen and highlighter keep their own).
   const wbox = $('#widths'), hl = st.tool === 'hl';
   vis(wbox, st.tool === 'pen' || hl);
@@ -221,3 +228,46 @@ addEventListener('pagehide', () => saveAll());
 
 on('marks', renderSwatches);   // color names show as the swatches' tooltips
 on('theme', renderSwatches);
+
+// ---- your own pen / highlighter colors (Settings → Pen & highlighter colors). Stored in _marks.palette, so
+// they sync. Changing a color here doesn't recolor ink you already drew (ink keeps its own color).
+function savePalette(pen, hl) {
+  marks.palette = { pen, hl, at: Date.now() };
+  saveMarks();                                   // also applies it (setPalette) and redraws the swatches
+  renderPalette();
+}
+function addColor(kind, c) {
+  const pen = [...PEN_COLORS], hl = [...HL_COLORS], list = kind === 'hl' ? hl : pen;
+  if (!list.includes(c)) list.push(c);
+  savePalette(pen, hl);
+}
+function renderPalette() {
+  const box = $('#palBox'); if (!box) return;
+  const row = (kind, list) => `<div class="palrow"><span class="fine">${kind === 'hl' ? 'Highlighter' : 'Pen'}</span>` +
+    list.map((c, i) => `<span class="palsw"><label style="background:${inkColor(c, kind === 'hl')}" title="Tap to change"><input type="color" value="${c}" data-k="${kind}" data-i="${i}" class="vh"></label>${list.length > 1 ? `<button data-k="${kind}" data-i="${i}" title="Remove this color">✕</button>` : ''}</span>`).join('') +
+    `<label class="paladd" title="Add a color">+<input type="color" value="${kind === 'hl' ? '#ffe15a' : '#1f2a44'}" data-k="${kind}" data-i="new" class="vh"></label></div>`;
+  const custom = !!marks.palette;
+  box.innerHTML = row('pen', PEN_COLORS) + row('hl', HL_COLORS) +
+    `<p class="fine">Pen and highlighter colors pair up by position (the first pen color goes with the first highlighter color). Changing a color doesn't recolor ink you already drew.${custom ? ' <button id="palReset" class="add">Reset to the standard colors</button>' : ''}</p>`;
+  box.querySelectorAll('input[type=color]').forEach(inp => inp.onchange = () => {
+    const pen = [...PEN_COLORS], hl = [...HL_COLORS], list = inp.dataset.k === 'hl' ? hl : pen, kind = inp.dataset.k;
+    if (inp.dataset.i === 'new') { if (!list.includes(inp.value)) list.push(inp.value); }
+    else { const old = list[+inp.dataset.i]; list[+inp.dataset.i] = inp.value; if (st.color[kind] === old) { st.color[kind] = inp.value; prefs(); } }
+    savePalette(pen, hl);
+  });
+  box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
+    const pen = [...PEN_COLORS], hl = [...HL_COLORS], kind = b.dataset.k, list = kind === 'hl' ? hl : pen;
+    const [gone] = list.splice(+b.dataset.i, 1);
+    if (st.color[kind] === gone) { st.color[kind] = list[0]; prefs(); }
+    savePalette(pen, hl);
+  });
+  const r = $('#palReset');
+  if (r) r.onclick = () => {
+    marks.palette = null;
+    if (!DEFAULT_PEN.includes(st.color.pen)) st.color.pen = DEFAULT_PEN[0];
+    if (!DEFAULT_HL.includes(st.color.hl)) st.color.hl = DEFAULT_HL[0];
+    prefs(); saveMarks(); renderPalette();
+  };
+}
+on('marks', renderPalette);
+new MutationObserver(() => { if (!$('#menu').hidden) renderPalette(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });

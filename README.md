@@ -106,6 +106,7 @@ The page is always laid out 1000 px wide and then scaled (fit plus zoom), so lin
 - Never put the API key in the code or in a public repo.
 
 ## Credits
+- Page fonts: [Noto Serif](https://fonts.google.com/noto/specimen/Noto+Serif) and [Roboto](https://fonts.google.com/specimen/Roboto), both SIL Open Font License 1.1 (`fonts/OFL-*.txt`). Bundled so the text wraps the same on every device.
 - Toolbar icons (highlighter, My stuff, Study, Settings): [Tabler Icons](https://tabler.io/icons) (MIT).
 - Text: Berean Standard Bible, public domain (bereanbible.com).
 - Parallel: Berean Literal Bible (public domain, literalbible.com); King James Version, World English Bible, Young's Literal Translation (public domain, eBible.org).

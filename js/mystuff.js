@@ -112,7 +112,7 @@ function renderMarks() {
 // ---- Notes: everything you've added, verse by verse. Ink can't be read as words, so a marked verse
 // is found by its own text (search "faith" -> verses you marked that say faith) or by its color's name.
 let colorFilter = null, namingColors = false;
-const ALL_COLORS = [...PEN_COLORS, ...HL_COLORS];
+const allColors = used => [...new Set([...PEN_COLORS, ...HL_COLORS, ...used])];   // your palette, then any other color your ink uses
 const colorName = c => marks.colors[c] || '';
 
 // A small picture of a verse's ink (in page units, scaled down).
@@ -199,7 +199,7 @@ async function renderNotes() {
     return `${margin.length ? thumb(margin) : ''}<span class="fine">${it.v ? 'v' + it.v : 'ink'}</span> <span class="vt"${style ? ` style="${style}"` : ''}>${hl(cut(it.text))}</span>${names.length ? ` <span class="cname">${names.map(hl).join(', ')}</span>` : ''}`;
   };
   // color categories: tap to filter; "Name colors" to label them
-  const chips = ALL_COLORS.filter(c => used.has(c) || colorName(c) || namingColors).map(c =>
+  const chips = allColors(used).filter(c => used.has(c) || colorName(c) || namingColors).map(c =>
     `<button class="cchip${colorFilter === c ? ' on' : ''}" data-c="${c}" title="${esc(colorName(c) || 'Unnamed color')}"><span class="dot" style="background:${inkColor(c)}"></span>${esc(colorName(c))}</button>`).join('');
   let lastNb = null;
   const pick = localStorage.getItem('ib.stuffTr') || 'auto', act = trById(st.nbTr);
