@@ -39,14 +39,34 @@ async function load() {
   return fb;
 }
 
-function started(u) {
+// The "already downloaded up to here" bookmark is in localStorage, but the data is in IndexedDB. If the
+// database is replaced or emptied (a browser clean-up, the InkBible -> Scribble rename) while the bookmark
+// survives, sync would never download again. So the bookmark carries an id that is also written into the
+// database; when the database doesn't have it, start over and download everything.
+const MARK = uid => '_syncmark/' + uid;
+async function started(u) {
   if (unsub) { unsub(); unsub = null; }
   user = u; err = '';
   if (!u) { state = null; render(); return; }
   localStorage.setItem('ib.syncOn', '1');
-  state = JSON.parse(localStorage.getItem('ib.sync.' + u.uid) || 'null') || { seen: 0, known: {}, init: false };
+  state = JSON.parse(localStorage.getItem('ib.sync.' + u.uid) || 'null');
+  const mark = await idb('readonly', s => s.get(MARK(u.uid))).catch(() => null);
+  if (!state || !state.mark || state.mark !== mark) await fresh(u);
   listen();
   render();
+}
+async function fresh(u) {
+  state = { seen: 0, known: {}, init: false, mark: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+  await rawPut(MARK(u.uid), state.mark);
+  localStorage.setItem('ib.sync.' + u.uid, JSON.stringify(state));
+}
+// Settings: download everything from the cloud again (keeps anything newer on this device).
+async function redownload() {
+  if (!user) return;
+  if (unsub) { unsub(); unsub = null; }
+  await fresh(user);
+  toast('Downloading everything from your account…');
+  listen(); render();
 }
 
 const docRef = k => fb.fs.doc(db, 'users', user.uid, 'docs', encodeURIComponent(k));
@@ -189,11 +209,12 @@ function render() {
       : !navigator.onLine ? `Offline: ${n} change(s) will sync when you're back online.`
       : n ? `${n} change(s) waiting to sync.` : `Up to date${time ? ' (' + time + ')' : ''}.`);
   $('#syncIn').hidden = !!user;
-  for (const id of ['syncNow', 'syncOut', 'syncDel']) $('#' + id).hidden = !user;
+  for (const id of ['syncNow', 'syncAgain', 'syncOut', 'syncDel']) $('#' + id).hidden = !user;
 }
 $('#syncIn').onclick = signIn;
 $('#syncNow').onclick = () => push();
 $('#syncOut').onclick = signOut;
 $('#syncDel').onclick = deleteCloud;
+$('#syncAgain').onclick = redownload;
 render();
 if (localStorage.getItem('ib.syncOn')) load().catch(e => { err = e.message; render(); });
