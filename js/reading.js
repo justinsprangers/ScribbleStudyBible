@@ -11,6 +11,7 @@
 import { $, B, NT_START, st, esc, on, emit, toast, ask, show, chapKey, refName } from './core.js';
 import { getMeta, putMeta, getPrefix } from './store.js';
 import { open, pages, scroller } from './viewer.js';
+import { toTrash } from './trash.js';
 import { findBook, loadSemantic, meaningSearch, topicSearch, parseNaveRef } from './search.js';
 
 // ---- dates (local calendar days)
@@ -161,6 +162,10 @@ export const readOn = (k, d) => (logs[k] || []).includes(d);
 export const logRead = (keys, d = today()) => addEvents(keys.map(k => [k, d, 1]));
 export const unlogRead = (keys, d = today()) => addEvents(keys.filter(k => readOn(k, d)).map(k => [k, d, -1]));
 const savePlans = () => putMeta('_plans', plans);
+export async function restorePlan(p) {           // Trash → Restore
+  if (!plans.some(x => x.id === p.id)) { plans.push(p); await savePlans(); }
+  if (!$('#reading').hidden) render();
+}
 
 // Which days of a plan are done: each chapter's n-th appearance needs n reads since the start.
 function planState(p) {
@@ -315,7 +320,8 @@ function wire(el) {
   });
   el.querySelectorAll('[data-pdel]').forEach(b => b.onclick = async () => {
     const p = plans.find(x => x.id === b.dataset.pdel);
-    if (!(await ask(`Delete the plan "${p.name}"? Your reading log stays.`, { ok: 'Delete' }))) return;
+    if (!(await ask(`Delete the plan "${p.name}"? Your reading log stays, and the plan can be restored from My Stuff → Trash for 30 days.`, { ok: 'Delete' }))) return;
+    await toTrash('plan', `Reading plan: ${p.name}`, {}, { plan: p });
     plans = plans.filter(x => x !== p); await savePlans(); render();
   });
   if (q('#rpKind')) {

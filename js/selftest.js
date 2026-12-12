@@ -1,0 +1,97 @@
+// Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
+// the app starts, every offline file exists, sync merging, scribble detection, layout constants.
+// Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
+import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen } from './core.js';
+import { hasScribble, segDist, bbox, pathLength } from './geometry.js';
+import { mergeRecords } from './merge.js';
+
+const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// ---- helpers to make strokes
+const pts = xy => xy.flatMap(([x, y]) => [x, y, 0.5]);
+const stroke = (xy, extra = {}) => { const p = pts(xy); return { t: 'pen', c: '#222', w: 3, p, bb: bbox(p), z: 't', ...extra }; };
+const zigzag = (x, y, w, h, turns, n = 80) => Array.from({ length: n }, (_, i) => {
+  const f = i / (n - 1), leg = f * turns; const k = Math.floor(leg), r = leg - k;
+  return [x + (k % 2 ? w * (1 - r) : w * r), y + f * h];
+});
+const line = (x0, y0, x1, y1, n = 30) => Array.from({ length: n }, (_, i) => [x0 + (x1 - x0) * i / (n - 1), y0 + (y1 - y0) * i / (n - 1)]);
+
+// ---- layout
+t('Page layout', 'page is 1080 units wide', () => PAGE_W === 1080);
+t('Page layout', 'both columns fit on the page as shown', () => ZONE.m[1] <= 400 && ZONE.t[1] + 80 <= PAGE_W && SPLIT > ZONE.m[0] && SPLIT < ZONE.t[1]);
+t('Page layout', 'left margin: text column shown 80 to the right', () => { const s = st.side; st.side = 'left'; const r = offX('m') === 0 && offX('t') === 80; st.side = s; return r; });
+t('Page layout', 'right margin: margin shown at the right edge', () => { const s = st.side; st.side = 'right'; const r = offX('m') === 680 && offX('t') === -320; st.side = s; return r; });
+t('Page layout', 'old items without a column get one from their middle', () => zoneOf({ bb: [10, 0, 100, 5] }) === 'm' && zoneOf({ bb: [400, 0, 600, 5] }) === 't' && zoneOf({ x: 380, w: 100 }) === 't');
+t('Page layout', 'the column split on screen sits between margin and text', () => { const s = st.side; st.side = 'left'; const r = zoneAtScreen(410) === 'm' && zoneAtScreen(430) === 't'; st.side = s; return r; });
+
+// ---- scribble out
+t('Scribble out', 'a tight scribble counts', () => hasScribble(pts(zigzag(500, 300, 40, 20, 8))));
+t('Scribble out', 'a plain line doesn\'t', () => !hasScribble(pts(line(400, 300, 700, 310))));
+t('Scribble out', 'a loose 4-turn zigzag doesn\'t (written "m", "w")', () => !hasScribble(pts(zigzag(500, 300, 40, 30, 4))));
+t('Scribble out', 'a scribble followed by a long line still counts', () => hasScribble(pts([...zigzag(500, 300, 40, 20, 8), ...line(540, 320, 900, 330)])));
+t('Scribble out', 'tiny dots don\'t', () => !hasScribble(pts(zigzag(500, 300, 3, 3, 8))));
+t('Eraser', 'distance to a segment', () => Math.abs(segDist(5, 5, 0, 0, 10, 0) - 5) < 1e-9 && Math.abs(segDist(15, 0, 0, 0, 10, 0) - 5) < 1e-9);
+t('Eraser', 'path length', () => Math.abs(pathLength(pts([[0, 0], [3, 4], [3, 10]])) - 11) < 1e-9);
+
+// ---- sync merge
+const A = stroke(line(400, 100, 600, 100)), Bs = stroke(line(400, 200, 600, 200)), C = stroke(line(400, 300, 600, 300));
+t('Sync merge', 'a chapter edited on two devices keeps both sets of ink', () => {
+  const m = mergeRecords('JHN.3', { v: 2, strokes: [A, Bs], texts: [], notes: [], updated: 5 }, { v: 2, strokes: [A, C], texts: [], notes: [], updated: 9 });
+  return m.strokes.length === 3 && m.updated === 9;
+});
+t('Sync merge', 'the same stroke isn\'t doubled', () => mergeRecords('JHN.3', { strokes: [A], texts: [], notes: [] }, { strokes: [A], texts: [], notes: [] }).strokes.length === 1);
+t('Sync merge', 'sticky notes merge by id; this device\'s copy wins', () => {
+  const m = mergeRecords('JHN.3', { strokes: [], texts: [], notes: [{ id: 'a', t: 'mine' }] }, { strokes: [], texts: [], notes: [{ id: 'a', t: 'theirs' }, { id: 'b', t: 'other' }] });
+  return m.notes.length === 2 && m.notes.find(n => n.id === 'a').t === 'mine';
+});
+t('Sync merge', 'notebooks from both devices are kept', () => {
+  const m = mergeRecords('_notebooks', [{ id: 'main', tr: 'bsb' }, { id: 'x', tr: 'niv' }], [{ id: 'main', tr: 'bsb' }, { id: 'y', tr: 'esv' }]);
+  return eq(m.map(n => n.id).sort(), ['main', 'x', 'y']);
+});
+t('Sync merge', 'bookmarks from both devices are kept', () => {
+  const m = mergeRecords('_marks', { bookmarks: [{ b: 42, c: 2, v: 3 }], ribbons: [], colors: {} }, { bookmarks: [{ b: 0, c: 0, v: 1 }], ribbons: [], colors: {} });
+  return m.bookmarks.length === 2;
+});
+t('Sync merge', 'one side missing: the other is used', () => eq(mergeRecords('JHN.3', undefined, { strokes: [A] }), { strokes: [A] }));
+t('Sync merge', 'other records: no merge (newest wins)', () => mergeRecords('_plans', [1], [2]) === null);
+
+// ---- offline files and start-up (async)
+const asyncTests = [
+  ['Offline files', 'every file the offline copy needs is on the server', async () => {
+    const src = await (await fetch('sw.js', { cache: 'no-store' })).text();
+    const files = JSON.parse(src.match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+    const bad = [];
+    await Promise.all(files.map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) bad.push(f); }));
+    if (bad.length) throw new Error('missing: ' + bad.join(', '));
+    return true;
+  }],
+  ['Start-up', 'the app starts and shows a chapter (no errors)', () => new Promise((res, rej) => {
+    const f = document.createElement('iframe'), errs = [];
+    const hook = () => { try { f.contentWindow.addEventListener('error', e => errs.push(e.message)); f.contentWindow.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); } catch {} };
+    f.src = './?selftest=1'; document.body.append(f); hook(); f.addEventListener('load', hook);
+    const t0 = Date.now(), iv = setInterval(() => {
+      const d = f.contentDocument, ok = d && d.querySelector('.page .text .v, .page .text sup, .page .text p');
+      if (errs.length || ok || Date.now() - t0 > 15000) {
+        clearInterval(iv); f.remove();
+        if (errs.length) rej(new Error(errs[0])); else if (!ok) rej(new Error('no chapter appeared within 15 s')); else res(true);
+      }
+    }, 200);
+  })],
+];
+
+// ---- run
+const out = document.getElementById('out'), sum = document.getElementById('sum');
+const results = [];
+for (const x of tests) { let ok = false, why = ''; try { ok = !!x.fn(); } catch (e) { why = e.message; } results.push({ ...x, ok, why }); }
+for (const [sec, name, fn] of asyncTests) { let ok = false, why = ''; try { ok = !!(await fn()); } catch (e) { why = e.message; } results.push({ sec, name, ok, why }); }
+let html = '', sec = '';
+for (const r of results) {
+  if (r.sec !== sec) { html += `${sec ? '</ul>' : ''}<h2>${r.sec}</h2><ul>`; sec = r.sec; }
+  html += `<li class="${r.ok ? 'ok' : 'bad'}">${r.name}${r.why ? ` <span class="fine">(${r.why.replace(/</g, '&lt;')})</span>` : ''}</li>`;
+}
+out.innerHTML = html + '</ul>';
+const bad = results.filter(r => !r.ok).length;
+sum.className = 'sum ' + (bad ? 'bad' : 'ok');
+sum.textContent = bad ? `${bad} of ${results.length} checks failed` : `All ${results.length} checks passed`;
+window.selftest = { passed: results.length - bad, failed: bad, results };

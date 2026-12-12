@@ -3,6 +3,7 @@
 // The drawing area is NOTE_W units wide and scaled to the panel, so it looks the same on any screen.
 import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
 import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist } from './geometry.js';
+import { toTrash } from './trash.js';
 
 export const ICON = 40;                  // icon size, page units
 const NOTE_W = 600, MORE = 400;
@@ -158,10 +159,14 @@ $('#noteClose').onclick = closeNote;
 $('#noteDel').onclick = async () => {
   if (!open || open.readOnly) return;
   const { page, n, opt } = open;
-  if (!isEmpty(n) && !(await ask(opt.onDelete ? 'Delete this sermon and everything in it?' : 'Delete this note and everything in it?', { ok: 'Delete' }))) return;
+  if (!isEmpty(n) && !(await ask(`Delete this ${opt.onDelete ? 'sermon' : 'note'}? You can restore it from My Stuff → Trash for 30 days.`, { ok: 'Delete' }))) return;
   if (!open || open.n !== n) return;
   open = null; show('note', false); body.replaceChildren();
   if (opt.onDelete) return opt.onDelete();
+  if (!isEmpty(n)) {
+    const first = (n.t || '').trim().split('\n')[0].slice(0, 40);
+    await toTrash('note', `Sticky note · ${refName(page.b, page.c)}${n.a ? ':' + n.a.v : ''}${first ? ' · ' + first : n.s.length ? ' (handwritten)' : ''}`, {}, { key: page.key, note: plainNote(n) });
+  }
   removeNote(page, n);
 };
 // Closing a chapter (scrolled away) closes its note.

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scribble self-test</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #222; background: #fbf8f1; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sum { font-weight: 600; margin: 12px 0; padding: 10px 12px; border-radius: 8px; }
+  .sum.ok { background: #e3f1e6; color: #1d5e2c; } .sum.bad { background: #f7e1df; color: #8a2318; }
+  h2 { font-size: 15px; margin: 18px 0 4px; }
+  li { list-style: none; margin: 2px 0; } li::before { display: inline-block; width: 1.4em; }
+  li.ok::before { content: '✓'; color: #2f7d4f; } li.bad::before { content: '✗'; color: #b03a2e; } li.bad { color: #8a2318; }
+  .fine { color: #777; font-size: 13px; }
+  iframe { position: absolute; left: -9999px; width: 1000px; height: 800px; border: 0; }
+</style>
+</head>
+<body>
+<h1>Scribble self-test</h1>
+<p class="fine">Checks the parts of the app that are easy to break: that it starts, that every offline file is there, sync merging, scribble-out detection and the page layout. It only reads; nothing you've written is changed. <a href="./">Back to Scribble</a></p>
+<div id="sum" class="sum">Running…</div>
+<div id="out"></div>
+<script src="bible.js"></script>
+<script type="module" src="js/selftest.js"></script>
+</body>
+</html>

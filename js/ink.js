@@ -75,6 +75,19 @@ scroller.addEventListener('pointermove', e => {
     p.push(r1(x), r1(y), r2(pressureOf(ev)));
     moved = true;
   }
+  // Where the browser expects the pen to be next (Chrome): drawn ahead of the tip until real points arrive, so
+  // ink keeps up with a fast pen. Only shown live, never saved; capped so a wrong guess can't draw far.
+  cur._pred = null;
+  const pe = e.getPredictedEvents && e.getPredictedEvents();
+  if (pe && pe.length) {
+    const p = cur.p, n = p.length, ex = [];
+    for (const ev of pe.slice(0, 3)) {
+      const [sx, y] = page.toPage(ev), x = clampX(sx - offX(cur.z), cur.z);
+      if (Math.hypot(x - p[n - 3], y - p[n - 2]) * st.k > 40) break;   // at most 40 screen px ahead
+      ex.push(r1(x), r1(y), p[n - 1]);
+    }
+    if (ex.length) cur._pred = ex;
+  }
   // Hold still for a moment and the stroke becomes a straight line (keep moving to place the end).
   if (moved) { clearTimeout(holdT); holdT = setTimeout(straighten, HOLD_MS); }
   if (!liveRq) liveRq = requestAnimationFrame(drawLive);
@@ -92,7 +105,7 @@ function straighten() {
 function drawLive() {
   liveRq = 0;
   if (!cur || cur.erase) return;
-  els.get(cur).setAttribute('d', strokeD(cur));
+  els.get(cur).setAttribute('d', strokeD(cur._pred && !cur.straight ? { ...cur, p: cur.p.concat(cur._pred) } : cur));
 }
 
 function endPointer(e) {
@@ -125,7 +138,7 @@ function endPointer(e) {
   cur = null;
 }
 function commitStroke(s, page = s._page) {
-  delete s._page; delete s._tap; delete s.straight;
+  delete s._page; delete s._tap; delete s.straight; delete s._pred;
   page.busy = false;
   els.get(s).setAttribute('d', strokeD(s));
   s.bb = bbox(s.p);

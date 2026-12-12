@@ -6,6 +6,7 @@ import { $, st, esc, on, emit, show, toast, ask } from './core.js';
 import { getMeta, putMeta, allRecords, deleteKeys } from './store.js';
 import { translations, trById, addApiTranslation, removeApiTranslation } from './translations.js';
 import { saveAll, reload } from './viewer.js';
+import { toTrash } from './trash.js';
 
 export let notebooks = [{ id: 'main', name: 'My notes', tr: 'bsb' }];
 export const nbById = id => notebooks.find(n => n.id === id);
@@ -105,12 +106,14 @@ function render() {
   });
   B.querySelectorAll('[data-del]').forEach(el => el.onclick = async () => {
     const n = notebooks[+el.dataset.del];
-    const keys = Object.keys(await allRecords()).filter(k => k.startsWith(n.id + '/'));
-    if (!(await ask(`Delete the notebook "${label(n)}" and its notes in ${keys.length} chapter${keys.length === 1 ? '' : 's'}? This can't be undone (export a backup first if you might want them).`, { ok: 'Delete' }))) return;
+    const all = await allRecords(), keys = Object.keys(all).filter(k => k.startsWith(n.id + '/'));
+    if (!(await ask(`Delete the notebook "${label(n)}" and its notes in ${keys.length} chapter${keys.length === 1 ? '' : 's'}? You can restore it from My Stuff → Trash for 30 days.`, { ok: 'Delete' }))) return;
     if (n.id === st.nb) await switchTo('main');
+    const fresh = await allRecords();                 // after switching away, so the last edits are included
+    await toTrash('notebook', `Notebook: ${label(n)}`, Object.fromEntries(keys.map(k => [k, fresh[k] ?? all[k]])), { nb: { ...n } });
     await deleteKeys(keys);
     notebooks = notebooks.filter(x => x !== n); menuFor = null; await saveList(); render();
-    toast(`Deleted "${n.name}"`);
+    toast(`Deleted "${n.name}" (it's in My Stuff → Trash for 30 days)`);
   });
   $('#addApiTr').onclick = async () => {
     const name = await ask('Translation name (e.g. NASB):', { input: '' }); if (!name || !name.trim()) return;
@@ -124,6 +127,12 @@ function render() {
     if (notebooks.some(n => n.tr === id)) return ask('A notebook uses this translation. Delete that notebook first.', { alert: true });
     removeApiTranslation(id); render();
   });
+}
+// Trash → Restore puts the notebook back in the list (its pages are restored by trash.js).
+export async function restoreNotebook(nb) {
+  if (!nbById(nb.id)) { notebooks.push(nb); await saveList(); }
+  emit('notebook-renamed');
+  if (!$('#nbSheet').hidden) render();
 }
 async function create(tr, name) {
   const t = trById(tr);

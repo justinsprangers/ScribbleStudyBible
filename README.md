@@ -36,6 +36,8 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
   - Each book's texts download the first time you open it, then work offline.
 - **NIV (optional, online):** Settings ⚙ → enter your API.Bible key → tap **NIV** (or pick NIV in Parallel). It is fetched live each time and never saved (see "NIV rules" below).
 - **Backup:** Settings ⚙ → *Export my notes* saves a `.json` file. Keep it in Drive. *Import notes…* restores it on any device.
+- **Trash:** deleted notebooks, sermons, sticky notes and reading plans stay in My Stuff → Trash for 30 days (this device only). Tap Restore to bring one back.
+- **Self-test:** Settings ⚙ → *Run self-test* (or open `test.html`). Read-only checks of start-up, offline files, sync merging, scribble-out and layout. Run it after changing the code; add checks in `js/selftest.js`.
 - Help is also in the app: Settings ⚙ → Help.
 
 ## Reading plans and tracker

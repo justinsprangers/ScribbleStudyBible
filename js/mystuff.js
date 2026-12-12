@@ -10,6 +10,7 @@ import { openNote } from './notes.js';
 import { notebooks, nbById, switchTo } from './notebooks.js';
 import { trById, translations, loadBook } from './translations.js';
 import { sermonList, openItem, newSermon, passageLabels, isLinked, setLink, syncLinked } from './sermons.js';
+import { trashList, restore, emptyTrash } from './trash.js';
 
 const bookIndex = Object.fromEntries(B.map((b, i) => [b.code, i]));
 const refOf = m => `${refName(m.b, m.c)}${m.v ? ':' + m.v : ''}`;
@@ -46,6 +47,7 @@ $('#stuffBtn').onclick = () => { const on = $('#stuff').hidden; show('stuff', on
 document.querySelectorAll('#stabs [data-st]').forEach(b => b.onclick = () => { tab = b.dataset.st; localStorage.setItem('ib.stab', tab); render(); });
 on('marks', () => { if (!$('#stuff').hidden && tab === 'marks') render(); });
 on('sermons', () => { if (!$('#stuff').hidden && tab === 'sermons') render(); });
+on('trash', () => { if (!$('#stuff').hidden && tab === 'trash') render(); });
 let sq; $('#sfilter').oninput = () => { clearTimeout(sq); sq = setTimeout(render, 200); };
 
 function render() {
@@ -55,6 +57,7 @@ function render() {
   if (tab === 'marks') renderMarks();
   else if (tab === 'notes') renderNotes();
   else if (tab === 'sermons') renderSermons();
+  else if (tab === 'trash') renderTrash();
   else renderHistory();
 }
 
@@ -229,6 +232,17 @@ async function renderNotes() {
   });
 }
 
+async function renderTrash() {
+  const items = await trashList(), ago = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'today' : d < 2 ? 'yesterday' : d + ' days ago'; };
+  if (tab !== 'trash') return;
+  list.innerHTML = '<p class="fine">Deleted notebooks, sermons, sticky notes and reading plans stay here for 30 days. The trash is kept on this device only.</p>' +
+    (items.length ? items.map(t => `<div class="srow"><span><b>${esc(t.label)}</b><br><span class="fine">Deleted ${ago(t.at)} · ${30 - Math.floor((Date.now() - t.at) / 864e5)} days left</span></span><button class="mini" data-rest="${t.id}">Restore</button></div>`).join('') +
+      '<button class="add" id="emptyTrash">Empty trash now</button>'
+      : '<p class="fine">The trash is empty.</p>');
+  list.querySelectorAll('[data-rest]').forEach(b => b.onclick = async () => { b.disabled = true; if (await restore(b.dataset.rest)) toast('Restored'); });
+  const e = $('#emptyTrash');
+  if (e) e.onclick = async () => { if (await ask('Permanently delete everything in the trash? This can\'t be undone.', { ok: 'Empty trash' })) emptyTrash(); };
+}
 function renderHistory() {
   const h = hist();
   const when = t => { const d = new Date(t), today = new Date().toDateString() === d.toDateString(); return today ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };

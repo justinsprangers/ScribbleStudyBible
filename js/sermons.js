@@ -9,6 +9,7 @@ import { openNote, showPanel } from './notes.js';
 import { markSources } from './marks.js';
 import { findBook } from './search.js';
 import { open as openAt } from './viewer.js';
+import { toTrash } from './trash.js';
 
 export const sermons = [];             // your sermon pages
 export let linked = [];                // BibleNotes sermons: {id, title, date, speaker, church, series, part, passages[], notes}
@@ -118,6 +119,7 @@ export function openSermon(s) {
       refresh();
     },
     onDelete: async () => {
+      if (!blank(s)) await toTrash('sermon', `Sermon: ${s.title || 'Untitled'}${s.date ? ' (' + s.date + ')' : ''}`, { ['_sermon/' + s.id]: plain(s) });
       sermons.splice(sermons.indexOf(s), 1);
       await deleteKeys(['_sermon/' + s.id]);
       refresh();
