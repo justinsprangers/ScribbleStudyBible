@@ -426,8 +426,12 @@ body.docked-bottom #study { top: auto; height: 45vh; width: 100vw; left: 0; righ
 .gpcol { border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
 .gpcol .gptext { padding: 0 12px 12px; }
 /* Full screen: passage list on the left, big title, columns filling the width */
-#gpWide.full { background: none; }
-#gpWide.full .sheet.wide { width: 100vw; height: 100vh; max-height: none; border-radius: 0; overflow: hidden; }
+/* Pinned to the top and sized to the visible screen (dvh), so the header with Exit and ✕ can never be pushed
+   off screen when the browser's address bar takes some of the height. */
+#gpWide.full { background: none; align-items: flex-start; justify-content: flex-start; }
+#gpWide.full .sheet.wide { width: 100%; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; overflow: hidden; }
+#gpWide.full .dhead { flex-wrap: wrap; flex: none; position: sticky; top: 0; }
+@media (max-width: 520px) { #gpWide.full .dhead b { display: none; } }
 #gpWide.full #gwSide, #gpWide.full .gwsize, #gpWide.full .gwtitle { display: inline-flex; }
 #gpWide.full .gwtitle { display: block; font: 600 26px Georgia, "Times New Roman", serif; margin: 6px 0 2px; }
 #gpWide.full #gwList { display: block; width: 300px; flex: none; overflow: auto; border-right: 1px solid var(--line); padding-bottom: 20px; }
