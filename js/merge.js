@@ -24,6 +24,7 @@ export function mergeRecords(key, mine, theirs) {
       strokes: union(mine.strokes, theirs.strokes, strokeKey),
       texts: union(mine.texts, theirs.texts, textKey),
       notes: union(mine.notes, theirs.notes, n => n.id),
+      ...((mine.imgs || theirs.imgs) ? { imgs: union(mine.imgs, theirs.imgs, i => i.id) } : {}),
       ...((mine.extra || theirs.extra) ? { extra: Math.max(mine.extra || 0, theirs.extra || 0) } : {}),
     };
   }

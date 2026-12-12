@@ -10,6 +10,7 @@ import { loadRecord, saveRecord } from './store.js';
 import { addTextEl, placeText, plainText } from './textboxes.js';
 import { addNoteEl, placeNote, plainNote, ICON } from './notes.js';
 import { marksIn } from './marks.js';
+import { addImgEls, placeImg, imgsBottom } from './images.js';
 
 const XPAGE = 1200;          // one "page" of added writing space, in page units
 
@@ -17,15 +18,15 @@ export class ChapterPage {
   constructor(b, c) {
     this.b = b; this.c = c; this.nb = st.nb; this.tr = st.nbTr; this.key = inkKey(st.nb, b, c); this.ro = !!st.readOnly;
     this.strokes = []; this.texts = []; this.notes = []; this.vy = {};
-    this.h = 0; this.dirty = false; this.extra = 0;   // extra = added writing space below the text (page units)
+    this.h = 0; this.dirty = false; this.extra = 0; this.imgs = []; this.imgsReady = Promise.resolve();   // extra = added writing space below the text (page units)
     const el = this.el = document.createElement('div');
     el.className = 'page';
     el.innerHTML = `<div class="margin"><svg class="mlines" aria-hidden="true"><rect width="100%" height="100%" fill="url(#mlinePat)"/></svg></div><svg class="layer hlL" width="${PAGE_W}" height="100"></svg>` +
       `<h1 class="title">${refName(b, c)}${this.tr !== 'bsb' || st.nb !== 'main' ? ` <small>${esc(st.nbLabel || '')}</small>` : ''}</h1><div class="text"></div>` +
-      `<svg class="layer penL" width="${PAGE_W}" height="100"></svg><div class="boxes"></div><div class="notes"></div>`;
+      `<div class="imgL"></div><svg class="layer penL" width="${PAGE_W}" height="100"></svg><div class="boxes"></div><div class="notes"></div>`;
     this.text = el.querySelector('.text');
     this.hlL = el.querySelector('.hlL'); this.penL = el.querySelector('.penL');
-    this.boxL = el.querySelector('.boxes'); this.noteL = el.querySelector('.notes');
+    this.boxL = el.querySelector('.boxes'); this.noteL = el.querySelector('.notes'); this.imgL = el.querySelector('.imgL');
     if (this.tr === 'bsb') this.text.innerHTML = B[b].ch[c].map(([k, h]) => k === 'h' ? `<h2>${h}</h2>` : `<p class="${k}">${h}</p>`).join('');
   }
 
@@ -66,6 +67,7 @@ export class ChapterPage {
     this.texts = rec ? rec.texts || [] : [];
     this.notes = rec ? rec.notes || [] : [];
     this.extra = rec ? rec.extra || 0 : 0;
+    this.imgs = rec ? rec.imgs || [] : [];
   }
   // Call once the element is in the document.
   render() {
@@ -73,6 +75,7 @@ export class ChapterPage {
     for (const s of this.strokes) this.addStrokeEl(s);
     for (const t of this.texts) addTextEl(this, t);
     for (const n of this.notes) addNoteEl(this, n);
+    addImgEls(this);
     this.renderMarks();
     this.fillSpans();
     this.markFootnotes();
@@ -105,6 +108,7 @@ export class ChapterPage {
     for (const s of this.strokes) bottom = Math.max(bottom, s.bb[3] + this.dyOf(s) + s.w);
     for (const t of this.texts) bottom = Math.max(bottom, t.y + this.dyOf(t) + t.s * 1.3 * (t.t.split('\n').length + 1));
     for (const n of this.notes) bottom = Math.max(bottom, n.y + this.dyOf(n) + ICON);
+    if (this.imgs.length) bottom = Math.max(bottom, imgsBottom(this));
     // Added writing space ("+ Writing space" at the end of the chapter): ruled lines across the whole page.
     const ts = getComputedStyle(this.text);
     this.textEnd = Math.round(this.text.offsetTop + this.text.offsetHeight - parseFloat(ts.paddingBottom) + 30);
@@ -122,6 +126,7 @@ export class ChapterPage {
     for (const s of this.strokes) this.placeStroke(s);
     for (const t of this.texts) placeText(this, t);
     for (const n of this.notes) placeNote(this, n);
+    for (const im of this.imgs) placeImg(this, im);
     for (const m of this.el.querySelectorAll('.smark')) m.style.top = ((this.vy[m.dataset.v] ?? 40) - 6 + (+m.dataset.i || 0) * 30) + 'px';
     for (const m of this.el.querySelectorAll('.bm')) m.style.top = ((this.vy[m.dataset.v] ?? 40) - 4) + 'px';
   }
@@ -206,7 +211,7 @@ export class ChapterPage {
     if (!this.dirty || this.ro) return;
     for (const s of this.strokes) { const sp = this.verseSpan(s); if (sp) s.vs = sp; }
     this.dirty = false;
-    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote), this.extra);
+    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote), this.extra, this.imgs.map(({ id, x, y, w, h, z, a }) => ({ id, x, y, w, h, z, a })));
   }
   // Ruled writing space below the chapter, and the buttons to add or remove a page of it.
   drawExtra() {

@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-12, v62, live on GitHub Pages)
+## Status (2026-12-12, v68, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter, eraser, lasso, text boxes, sticky notes, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans, Study panel (Parallel, Words, Commentary, Gospels, Cross-refs).
@@ -25,6 +25,8 @@
 
 - v62: automatic backups (`backup.js`): daily on-device snapshots (separate DB, 7 daily / 6 weekly / 6 monthly) with Restore + undo; daily backup file to a chosen folder on desktop Chrome/Edge; 14-day download reminder elsewhere. Snapshot/restore/undo/reminder tested in the preview; **folder writing untested** (the preview has no folder picker).
 
+- v63–v68 (user approved all six "other apps have it" items): v63 BSB footnotes (4,854, `texts/fn`, dot on the verse number, notes in Parallel; layout verified unchanged); v64 tags (`_tags` verse tags + #hashtags, My Stuff → Tags); v65 People & places tab (Theographic, CC BY-SA, `texts/dict`, OSM maps online); v66 original-word search (Greek/Hebrew or Strong's, `texts/lemmas.json`); v67 writing space (`extra` on chapter records); v68 pictures in the margin (`images.js`, `_img/<id>`). All tested in the preview; none on the tablet yet. Backup folder set: Drive for desktop, first file written 2026-12-12.
+
 ## Next steps
 - User tried the tablet (results not reported yet); ask how ink search does on real handwriting.
 - If ink search reads real handwriting poorly: consider `trocr-base-handwritten` (bigger, better) as an option, or better line splitting.
@@ -45,7 +47,7 @@
 - Text pulled from web data can have malformed rows (e.g. LXX word list lines missing a column): read the last column, not a fixed index.
 
 ## Log
-- 2026-12-12: v62 automatic backups; v61 verse picker; Worker usage counter deployed.
+- 2026-12-12: v63–v68 footnotes, tags, people & places, original-word search, writing space, pictures; v62 automatic backups; v61 verse picker; Worker usage counter deployed.
 - 2026-12-11: v52–v60 (above). Earlier same day: v28–v51 rename to Scribble, icon, notebook sheet, Just read, eraser/scribble out, thumb eraser, wider margin, docked panels keep text size, Gospel synopsis full screen, sync recovery + offline merge; review fixes (bookmark tabs, double sync listener, failed-upload state).
 - 2026-12-11: v27 Cloudflare Worker for shared translations; v25 toolbar icons + reading plans; v22 Firebase sync; v19 lasso; v20 sermon notes + BibleNotes link.
 - 2026-12-10: v18 own public repo; v17 dark mode + red letter; v16 Hebrew/LXX/Greek NT texts; v15 synopsis; v13 commentaries + parallels; v10–v12 Words tab, verse-level My Stuff; v9 notebooks, in-app dialogs; v8 Study panel; v7 sticky notes, bookmarks, My Stuff; v6 modules + scrolling; v5 Topics + Meaning search; v2–v4 SVG ink, zoom, text boxes, column blocker, straight highlighter; v1 test version.

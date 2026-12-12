@@ -72,6 +72,7 @@ export async function printChapters(b, c0, c1, opt = {}) {
     };
     addEventListener('afterprint', done);
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // let fonts/layout settle
+    await Promise.all(pages.map(p => p.imgsReady));   // pictures load from storage
     window.print();
   } catch (e) {
     doc.remove(); printing = false; st.k = k; st.dark = dark;
