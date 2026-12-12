@@ -11,11 +11,13 @@ import { addTextEl, placeText, plainText } from './textboxes.js';
 import { addNoteEl, placeNote, plainNote, ICON } from './notes.js';
 import { marksIn } from './marks.js';
 
+const XPAGE = 1200;          // one "page" of added writing space, in page units
+
 export class ChapterPage {
   constructor(b, c) {
     this.b = b; this.c = c; this.nb = st.nb; this.tr = st.nbTr; this.key = inkKey(st.nb, b, c); this.ro = !!st.readOnly;
     this.strokes = []; this.texts = []; this.notes = []; this.vy = {};
-    this.h = 0; this.dirty = false;
+    this.h = 0; this.dirty = false; this.extra = 0;   // extra = added writing space below the text (page units)
     const el = this.el = document.createElement('div');
     el.className = 'page';
     el.innerHTML = `<div class="margin"><svg class="mlines" aria-hidden="true"><rect width="100%" height="100%" fill="url(#mlinePat)"/></svg></div><svg class="layer hlL" width="${PAGE_W}" height="100"></svg>` +
@@ -63,6 +65,7 @@ export class ChapterPage {
     this.strokes = rec ? rec.strokes || [] : [];
     this.texts = rec ? rec.texts || [] : [];
     this.notes = rec ? rec.notes || [] : [];
+    this.extra = rec ? rec.extra || 0 : 0;
   }
   // Call once the element is in the document.
   render() {
@@ -102,6 +105,12 @@ export class ChapterPage {
     for (const s of this.strokes) bottom = Math.max(bottom, s.bb[3] + this.dyOf(s) + s.w);
     for (const t of this.texts) bottom = Math.max(bottom, t.y + this.dyOf(t) + t.s * 1.3 * (t.t.split('\n').length + 1));
     for (const n of this.notes) bottom = Math.max(bottom, n.y + this.dyOf(n) + ICON);
+    // Added writing space ("+ Writing space" at the end of the chapter): ruled lines across the whole page.
+    const ts = getComputedStyle(this.text);
+    this.textEnd = Math.round(this.text.offsetTop + this.text.offsetHeight - parseFloat(ts.paddingBottom) + 30);
+    this.inkBottom = bottom;
+    this.drawExtra();
+    if (this.extra) bottom = Math.max(bottom, this.textEnd + this.extra);
     this.el.style.minHeight = bottom ? Math.ceil(bottom + 60) + 'px' : '';
     this.h = this.el.offsetHeight;
     for (const l of [this.hlL, this.penL]) { l.setAttribute('height', this.h); l.setAttribute('viewBox', `0 0 ${PAGE_W} ${this.h}`); }
@@ -197,6 +206,27 @@ export class ChapterPage {
     if (!this.dirty || this.ro) return;
     for (const s of this.strokes) { const sp = this.verseSpan(s); if (sp) s.vs = sp; }
     this.dirty = false;
-    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote));
+    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote), this.extra);
+  }
+  // Ruled writing space below the chapter, and the buttons to add or remove a page of it.
+  drawExtra() {
+    let sp = this.el.querySelector('.xspace');
+    if (this.extra && !sp) { sp = document.createElement('div'); sp.className = 'xspace'; this.el.insertBefore(sp, this.hlL); }
+    if (sp) { if (!this.extra) sp.remove(); else Object.assign(sp.style, { top: this.textEnd + 'px', height: this.extra + 'px' }); }
+    if (this.ro || this.print) return;
+    let bar = this.el.querySelector('.xadd');
+    if (!bar) {
+      bar = document.createElement('div'); bar.className = 'xadd';
+      bar.innerHTML = '<button class="xmore" title="Add a page of lined writing space below this chapter">+ Writing space</button><button class="xless" title="Remove the last page of writing space (only when nothing is written there)">− Remove</button>';
+      bar.querySelector('.xmore').onclick = () => this.setExtra(this.extra + XPAGE);
+      bar.querySelector('.xless').onclick = () => this.setExtra(Math.max(0, this.extra - XPAGE));
+      bar.addEventListener('pointerdown', e => e.stopPropagation());   // a tap here isn't ink
+      this.el.append(bar);
+    }
+    bar.style.top = (this.textEnd + this.extra + 8) + 'px';
+    bar.querySelector('.xless').hidden = !this.extra || this.inkBottom > this.textEnd + this.extra - XPAGE;
+  }
+  setExtra(x) {
+    this.extra = x; this.changed(); this.fit();
   }
 }

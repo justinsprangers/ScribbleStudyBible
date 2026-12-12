@@ -53,8 +53,8 @@ export const rawPut = (key, val) => idb('readwrite', s => s.put(val, key));
 export const rawDelete = key => idb('readwrite', s => s.delete(key));
 
 export const loadRecord = key => idb('readonly', s => s.get(key)).then(migrate);
-export const saveRecord = (key, strokes, texts, notes = []) => idb('readwrite', s => (strokes.length || texts.length || notes.length)
-  ? s.put({ v: LAYOUT, updated: Date.now(), strokes, texts, notes }, key)
+export const saveRecord = (key, strokes, texts, notes = [], extra = 0) => idb('readwrite', s => (strokes.length || texts.length || notes.length || extra)
+  ? s.put({ v: LAYOUT, updated: Date.now(), strokes, texts, notes, ...(extra ? { extra } : {}) }, key)
   : s.delete(key)).then(r => (wrote([key]), r));
 
 // Non-chapter data lives under keys starting with "_" (e.g. "_marks"), so backups include it.

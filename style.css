@@ -674,3 +674,9 @@ body.nomargin #doc .page { box-shadow: none; }
 .dtiles img { position: absolute; width: 256px; height: 256px; }
 :root[data-theme="dark"] .dtiles img { filter: brightness(.75) contrast(1.1); }
 .dpin { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--wj); border: 2px solid var(--c-fff); box-shadow: 0 0 0 2px var(--wj); }
+
+/* Added writing space below a chapter (page.js drawExtra) */
+.page .xspace { position: absolute; left: 0; right: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 39px, var(--line) 39px 40px); border-top: 1px dashed var(--line); }
+.page .xadd { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; z-index: 4; }
+.page .xadd button { font: 13px system-ui, sans-serif; padding: 4px 12px; border: 1px dashed var(--line); border-radius: 14px; color: var(--c-999); background: var(--c-fffdf8); }
+body.readonly .page .xadd, #printDoc .xadd { display: none; }

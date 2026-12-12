@@ -24,6 +24,7 @@ export function mergeRecords(key, mine, theirs) {
       strokes: union(mine.strokes, theirs.strokes, strokeKey),
       texts: union(mine.texts, theirs.texts, textKey),
       notes: union(mine.notes, theirs.notes, n => n.id),
+      ...((mine.extra || theirs.extra) ? { extra: Math.max(mine.extra || 0, theirs.extra || 0) } : {}),
     };
   }
   if (key === '_notebooks' && Array.isArray(mine) && Array.isArray(theirs)) return union(mine, theirs, n => n.id);
