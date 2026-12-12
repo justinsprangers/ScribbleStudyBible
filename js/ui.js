@@ -79,6 +79,8 @@ $('#scrollMode').checked = st.mode === 'scroll';
 $('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
 $('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
 $('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDraw').checked ? '1' : '0');
+$('#scribbleErase').checked = localStorage.getItem('ib.scribble') !== '0';
+$('#scribbleErase').onchange = () => localStorage.setItem('ib.scribble', $('#scribbleErase').checked ? '1' : '0');
 
 // ---- keys
 addEventListener('keydown', e => {

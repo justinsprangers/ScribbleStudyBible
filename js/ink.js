@@ -107,7 +107,7 @@ function endPointer(e) {
     }
   } else {
     const s = cur, page = s._page, vt = s._tap;
-    delete s._page; delete s._tap; delete s.straight; page.busy = false;
+    delete s._page; delete s._tap; page.busy = false;
     const bb = bbox(s.p);
     if (vt && e.timeStamp - vt.t < 400 && bb[2] - bb[0] < 4 && bb[3] - bb[1] < 4) {
       if (vt.word) {
@@ -119,6 +119,7 @@ function endPointer(e) {
       }
     }
     drawLive();
+    if (s.t === 'pen' && !s.straight && $('#scribbleErase').checked && scribbleOut(s, page)) { cur = null; return; }
     commitStroke(s, page);
   }
   cur = null;
@@ -134,6 +135,49 @@ function commitStroke(s, page = s._page) {
   undoStack.push({ page, add: s }); redoStack.length = 0;
   page.changed();
   page.fit();
+}
+// Scribble out: a quick back-and-forth pen zigzag (5+ sharp turns, the path far longer than its box)
+// deletes the ink it covers and is not kept itself. A zigzag over nothing stays as ink.
+function isScribble(p) {
+  const n = p.length / 3; if (n < 12) return false;
+  const bb = bbox(p), w = bb[2] - bb[0], h = bb[3] - bb[1];
+  if (Math.max(w, h) < 12 || pathLength(p) < 3.5 * Math.hypot(w, h)) return false;
+  // count sharp reversals along the main axis
+  const ax = w >= h ? 0 : 1, minAmp = Math.max(w, h) * 0.3;
+  let dir = 0, ext = p[ax], turns = 0;
+  for (let i = 3; i < p.length; i += 3) {
+    const v = p[i + ax];
+    if (!dir) { if (Math.abs(v - ext) >= minAmp) { dir = Math.sign(v - ext); ext = v; } else if (Math.abs(v - p[ax]) < 1) ext = p[ax]; continue; }
+    if ((v - ext) * dir > 0) ext = v;
+    else if ((ext - v) * dir >= minAmp) { turns++; dir = -dir; ext = v; }
+  }
+  return turns >= 5;
+}
+function scribbleOut(s, page) {
+  if (!isScribble(s.p)) return false;
+  // sample the scribble every ~3 units along its path (its points alone can step over a thin line)
+  const z = zoneOf(s), removed = [], q = [];
+  for (let k = 0; k + 3 < s.p.length; k += 3) {
+    const [ax, ay, bx, by] = [s.p[k], s.p[k + 1], s.p[k + 3], s.p[k + 4]], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+    for (let i = 0; i < n; i++) q.push(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
+  }
+  for (let i = page.strokes.length - 1; i >= 0; i--) {
+    const o = page.strokes[i], dy = page.dyOf(o), b = o.bb, r = 4 + o.w / 2, sh = offX(zoneOf(o)) - offX(z);
+    const sb = bbox(s.p);
+    if (sb[2] < b[0] + sh - r || sb[0] > b[2] + sh + r || sb[3] < b[1] + dy - r || sb[1] > b[3] + dy + r) continue;
+    const p = o.p; let hit = false;
+    for (let k = 0; !hit && k < q.length; k += 2) {
+      const x = q[k] - sh, y = q[k + 1] - dy;
+      if (p.length < 6) hit = Math.hypot(p[0] - x, p[1] - y) < r;
+      for (let j = 0; !hit && j + 5 < p.length; j += 3) hit = segDist(x, y, p[j], p[j + 1], p[j + 3], p[j + 4]) < r;
+    }
+    if (hit) { removed.push({ page, s: o }); page.strokes.splice(i, 1); els.get(o).remove(); }
+  }
+  if (!removed.length) return false;
+  els.get(s).remove();
+  undoStack.push({ del: removed }); redoStack.length = 0;
+  page.changed();
+  return true;
 }
 // Side button held (buttons 2, or button 2 on the press) or the eraser end (buttons 32 / button 5).
 const penButton = e => e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5);
