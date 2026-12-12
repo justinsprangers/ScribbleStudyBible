@@ -1,8 +1,8 @@
 // Input on the pages: pen/mouse draws, highlights, erases; fingers scroll, pan and pinch-zoom
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
-import { $, st, r1, r2, offX, zoneAtScreen, zoneOf, clampX, on, emit, els } from './core.js';
-import { strokeD, bbox, HOLD_MS, pathLength, lineTo } from './geometry.js';
+import { $, st, r1, r2, offX, zoneAtScreen, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
+import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
@@ -138,34 +138,6 @@ function commitStroke(s, page = s._page) {
 }
 // Scribble out: a quick back-and-forth pen zigzag (5+ sharp turns, the path far longer than its box)
 // deletes the ink it covers and is not kept itself. A zigzag over nothing stays as ink.
-function isScribble(p) {
-  const n = p.length / 3; if (n < 12) return false;
-  const bb = bbox(p), w = bb[2] - bb[0], h = bb[3] - bb[1];
-  if (Math.max(w, h) < 12 || pathLength(p) < 3.5 * Math.hypot(w, h)) return false;
-  // count sharp reversals along the main axis
-  const ax = w >= h ? 0 : 1, minAmp = Math.max(w, h) * 0.3;
-  let dir = 0, ext = p[ax], turns = 0;
-  for (let i = 3; i < p.length; i += 3) {
-    const v = p[i + ax];
-    if (!dir) { if (Math.abs(v - ext) >= minAmp) { dir = Math.sign(v - ext); ext = v; } else if (Math.abs(v - p[ax]) < 1) ext = p[ax]; continue; }
-    if ((v - ext) * dir > 0) ext = v;
-    else if ((ext - v) * dir >= minAmp) { turns++; dir = -dir; ext = v; }
-  }
-  return turns >= 5;
-}
-// A scribble anywhere in the stroke counts: scribble in one spot, then keep going with a line, and the
-// whole path erases what it touches. Look at stretches of the stroke for one that is a scribble.
-function hasScribble(p) {
-  if (isScribble(p)) return true;
-  const n = p.length / 3, step = Math.max(1, Math.floor(n / 60));
-  for (let i = 0; i + 12 <= n; i += step)
-    for (let j = i + 12; j <= n; j += step) {
-      const q = p.slice(i * 3, j * 3);
-      if (isScribble(q)) return true;
-      if (pathLength(q) > 1500) break;
-    }
-  return false;
-}
 function scribbleOut(s, page) {
   if (!hasScribble(s.p)) return false;
   // sample the scribble every ~3 units along its path (its points alone can step over a thin line)
@@ -195,12 +167,8 @@ function scribbleOut(s, page) {
 // Side button held (buttons 2, or button 2 on the press) or the eraser end (buttons 32 / button 5).
 // Some devices only report the button while the pen hovers and drop it on contact, so a hover with the
 // button held is remembered until the pen touches down (or hovers again without it).
-let hoverBtn = false;
-export const thumb = { held: false, used: false };   // the on-screen thumb eraser (ui.js)
-const penButton = e => (thumb.held && e.pointerType !== 'touch' && (thumb.used = true)) ||
-  (e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && hoverBtn)));
-scroller.addEventListener('pointermove', e => { if (e.pointerType === 'pen' && !cur && !e.pressure) hoverBtn = !!(e.buttons & 34); }, true);
-scroller.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') hoverBtn = false; });
+scroller.addEventListener('pointermove', e => { if (e.pointerType === 'pen' && !cur && !e.pressure) penState.hover = !!(e.buttons & 34); }, true);
+scroller.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') penState.hover = false; });
 function startErase(e) { cur = { erase: true, removed: [], last: null }; eraseAt(e); }
 scroller.addEventListener('pointerup', endPointer);
 scroller.addEventListener('pointercancel', endPointer);
@@ -213,11 +181,6 @@ function eraseAt(e) {
   cur.last = [x1, y1];
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - last[0], y1 - last[1]) / 4));
   for (let i = 1; i <= n; i++) eraseHit(last[0] + (x1 - last[0]) * i / n, last[1] + (y1 - last[1]) * i / n);
-}
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
-  const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
 function eraseHit(cx, cy) {
   const page = pageAtPoint(cy); if (!page) return;

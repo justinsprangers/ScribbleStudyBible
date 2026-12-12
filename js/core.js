@@ -3,6 +3,12 @@ export const $ = s => document.querySelector(s);
 export const B = window.BIBLE.books;
 export const NT_START = B.findIndex(b => b.code === 'MAT');
 export const PAGE_W = 1080;
+export const thumb = { held: false, used: false };   // the on-screen thumb eraser (ui.js): held = the pen erases
+export const penState = { hover: false };              // side button seen while the pen hovered (ink.js)
+// Erase instead of draw: thumb eraser held, or a pen side button / eraser end (some devices only report the
+// button while hovering, so a hover with it held counts for the next touch).
+export const penButton = e => (thumb.held && e.pointerType !== 'touch' && (thumb.used = true)) ||
+  (e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && penState.hover)));
 export const MAX_W = 1150;               // at 100 % zoom, don't scale the page past this width
 export const GAP = 36;                   // space between chapter pages when scrolling through chapters (page units)
 export const LAYOUT = 2;                 // 1 = margin on the right (old), 2 = margin on the left

@@ -1,12 +1,12 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast } from './core.js';
+import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb } from './core.js';
 import { styleText, editActive } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './viewer.js';
 import { loadMarks, marks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote } from './notes.js';
-import { undo, redo, thumb } from './ink.js';
+import { undo, redo } from './ink.js';
 import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools

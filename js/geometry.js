@@ -87,3 +87,41 @@ export function lineTo(p, x, y, tol = 0.12) {
   const pr = p.length > 3 ? p.filter((_, i) => i % 3 === 2).reduce((a, b) => a + b, 0) / (p.length / 3) : p[2];
   return [p[0], p[1], Math.round(pr * 100) / 100, Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(pr * 100) / 100];
 }
+
+// ---- scribble out (page and sticky notes)
+// Scribble out: a quick back-and-forth zigzag (5+ sharp turns, the path far longer than its box).
+function isScribble(p) {
+  const n = p.length / 3; if (n < 12) return false;
+  const bb = bbox(p), w = bb[2] - bb[0], h = bb[3] - bb[1];
+  if (Math.max(w, h) < 12 || pathLength(p) < 3.5 * Math.hypot(w, h)) return false;
+  // count sharp reversals along the main axis
+  const ax = w >= h ? 0 : 1, minAmp = Math.max(w, h) * 0.3;
+  let dir = 0, ext = p[ax], turns = 0;
+  for (let i = 3; i < p.length; i += 3) {
+    const v = p[i + ax];
+    if (!dir) { if (Math.abs(v - ext) >= minAmp) { dir = Math.sign(v - ext); ext = v; } else if (Math.abs(v - p[ax]) < 1) ext = p[ax]; continue; }
+    if ((v - ext) * dir > 0) ext = v;
+    else if ((ext - v) * dir >= minAmp) { turns++; dir = -dir; ext = v; }
+  }
+  return turns >= 5;
+}
+
+// A scribble anywhere in the stroke counts: scribble in one spot, then keep going with a line, and the
+// whole path erases what it touches. Look at stretches of the stroke for one that is a scribble.
+export function hasScribble(p) {
+  if (isScribble(p)) return true;
+  const n = p.length / 3, step = Math.max(1, Math.floor(n / 60));
+  for (let i = 0; i + 12 <= n; i += step)
+    for (let j = i + 12; j <= n; j += step) {
+      const q = p.slice(i * 3, j * 3);
+      if (isScribble(q)) return true;
+      if (pathLength(q) > 1500) break;
+    }
+  return false;
+}
+
+export function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}

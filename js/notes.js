@@ -1,8 +1,8 @@
 // Sticky notes: a small icon on the page that opens a side panel with typed text and a handwriting area.
 // A note: {id, x, y, z, a (verse anchor), t (typed text), s (strokes, in note units), h (drawing height)}.
 // The drawing area is NOTE_W units wide and scaled to the panel, so it looks the same on any screen.
-import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneOf, emit, on, els, refName, show, ask } from './core.js';
-import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo } from './geometry.js';
+import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
+import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist } from './geometry.js';
 
 export const ICON = 40;                  // icon size, page units
 const NOTE_W = 600, MORE = 400;
@@ -80,6 +80,24 @@ function removeNote(page, n) {
 // ---- the note panel
 let open = null;                         // { page, n, target, svg }
 const panel = $('#note'), body = $('#noteBody');
+
+// An open note never covers the page: beside it when the screen is wide enough for both, otherwise along the
+// bottom with the page above (same idea as the Study panel). The note's icon is kept in view.
+function dockNote() {
+  const on = !panel.hidden, side = on && innerWidth >= 1100, cl = document.body.classList;
+  const was = [cl.contains('notedock'), cl.contains('notedock-bottom'), document.body.style.getPropertyValue('--noteW')];
+  cl.toggle('notedock', side); cl.toggle('notedock-bottom', on && !side);
+  if (side) document.body.style.setProperty('--noteW', panel.offsetWidth + 'px');
+  if (was[0] === side && was[1] === (on && !side) && was[2] === document.body.style.getPropertyValue('--noteW')) return;
+  emit('resized');
+  const ic = open && iconEls.get(open.n);
+  if (ic) requestAnimationFrame(() => {
+    const sc = document.querySelector('#scroll'), r = ic.getBoundingClientRect(), s = sc.getBoundingClientRect();
+    if (r.top < s.top + 10 || r.bottom > s.bottom - 10) sc.scrollTop += r.top - s.top - s.height * 0.3;
+  });
+}
+new MutationObserver(dockNote).observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });
+addEventListener('resize', dockNote);
 
 // opt (sermon pages, sermons.js): {title, head(el) fills a header above the text, onClose(), onDelete()}.
 // `page` is then a stand-in with changed() that saves the sermon.
@@ -170,7 +188,7 @@ body.addEventListener('pointerdown', e => {
   e.preventDefault();
   body.setPointerCapture(e.pointerId);
   const [x, y] = toNote(e);
-  if (st.tool === 'erase' || (e.pointerType === 'pen' && (e.buttons & 34))) { cur = { erase: true, removed: [] }; eraseAt(x, y); return; }
+  if (st.tool === 'erase' || penButton(e)) { cur = { erase: true, removed: [], last: null }; eraseAt(x, y); return; }
   const t = st.tool === 'hl' ? 'hl' : 'pen';
   cur = { t, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(x), r1(y), r2(pressureOf(e))] };
   open.target.addStrokeEl(cur, true);
@@ -207,6 +225,7 @@ function end(e) {
     if (cur.removed.length) { emit('undoPush', { del: cur.removed }); target.changed(); }
   } else {
     draw();
+    if (cur.t === 'pen' && !cur.straight && $('#scribbleErase').checked && scribbleOut(cur, n, target)) { cur = null; return; }
     delete cur.straight;
     cur.bb = bbox(cur.p);
     n.s.push(cur);
@@ -218,13 +237,39 @@ function end(e) {
 }
 body.addEventListener('pointerup', end);
 body.addEventListener('pointercancel', end);
+// Sweeps from the last point (fast swipes don't skip ink) and tests stroke segments, not just points.
 function eraseAt(x, y) {
+  const last = cur.last || [x, y]; cur.last = [x, y];
+  const k = Math.max(1, Math.ceil(Math.hypot(x - last[0], y - last[1]) / 4));
+  for (let i = 1; i <= k; i++) eraseHit(last[0] + (x - last[0]) * i / k, last[1] + (y - last[1]) * i / k);
+}
+const hits = (s, x, y, r) => s.p.length < 6 ? Math.hypot(s.p[0] - x, s.p[1] - y) < r :
+  s.p.some((_, j) => j % 3 === 0 && j + 5 < s.p.length && segDist(x, y, s.p[j], s.p[j + 1], s.p[j + 3], s.p[j + 4]) < r);
+function eraseHit(x, y) {
   const { n, target } = open, R = 10;
   for (let i = n.s.length - 1; i >= 0; i--) {
     const s = n.s[i], b = s.bb, r = R + s.w / 2;
     if (x < b[0] - r || x > b[2] + r || y < b[1] - r || y > b[3] + r) continue;
-    for (let j = 0; j < s.p.length; j += 3) {
-      if (Math.hypot(s.p[j] - x, s.p[j + 1] - y) < r) { cur.removed.push({ page: target, s }); n.s.splice(i, 1); els.get(s).remove(); break; }
-    }
+    if (hits(s, x, y, r)) { cur.removed.push({ page: target, s }); n.s.splice(i, 1); els.get(s).remove(); }
   }
+}
+// Scribble out inside the note: a stroke with a scribble in it deletes the ink its whole path touches.
+function scribbleOut(s, n, target) {
+  if (!hasScribble(s.p)) return false;
+  const removed = [], sb = bbox(s.p), q = [];
+  for (let k = 0; k + 3 < s.p.length; k += 3) {
+    const [ax, ay, bx, by] = [s.p[k], s.p[k + 1], s.p[k + 3], s.p[k + 4]], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+    for (let i = 0; i < m; i++) q.push(ax + (bx - ax) * i / m, ay + (by - ay) * i / m);
+  }
+  for (let i = n.s.length - 1; i >= 0; i--) {
+    const o = n.s[i], b = o.bb, r = 4 + o.w / 2;
+    if (sb[2] < b[0] - r || sb[0] > b[2] + r || sb[3] < b[1] - r || sb[1] > b[3] + r) continue;
+    let hit = false;
+    for (let k = 0; !hit && k < q.length; k += 2) hit = hits(o, q[k], q[k + 1], r);
+    if (hit) { removed.push({ page: target, s: o }); n.s.splice(i, 1); els.get(o).remove(); }
+  }
+  if (!removed.length) return false;
+  els.get(s).remove();
+  emit('undoPush', { del: removed }); target.changed();
+  return true;
 }

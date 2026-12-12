@@ -504,6 +504,10 @@ body.nored .wj { color: inherit !important; }
 .smark.linked { background: var(--c-5a7d9a); }
 .smark svg { width: 100%; height: 100%; display: block; fill: none; stroke: var(--c-fff); stroke-width: 2.2; stroke-linecap: round; }
 #note.sermon { width: min(820px, 100vw); }
+body.notedock #stage { right: var(--noteW, min(720px, 100vw)); }
+body.notedock #note { box-shadow: -1px 0 0 var(--line); }
+body.notedock-bottom #stage { bottom: 50vh; }
+body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
 .shead { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; font: 14px system-ui, sans-serif; }
 .shead input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--c-fff); color: var(--ink); font: inherit; }
 .shead .stitle { font: 600 18px Georgia, serif; }
