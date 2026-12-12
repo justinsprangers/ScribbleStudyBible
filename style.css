@@ -589,3 +589,29 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
 .xrrow { display: flex; gap: 4px; align-items: stretch; }
 .xrrow .xr { flex: 1; }
 .xrrow .xrcmp { flex: none; align-self: center; }
+
+/* Print / Save as PDF (print.js): pages built off screen at full size, then only they are printed */
+#printSheet input[type=number] { width: 4.2em; }
+#printSheet label { display: block; margin: 6px 0; }
+#prGo { margin-top: 8px; background: var(--accent); color: var(--c-fff); border-color: var(--accent); text-align: center; width: 100%; }
+#printDoc { position: absolute; left: -30000px; top: 0; width: 1080px; }
+#printDoc .sticky { --ico: 34px; }
+#printDoc .page .text { padding-bottom: 30px; }   /* no writing space under the chapter on paper (ink below still fits: min-height) */
+#printDoc .pnum { position: absolute; right: -6px; top: -8px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: var(--c-fff); font: 700 12px/18px system-ui, sans-serif; text-align: center; }
+#printDoc .pnotes { width: 1080px; padding: 6px 40px 30px; box-sizing: border-box; font: 18px/1.5 Georgia, "Times New Roman", serif; }
+#printDoc .pnotes h3 { font-size: 22px; margin: 10px 0; }
+#printDoc .pnote { break-inside: avoid; margin: 0 0 16px; padding: 8px 12px; border-left: 4px solid var(--accent); background: var(--c-fdf3dc); }
+#printDoc .pnote .pt { margin-top: 4px; }
+#printDoc .pnote .ph { display: block; width: 600px; max-width: 100%; height: auto; margin-top: 6px; }
+@media print {
+  @page { margin: 0.45in; }
+  body > *:not(#printDoc):not(#svgDefs) { display: none !important; }
+  html, body { background: var(--c-fff) !important; overflow: visible !important; height: auto !important; }
+  #printDoc { position: static; left: 0; width: auto; }
+  #printDoc .page, #printDoc .pnotes { zoom: 0.65; box-shadow: none; margin: 0 0 24px; }   /* 1080 x 0.65 = 702 px: fits A4 and Letter */
+  #printDoc.breaks .page:not(:first-child) { break-before: page; }
+  #printDoc .page { break-inside: auto; }
+  #printDoc h2, #printDoc .title { break-after: avoid; }
+  #printDoc p { orphans: 3; widows: 3; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

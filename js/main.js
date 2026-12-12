@@ -32,6 +32,7 @@ import './sermons.js';
 import './mystuff.js';
 import './sync.js';
 import './reading.js';
+import './print.js';
 import { setTool, applySide } from './ui.js';
 
 setTool('pen');
