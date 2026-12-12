@@ -196,6 +196,32 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => {
 });
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.hidden = true; }));
 $('#menuBtn').onclick = () => show('menu');
+// Settings screen: the section list (sidebar, or chips on phones) jumps to a section and follows the scroll.
+{
+  const nav = $('#setNav'), main = $('#setMain'), secs = [...main.querySelectorAll('.set-sec')];
+  nav.innerHTML = secs.map(s => `<button data-sec="${s.id}">${esc(s.dataset.title)}</button>`).join('');
+  let lockTo = null, lockT = 0;
+  const mark = () => {
+    if (lockTo) { for (const b of nav.children) b.classList.toggle('on', b.dataset.sec === lockTo); return; }
+    const y = main.scrollTop + 40;
+    let cur = secs[0];
+    for (const s of secs) if (s.offsetTop <= y) cur = s;
+    if (main.scrollTop + main.clientHeight >= main.scrollHeight - 4) cur = secs.at(-1);
+    for (const b of nav.children) {
+      const on = b.dataset.sec === cur.id;
+      if (on && !b.classList.contains('on') && nav.scrollWidth > nav.clientWidth) b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      b.classList.toggle('on', on);
+    }
+  };
+  nav.onclick = e => {
+    const b = e.target.closest('[data-sec]'); if (!b) return;
+    lockTo = b.dataset.sec; mark();                         // the tapped section stays marked while it scrolls there
+    clearTimeout(lockT); lockT = setTimeout(() => { lockTo = null; }, 900);
+    main.scrollTo({ top: $('#' + b.dataset.sec).offsetTop - 8, behavior: 'smooth' });
+  };
+  main.addEventListener('scroll', mark, { passive: true });
+  new MutationObserver(() => { if (!$('#menu').hidden) mark(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
+}
 $('#helpBtn').onclick = () => { show('menu', false); show('help'); };
 
 // ---- book / chapter picker
