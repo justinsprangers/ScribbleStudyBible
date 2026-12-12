@@ -89,21 +89,36 @@ export function lineTo(p, x, y, tol = 0.12) {
 }
 
 // ---- scribble out (page and sticky notes)
-// Scribble out: a quick back-and-forth zigzag (5+ sharp turns, the path far longer than its box).
+// Scribble out: at least SCRIBBLE_PASSES back-and-forth passes on top of one another (each covering most
+// of the scribble's width, all overlapping the same stretch), the path far longer than its box. Joined
+// handwriting ("above", "minimum") has reversals too, but its passes march along instead of overlapping.
+export const SCRIBBLE_PASSES = 5;
 function isScribble(p) {
   const n = p.length / 3; if (n < 12) return false;
   const bb = bbox(p), w = bb[2] - bb[0], h = bb[3] - bb[1];
   if (Math.max(w, h) < 12 || pathLength(p) < 3.5 * Math.hypot(w, h)) return false;
-  // count sharp reversals along the main axis
-  const ax = w >= h ? 0 : 1, minAmp = Math.max(w, h) * 0.3;
-  let dir = 0, ext = p[ax], turns = 0;
+  // Turning points along the main axis (a reversal must go back at least 30% of the width).
+  const ax = w >= h ? 0 : 1, span = Math.max(w, h), minAmp = span * 0.3;
+  const ends = [p[ax]];
+  let dir = 0, ext = p[ax];
   for (let i = 3; i < p.length; i += 3) {
     const v = p[i + ax];
-    if (!dir) { if (Math.abs(v - ext) >= minAmp) { dir = Math.sign(v - ext); ext = v; } else if (Math.abs(v - p[ax]) < 1) ext = p[ax]; continue; }
+    if (!dir) { if (Math.abs(v - ext) >= minAmp) dir = Math.sign(v - ext); ext = dir ? v : ext; continue; }
     if ((v - ext) * dir > 0) ext = v;
-    else if ((ext - v) * dir >= minAmp) { turns++; dir = -dir; ext = v; }
+    else if ((ext - v) * dir >= minAmp) { ends.push(ext); dir = -dir; ext = v; }
   }
-  return turns >= 5;
+  ends.push(ext);
+  // Longest run of consecutive passes that each cover 55%+ of the width and all share 40%+ of it.
+  let run = 0, lo = -Infinity, hi = Infinity;
+  for (let k = 1; k < ends.length; k++) {
+    const a = Math.min(ends[k - 1], ends[k]), b = Math.max(ends[k - 1], ends[k]);
+    if (b - a < span * 0.55) { run = 0; lo = -Infinity; hi = Infinity; continue; }
+    const nlo = Math.max(lo, a), nhi = Math.min(hi, b);
+    if (run && nhi - nlo < span * 0.4) { run = 1; lo = a; hi = b; continue; }
+    run++; lo = nlo; hi = nhi;
+    if (run >= SCRIBBLE_PASSES) return true;
+  }
+  return false;
 }
 
 // A scribble anywhere in the stroke counts: scribble in one spot, then keep going with a line, and the
