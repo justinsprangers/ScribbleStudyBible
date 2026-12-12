@@ -2,7 +2,7 @@
 export const $ = s => document.querySelector(s);
 export const B = window.BIBLE.books;
 export const NT_START = B.findIndex(b => b.code === 'MAT');
-export const PAGE_W = 1000;
+export const PAGE_W = 1080;
 export const MAX_W = 1150;               // at 100 % zoom, don't scale the page past this width
 export const GAP = 36;                   // space between chapter pages when scrolling through chapters (page units)
 export const LAYOUT = 2;                 // 1 = margin on the right (old), 2 = margin on the left
@@ -16,8 +16,12 @@ export const HL_WIDTHS = [14, 22, 32];
 // With the margin on the right, each column is drawn shifted (margin +680, text −320), which only works
 // cleanly for ink that stays inside one column. That's what "Keep ink inside its column" enforces.
 export const SPLIT = 340;
-export const ZONE = { m: [3, 317], t: [343, 997] };
-const RIGHT_DX = { m: 680, t: -320 };
+// Saved positions use one fixed layout (margin from 0, text column from 340), whatever is on screen, so
+// notes stay put across settings and devices. The margin was widened from 320 to 400 (Dec 2026): the page
+// grew by 80, the text column moved right by 80 on screen, and the margin's saved range grew to 0-400.
+// SPLIT stays 340 for old items saved without a zone (they were all drawn in the 320-wide margin).
+export const ZONE = { m: [3, 397], t: [343, 997] };
+const LEFT_DX = { m: 0, t: 80 }, RIGHT_DX = { m: 680, t: -320 };
 
 // ---- state (one place, so modules share it)
 export const st = {
@@ -62,8 +66,8 @@ export function neighbor(b, c, d) {
 }
 
 // ---- columns
-export const offX = z => st.side === 'right' ? RIGHT_DX[z] : 0;
-export const zoneAtScreen = x => st.side === 'right' ? (x >= 660 ? 'm' : 't') : (x < SPLIT ? 'm' : 't');
+export const offX = z => (st.side === 'right' ? RIGHT_DX : LEFT_DX)[z];
+export const zoneAtScreen = x => st.side === 'right' ? (x >= 660 ? 'm' : 't') : (x < 420 ? 'm' : 't');
 export const zoneOf = o => o.z || ((o.bb ? (o.bb[0] + o.bb[2]) / 2 : o.x + o.w / 2) < SPLIT ? 'm' : 't');
 export const clampX = (x, z) => st.contain ? Math.min(ZONE[z][1], Math.max(ZONE[z][0], x)) : x;
 

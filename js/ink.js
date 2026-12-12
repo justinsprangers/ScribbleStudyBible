@@ -33,10 +33,10 @@ scroller.addEventListener('pointerdown', e => {
   e.preventDefault();
   scroller.setPointerCapture(e.pointerId);
   const [x, y] = page.toPage(e);
+  // Pen side button, eraser end or the thumb eraser erase, whatever tool is picked.
+  if (st.tool === 'erase' || penButton(e)) { startErase(e); return; }
   if (st.tool === 'text') return textTap(page, x, y);
   if (st.tool === 'note') return noteTap(page, x, y);
-  // S Pen side button or eraser end erase, whatever tool is picked.
-  if (st.tool === 'erase' || penButton(e)) { startErase(e); return; }
   if (st.tool === 'lasso') { cur = { lasso: true }; return lassoDown(page, x, y); }
   const t = st.tool, z = zoneAtScreen(x);
   cur = { t, z, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(y), r2(pressureOf(e))] };
@@ -183,7 +183,9 @@ function scribbleOut(s, page) {
 // Some devices only report the button while the pen hovers and drop it on contact, so a hover with the
 // button held is remembered until the pen touches down (or hovers again without it).
 let hoverBtn = false;
-const penButton = e => e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && hoverBtn));
+export const thumb = { held: false, used: false };   // the on-screen thumb eraser (ui.js)
+const penButton = e => (thumb.held && e.pointerType !== 'touch' && (thumb.used = true)) ||
+  (e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && hoverBtn)));
 scroller.addEventListener('pointermove', e => { if (e.pointerType === 'pen' && !cur && !e.pressure) hoverBtn = !!(e.buttons & 34); }, true);
 scroller.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') hoverBtn = false; });
 function startErase(e) { cur = { erase: true, removed: [], last: null }; eraseAt(e); }

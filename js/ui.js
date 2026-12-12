@@ -6,7 +6,7 @@ import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './v
 import { loadMarks, marks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote } from './notes.js';
-import { undo, redo } from './ink.js';
+import { undo, redo, thumb } from './ink.js';
 import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools
@@ -81,6 +81,26 @@ $('#scrollMode').checked = st.mode === 'scroll';
 $('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
 $('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
 $('#fingerDraw').onchange = () => localStorage.setItem('ib.finger', $('#fingerDraw').checked ? '1' : '0');
+// Thumb eraser: hold = the pen erases (any tool); quick tap = toggle the eraser tool.
+{
+  const btn = $('#thumbErase'), sel = $('#thumbSide');
+  const def = matchMedia('(pointer: coarse)').matches ? 'left' : 'off';
+  const place = () => { const v = localStorage.getItem('ib.thumb') || def; sel.value = v; btn.hidden = v === 'off'; btn.classList.toggle('right', v === 'right'); };
+  sel.onchange = () => { localStorage.setItem('ib.thumb', sel.value); place(); };
+  place();
+  let t0 = 0, prevTool = 'pen';
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) { } thumb.held = true; thumb.used = false; t0 = e.timeStamp; btn.classList.add('held'); });
+  const up = e => {
+    if (!thumb.held) return;
+    thumb.held = false; btn.classList.remove('held');
+    if (e.type === 'pointerup' && !thumb.used && e.timeStamp - t0 < 400) {
+      if (st.tool === 'erase') setTool(prevTool === 'erase' ? 'pen' : prevTool); else { prevTool = st.tool; setTool('erase'); }
+    }
+  };
+  btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  on('tool', t => btn.classList.toggle('on', t === 'erase'));
+}
 $('#scribbleErase').checked = localStorage.getItem('ib.scribble') !== '0';
 $('#scribbleErase').onchange = () => localStorage.setItem('ib.scribble', $('#scribbleErase').checked ? '1' : '0');
 

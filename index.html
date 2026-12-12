@@ -46,6 +46,7 @@
 
 <div id="stage">
   <div id="scroll"><div id="sizer"><div id="doc"></div></div></div>
+  <button id="thumbErase" title="Thumb eraser: hold it and the pen erases; tap it to switch the eraser on or off" aria-label="Thumb eraser" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20 3.6 15.1a1.5 1.5 0 0 1 0-2.1L13 3.6a1.5 1.5 0 0 1 2.1 0l5.3 5.3a1.5 1.5 0 0 1 0 2.1L11.5 20Z"/><path d="m8 9 7 7"/><path d="M8.5 20H21"/></svg></button>
 </div>
 
 <aside id="results" class="drawer left" hidden>
@@ -102,6 +103,8 @@
   <label class="chk"><input id="scrollMode" type="checkbox"> Scroll through chapters (off = one chapter at a time, use ‹ › to turn)</label>
   <label class="chk"><input id="lockZoom" type="checkbox"> Lock zoom: always fit the page to the screen width (no pinch zoom or side-to-side panning)</label>
   <label class="chk"><input id="fingerDraw" type="checkbox"> Draw with finger too (off = finger scrolls, pen draws)</label>
+  <label>Thumb eraser <select id="thumbSide"><option value="left">Bottom left</option><option value="right">Bottom right</option><option value="off">Off</option></select></label>
+  <p class="fine">A button to hold with your other hand: while it's held, the pen erases. A quick tap switches the eraser tool on or off.</p>
   <label class="chk"><input id="scribbleErase" type="checkbox"> Scribble out to erase (zigzag over pen ink to delete it)</label>
   <h3>Your own API.Bible key (optional)</h3>
   <p class="fine">The NIV, ESV, NASB and CSB work without a key (online only). Only add a key of your own to use other API.Bible translations. It stays on this device.</p>
@@ -113,7 +116,7 @@
 <div id="help" class="modal" hidden><div class="sheet">
   <div class="dhead"><b>How to use Scribble</b><button class="close" data-close="help">✕</button></div>
   <div class="helptext">
-    <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Settings ⚙ → Margin side picks left or right). To erase without switching tools, scribble back and forth over pen ink (Settings ⚙ → Scribble out to erase). Pens whose side button reaches the browser (many Windows pens, some tablets) can also hold it to erase; Galaxy tablets keep the S Pen button for themselves.</p>
+    <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Settings ⚙ → Margin side picks left or right). To erase without switching tools, hold the round <i>thumb eraser</i> button (bottom corner) while you use the pen, or scribble back and forth over pen ink. A quick tap on the thumb eraser switches the eraser on or off; Settings ⚙ moves it to the other corner or hides it. Pens whose side button reaches the browser (many Windows pens, some tablets) can also hold it to erase; Galaxy tablets keep the S Pen button for themselves.</p>
     <p><b>Tools:</b> ✎ pen, ▮ highlighter (goes under the words; ⟶ makes it snap straight, on by default), eraser (removes whole strokes), T text box, colors, ● pen width, ↶ ↷ undo/redo. Keyboard: P, H, E, T, Ctrl+Z, Ctrl+Y.</p>
     <p><b>Text boxes:</b> pick T, tap where you want it, and type. Tap a box to edit it; while editing, drag "⠿ move" to move it, "⇔" to change its width, ✕ to delete. The size menu and colors change the box you're editing. Empty boxes disappear.</p>
     <p><b>Sticky notes:</b> pick the note tool (next to T) and tap where you want one. A small note icon stays on the page; tap it any time to open it. Inside, type at the top and write or draw below with the same pen, highlighter and eraser (↶ ↷ work too). "More space" adds room. Closing an empty note removes it; 🗑 deletes one. To move a note, pick the note tool and drag it.</p>

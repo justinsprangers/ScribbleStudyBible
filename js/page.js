@@ -18,9 +18,9 @@ export class ChapterPage {
     this.h = 0; this.dirty = false;
     const el = this.el = document.createElement('div');
     el.className = 'page';
-    el.innerHTML = `<div class="margin"></div><svg class="layer hlL" width="1000" height="100"></svg>` +
+    el.innerHTML = `<div class="margin"></div><svg class="layer hlL" width="${PAGE_W}" height="100"></svg>` +
       `<h1 class="title">${refName(b, c)}${this.tr !== 'bsb' || st.nb !== 'main' ? ` <small>${esc(st.nbLabel || '')}</small>` : ''}</h1><div class="text"></div>` +
-      `<svg class="layer penL" width="1000" height="100"></svg><div class="boxes"></div><div class="notes"></div>`;
+      `<svg class="layer penL" width="${PAGE_W}" height="100"></svg><div class="boxes"></div><div class="notes"></div>`;
     this.text = el.querySelector('.text');
     this.hlL = el.querySelector('.hlL'); this.penL = el.querySelector('.penL');
     this.boxL = el.querySelector('.boxes'); this.noteL = el.querySelector('.notes');

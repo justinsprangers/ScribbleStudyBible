@@ -123,6 +123,13 @@ button.on { background: var(--c-fff); border-color: var(--line); box-shadow: 0 1
 #q { width: 100%; padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--c-fff); }
 #tools { display: flex; align-items: center; gap: 2px; }
 #swatches { display: flex; gap: 3px; margin: 0 4px; }
+#thumbErase { position: absolute; left: 14px; bottom: 18px; z-index: 6; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--bar); border: 1px solid var(--line); box-shadow: 0 2px 8px #0003; color: var(--ink); opacity: .85;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#thumbErase.right { left: auto; right: 14px; }
+#thumbErase.on { border-color: var(--accent); color: var(--accent); }
+#thumbErase.held { background: var(--accent); color: var(--c-fff); opacity: 1; }
+body.readonly #thumbErase { display: none; }
 #toolExtra { display: grid; align-items: center; justify-items: center; }
 #toolExtra > * { grid-area: 1 / 1; }
 .sw { width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%;
@@ -138,22 +145,22 @@ body.zlock #zoom { display: none; }
 #zoomPct { font-size: 12px; min-width: 48px; padding: 6px 2px; }
 #tsize { border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: var(--c-fff); }
 
-/* Each chapter page is laid out at a fixed 1000 px width; #doc (all loaded pages) is scaled with transform,
+/* Each chapter page is laid out at a fixed 1080 px width; #doc (all loaded pages) is scaled with transform,
    so line breaks never change with screen size or zoom and ink stays put.
    Stacking inside a page: margin, highlights, text, pen ink, text boxes. */
 #scroll { overflow-anchor: none; }
-#doc { position: absolute; left: 0; top: 0; width: 1000px; transform-origin: 0 0; }
-.page { position: relative; width: 1000px; background: var(--c-fffdf8); box-shadow: 0 1px 6px #0002; margin-bottom: 36px;
+#doc { position: absolute; left: 0; top: 0; width: 1080px; transform-origin: 0 0; }
+.page { position: relative; width: 1080px; background: var(--c-fffdf8); box-shadow: 0 1px 6px #0002; margin-bottom: 36px;
   font-family: "Noto Serif", Georgia, "Times New Roman", serif; font-size: 21px; line-height: 1.6; }
-.page .margin { position: absolute; top: 0; bottom: 0; left: 0; width: 320px; border-right: 1px solid var(--c-e6dcc8);
+.page .margin { position: absolute; top: 0; bottom: 0; left: 0; width: 400px; border-right: 1px solid var(--c-e6dcc8);
   background: repeating-linear-gradient(var(--c-fbf6ea) 0 32.6px, var(--c-ece3d0) 32.6px 33.6px); }
 .layer { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .hlL { z-index: 1; }
 .page .title, .page .text { position: relative; z-index: 2; }
 .penL { z-index: 3; }
-.boxes { position: absolute; left: 0; top: 0; width: 1000px; z-index: 4; }
-.page .title { margin: 0; padding: 36px 40px 6px 360px; font-size: 34px; font-weight: 600; }
-.page .text { margin-left: 360px; width: 600px; padding-bottom: 420px; user-select: none; -webkit-user-select: none; }
+.boxes { position: absolute; left: 0; top: 0; width: 1080px; z-index: 4; }
+.page .title { margin: 0; padding: 36px 40px 6px 440px; font-size: 34px; font-weight: 600; }
+.page .text { margin-left: 440px; width: 600px; padding-bottom: 420px; user-select: none; -webkit-user-select: none; }
 body.mode-scroll .page .text { padding-bottom: 120px; }
 .text p { margin: 0 0 .55em; text-indent: 1.2em; }
 .text p.q1, .text p.q2 { margin: 0; text-indent: -1.2em; padding-left: 2.4em; }
@@ -238,7 +245,7 @@ mark { background: var(--c-ffe58a); }
 .hit .bar { display: block; height: 3px; background: var(--c-d9c3a0); border-radius: 2px; margin: 2px 0 4px; }
 
 /* Sticky notes */
-.notes { position: absolute; left: 0; top: 0; width: 1000px; z-index: 5; }
+.notes { position: absolute; left: 0; top: 0; width: 1080px; z-index: 5; }
 .sticky { position: absolute; width: var(--ico, 40px); height: var(--ico, 40px); cursor: pointer; touch-action: none; filter: drop-shadow(0 1px 1.5px var(--c-0004)); }
 .sticky svg { width: 100%; height: 100%; display: block; }
 .sticky.empty .lines { display: none; }
