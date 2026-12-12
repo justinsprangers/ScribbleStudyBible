@@ -136,14 +136,14 @@ function commitStroke(s, page = s._page) {
   page.changed();
   page.fit();
 }
-// Scribble out: a quick back-and-forth pen zigzag (4+ sharp turns, the path far longer than its box)
+// Scribble out: a quick back-and-forth pen zigzag (5+ sharp turns, the path far longer than its box)
 // deletes the ink it covers and is not kept itself. A zigzag over nothing stays as ink.
 function isScribble(p) {
-  const n = p.length / 3; if (n < 9) return false;
+  const n = p.length / 3; if (n < 12) return false;
   const bb = bbox(p), w = bb[2] - bb[0], h = bb[3] - bb[1];
-  if (Math.max(w, h) < 10 || pathLength(p) < 2.6 * Math.hypot(w, h)) return false;
+  if (Math.max(w, h) < 12 || pathLength(p) < 3.5 * Math.hypot(w, h)) return false;
   // count sharp reversals along the main axis
-  const ax = w >= h ? 0 : 1, minAmp = Math.max(w, h) * 0.25;
+  const ax = w >= h ? 0 : 1, minAmp = Math.max(w, h) * 0.3;
   let dir = 0, ext = p[ax], turns = 0;
   for (let i = 3; i < p.length; i += 3) {
     const v = p[i + ax];
@@ -151,7 +151,7 @@ function isScribble(p) {
     if ((v - ext) * dir > 0) ext = v;
     else if ((ext - v) * dir >= minAmp) { turns++; dir = -dir; ext = v; }
   }
-  return turns >= 4;
+  return turns >= 5;
 }
 function scribbleOut(s, page) {
   if (!isScribble(s.p)) return false;
@@ -162,7 +162,7 @@ function scribbleOut(s, page) {
     for (let i = 0; i < n; i++) q.push(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
   }
   for (let i = page.strokes.length - 1; i >= 0; i--) {
-    const o = page.strokes[i], dy = page.dyOf(o), b = o.bb, r = 6 + o.w / 2, sh = offX(zoneOf(o)) - offX(z);
+    const o = page.strokes[i], dy = page.dyOf(o), b = o.bb, r = 4 + o.w / 2, sh = offX(zoneOf(o)) - offX(z);
     const sb = bbox(s.p);
     if (sb[2] < b[0] + sh - r || sb[0] > b[2] + sh + r || sb[3] < b[1] + dy - r || sb[1] > b[3] + dy + r) continue;
     const p = o.p; let hit = false;
