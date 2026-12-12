@@ -39,6 +39,7 @@
   --c-fbf6ea: #fbf6ea;
   --c-fde7a6: #fde7a6;
   --c-fdf3dc: #fdf3dc;
+  --c-2b6a9e: #2b6a9e; --c-b06a12: #b06a12; --c-2f7d4f: #2f7d4f; --c-6b47b8: #6b47b8;
   --c-fdf8ec: #fdf8ec;
   --c-ffb8a3: #ffb8a3;
   --c-ffe066: #ffe066;
@@ -90,6 +91,7 @@
   --c-fbf6ea: #24231f;
   --c-fde7a6: #785a03;
   --c-fdf3dc: #2b2822;
+  --c-2b6a9e: #4f86b8; --c-b06a12: #c4842f; --c-2f7d4f: #4f9c6c; --c-6b47b8: #8b6ad0;
   --c-fdf8ec: #23211d;
   --c-ffb8a3: #7b1c00;
   --c-ffe066: #ae8b00;
@@ -411,7 +413,37 @@ body.docked-bottom #study { top: auto; height: 45vh; width: 100vw; left: 0; righ
 .sheet.wide { width: min(1400px, 96vw); max-height: 92vh; overflow: auto; }
 .gpcols { display: grid; gap: 16px; }
 .gpcol b { display: block; color: var(--accent); font: 600 14px system-ui, sans-serif; margin-bottom: 4px; }
-#gpWideBody { padding: 4px 16px 16px; }
+#gpWideBody { padding: 4px 16px 16px; flex: 1; min-width: 0; overflow: auto; --gpfs: 14.5px; }
+#gpWideBody .gptext { font-size: var(--gpfs); }
+.gwmain { display: flex; min-height: 0; flex: 1; overflow: hidden; }
+#gwList, #gwSide, .gwsize, .gwtitle { display: none; }
+/* Gospel colors on the column headers (same as the Gospel Parallels site) */
+.gpcol .cref { display: flex; justify-content: space-between; gap: 6px; width: 100%; border: 0; border-radius: 8px 8px 0 0; padding: 7px 12px;
+  color: var(--c-fff); font: 650 14px system-ui, sans-serif; margin-bottom: 8px; }
+.gpcol .cref small { opacity: .9; }
+.gpcol.g0 .cref { background: var(--c-2b6a9e); } .gpcol.g1 .cref { background: var(--c-b06a12); }
+.gpcol.g2 .cref { background: var(--c-2f7d4f); } .gpcol.g3 .cref { background: var(--c-6b47b8); }
+.gpcol { border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+.gpcol .gptext { padding: 0 12px 12px; }
+/* Full screen: passage list on the left, big title, columns filling the width */
+#gpWide.full { background: none; }
+#gpWide.full .sheet.wide { width: 100vw; height: 100vh; max-height: none; border-radius: 0; overflow: hidden; }
+#gpWide.full #gwSide, #gpWide.full .gwsize, #gpWide.full .gwtitle { display: inline-flex; }
+#gpWide.full .gwtitle { display: block; font: 600 26px Georgia, "Times New Roman", serif; margin: 6px 0 2px; }
+#gpWide.full #gwList { display: block; width: 300px; flex: none; overflow: auto; border-right: 1px solid var(--line); padding-bottom: 20px; }
+#gpWide.full.noside #gwList { display: none; }
+#gpWide.full #gpWideBody { padding: 8px 22px 30px; }
+#gpWide.full .gpcols { gap: 16px; }
+#gwList .grp { padding: 10px 12px 3px; font: 650 11.5px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .5px; color: var(--c-666); }
+#gwList .it { display: flex; gap: 8px; width: 100%; text-align: left; padding: 5px 12px; border: 0; border-left: 3px solid transparent; border-radius: 0; font-size: 13.5px; line-height: 1.35; min-height: 0; }
+#gwList .it.on { background: var(--c-fdf3dc); border-left-color: var(--accent); }
+#gwList .it span:first-child { flex: 1; }
+.dots { display: flex; gap: 2px; flex: none; padding-top: 2px; }
+.dots i { width: 14px; height: 14px; border-radius: 3px; font: 700 9px/14px system-ui, sans-serif; text-align: center; color: var(--c-fff); font-style: normal; }
+.dots i.g0 { background: var(--c-2b6a9e); } .dots i.g1 { background: var(--c-b06a12); } .dots i.g2 { background: var(--c-2f7d4f); } .dots i.g3 { background: var(--c-6b47b8); }
+.dots i.off { background: none; box-shadow: inset 0 0 0 1px var(--line); color: transparent; }
+@media (max-width: 900px) { #gpWide.full #gwList { position: absolute; z-index: 2; top: 48px; bottom: 0; left: 0; background: var(--c-fff); box-shadow: 0 0 16px var(--c-0003); }
+  #gpWide.full .gwmain { position: relative; } }
 
 /* Gospel synopsis: shared / unique wording (same scheme as the GospelParallels tool) */
 :root { --sh-all: var(--c-fde7a6); --sh-some: var(--c-d9a640); --uq: var(--c-cfe6ff); --trace: var(--c-ffb8a3); }

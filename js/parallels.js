@@ -206,6 +206,7 @@ let cur = 0, navGo = null;
 export function setSynopsisNav(go) { navGo = go; }
 export async function openSynopsis(i) {
   cur = i; show('gpWide');
+  if (localStorage.getItem('ib.gpFull') === '1' && !$('#gpWide').classList.contains('full')) return setFull(true);   // reopen the way you left it
   await drawSynopsis();
 }
 async function drawSynopsis() {
@@ -218,6 +219,7 @@ async function drawSynopsis() {
       <button class="mini" id="gwNext" title="Next passage (→)">›</button>
       <input id="gwFind" type="search" placeholder="Find: a story, Mark 4:35, &quot;son of man&quot;">
       ${controls()}</div>
+    <h2 class="gwtitle">${esc(p.t)}</h2>
     <div class="fine">${esc(p.s)}${p.n ? ' · ' + esc(p.n) : ''}</div>
     <p class="fine gplegend"></p><div class="gpcols"><p class="fine">Loading…</p></div>`;
   $('#gwPick').onchange = e => { cur = +e.target.value; drawSynopsis(); };
@@ -225,13 +227,14 @@ async function drawSynopsis() {
   $('#gwNext').onclick = () => { if (cur < all.length - 1) { cur++; drawSynopsis(); } };
   $('#gwFind').onkeydown = e => { if (e.key === 'Enter') find(all, e.target.value); };
   bindControls(body, drawSynopsis);
+  drawList(all);
   let accs;
   try { accs = (await Promise.all(p.r.map((rs, i) => rs.length ? account(i, rs, id) : null))).filter(Boolean); }
   catch (e) { body.querySelector('.gpcols').innerHTML = `<p class="fine">${esc(e.message || "Couldn't load this text.")}</p>`; return; }
   if (all[cur] !== p) return;
   const cols = body.querySelector('.gpcols');
-  cols.style.gridTemplateColumns = `repeat(${accs.length}, minmax(240px, 1fr))`;
-  cols.innerHTML = accs.map(a => `<section class="gpcol"><button class="cref" data-g="${a.g}" title="Go there in the Bible">${NAMES[a.g]} <small>${refs(a.rs)}</small></button><div class="gptext${greek ? ' greek' : ''}" lang="${greek ? 'grc' : langOf(id, GOSPELS[a.g])}">${a.html}</div></section>`).join('');
+  cols.style.gridTemplateColumns = `repeat(${accs.length}, minmax(${$('#gpWide').classList.contains('full') ? 200 : 240}px, 1fr))`;
+  cols.innerHTML = accs.map(a => `<section class="gpcol g${a.g}"><button class="cref" data-g="${a.g}" title="Go there in the Bible">${NAMES[a.g]} <small>${refs(a.rs)}</small></button><div class="gptext${greek ? ' greek' : ''}" lang="${greek ? 'grc' : langOf(id, GOSPELS[a.g])}">${a.html}</div></section>`).join('');
   body.querySelector('.gplegend').innerHTML = legend(highlight(cols, greek), greek) +
     ` <span>${esc(textName(id))}${[...new Set(accs.flatMap(a => [...a.copy]))].map(t => ' · ' + esc(t)).join('')}</span>`;
   cols.addEventListener('click', e => wordTapIn(cols, e));
@@ -240,6 +243,43 @@ async function drawSynopsis() {
     if (navGo) navGo(GOSPELS[a.g], a.rs[0][0] - 1, a.rs[0][1]);
   });
 }
+// ---- Full screen (like the Gospel Parallels site): passage list, big title, columns side by side.
+const wide = $('#gpWide');
+const ABBR = ['Mt', 'Mk', 'Lk', 'Jn'];
+function drawList(all) {
+  const L = $('#gwList'); if (!wide.classList.contains('full')) return;
+  let sect = '', h = '';
+  all.forEach((x, i) => {
+    if (x.s !== sect) { sect = x.s; h += `<div class="grp">${esc(sect)}</div>`; }
+    h += `<button class="it${i === cur ? ' on' : ''}" data-i="${i}"><span>${esc(x.t)}</span><span class="dots">${x.r.map((r, g) => `<i class="g${g}${r.length ? '' : ' off'}">${ABBR[g][0]}</i>`).join('')}</span></button>`;
+  });
+  L.innerHTML = h;
+  L.querySelectorAll('.it').forEach(b => b.onclick = () => { cur = +b.dataset.i; if (innerWidth <= 900) wide.classList.add('noside'); drawSynopsis(); });
+  const on = L.querySelector('.it.on'); if (on) requestAnimationFrame(() => on.scrollIntoView({ block: 'nearest' }));
+}
+function setFull(f) {
+  wide.classList.toggle('full', f);
+  $('#gwFull').textContent = f ? '✕ Exit full screen' : '⛶ Full screen';
+  if (f && innerWidth <= 900) wide.classList.add('noside'); else wide.classList.remove('noside');
+  localStorage.setItem('ib.gpFull', f ? '1' : '0');
+  try {
+    if (f && !document.fullscreenElement && wide.requestFullscreen) wide.requestFullscreen().catch(() => { });
+    if (!f && document.fullscreenElement === wide) document.exitFullscreen().catch(() => { });
+  } catch (e) { }
+  drawSynopsis();
+}
+$('#gwFull').onclick = () => setFull(!wide.classList.contains('full'));
+$('#gwSide').onclick = () => { wide.classList.toggle('noside'); const on = $('#gwList .it.on'); if (on) on.scrollIntoView({ block: 'center' }); };
+const fs = () => +(localStorage.getItem('ib.gpfs') || 14.5);
+const setFs = v => { v = Math.min(26, Math.max(11, v)); localStorage.setItem('ib.gpfs', v); $('#gpWideBody').style.setProperty('--gpfs', v + 'px'); };
+$('#gwSmaller').onclick = () => setFs(fs() - 1.5);
+$('#gwBigger').onclick = () => setFs(fs() + 1.5);
+setFs(fs());
+// Leaving the browser's full screen (Esc / back) leaves the app's full view too; closing the window exits both.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && wide.classList.contains('full')) setFull(false); });
+new MutationObserver(() => { if (wide.hidden && document.fullscreenElement === wide) document.exitFullscreen().catch(() => { }); })
+  .observe(wide, { attributes: true, attributeFilter: ['hidden'] });
+
 // Find a passage by reference ("Mark 4:35", "Lk 7") or by title / words in the title.
 function find(all, q) {
   q = q.trim(); if (!q) return;

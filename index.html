@@ -138,7 +138,8 @@
     <p><b>Sermons:</b> My Stuff → Sermons → <i>New sermon</i>. Fill in the title, date, speaker, church and passages (e.g. <i>John 3:1-21; Romans 5:8</i>), then type and write below. Each sermon gets a small microphone marker beside its passages in your Bible; tap it to open the sermon. To see your BibleNotes sermons too, open <i>BibleNotes link</i> at the bottom of that tab and enter the sync address and token from BibleNotes' Settings.</p>
     <p><b>Thickness:</b> the three dots next to the colors (pen and highlighter each remember their own). <b>Straight lines:</b> draw, then hold the pen still for a moment: the line snaps straight (level if it's nearly level); keep moving before you lift to place the end.</p>
     <p><b>Commentary (Study panel):</b> pick from 19 classic commentaries; <i>About this commentary</i> says who wrote it, from what tradition, and how it's regarded. The note for the verse you're on is marked. <b>Gospels:</b> in Matthew–John, the same event in every Gospel, with shared or unique wording highlighted (tap a word to trace it); pick English or Greek. <i>Synopsis ⤢</i> opens all four in columns, where you can browse or search all 248 passages.</p>
-    <p><b>Study panel:</b> tap <i>Study</i> (top) to open it beside the page. It follows the verse you're reading; tap a verse number on the page to focus that verse (‹ › step through verses). <i>Parallel</i> shows the chapter in the translations you pick (BSB, BLB, KJV, WEB, YLT, and the NIV online); tap a verse number there to bring the page to it. <i>Cross-refs</i> lists related passages for the focus verse, most helpful first; tap one to go there and ⮌ to come back. Each book's texts download the first time you open it.</p>
+    <p><b>Gospel parallels:</b> in the Study panel's <i>Gospels</i> tab, tap <i>Synopsis ⤢</i>, then <i>⛶ Full screen</i> for the passage list and all four Gospels side by side (A− A+ change the text size, ☰ hides the list, ← → step through passages). It reopens the way you left it.</p>
+    <p><b>Study panel:</b> tap <i>Study</i> (top) to open it beside the page on a wide screen, or below it on a portrait screen. It follows the verse you're reading; tap a verse number on the page to focus that verse (‹ › step through verses). <i>Parallel</i> shows the chapter in the translations you pick (BSB, BLB, KJV, WEB, YLT, and the NIV online); tap a verse number there to bring the page to it. <i>Cross-refs</i> lists related passages for the focus verse, most helpful first; tap one to go there and ⮌ to come back. Each book's texts download the first time you open it.</p>
     <p><b>NIV, ESV, NASB, CSB:</b> pick one in the Study panel's Parallel tab, or make a notebook in it (the translation button, top left). They need internet and are never saved (the publishers' rules), so they don't work offline. Your ink always sits on the BSB page.</p>
     <p><b>Back up:</b> notes are saved in this browser on this device. Use Settings ⚙ → Export now and then, and keep the file somewhere safe (Drive). Import restores it, even on another device.</p>
     <p><b>Reading (calendar icon):</b> <i>Today</i> shows your streak, each plan's reading for today (plus any days you're behind) and where to continue. <i>Plans</i> starts a plan: Bible in a year, chronological, Old and New Testament each day, a custom plan (pick books and days or chapters a day), or a plan from a topic you type. <i>Progress</i> shows each read-through and every book; tap a book, then tap chapters to log them (pick another date to log past reading). Chapters are marked read automatically when you reach the end after reading for a while; turn that off in Settings. Your BibleTracker history can be imported at the bottom of Progress.</p>
@@ -152,8 +153,11 @@
   <div id="nbBody"></div>
 </div></div>
 <div id="gpWide" class="modal" hidden><div class="sheet wide">
-  <div class="dhead"><b>Gospel parallels</b><button class="close" data-close="gpWide">✕</button></div>
-  <div id="gpWideBody"></div>
+  <div class="dhead"><button class="mini" id="gwSide" title="Show or hide the passage list">☰</button><b>Gospel parallels</b>
+    <span class="gwsize"><button class="mini" id="gwSmaller" title="Smaller text">A−</button><button class="mini" id="gwBigger" title="Bigger text">A+</button></span>
+    <button class="mini" id="gwFull" title="Full screen: passage list and all four Gospels side by side">⛶ Full screen</button>
+    <button class="close" data-close="gpWide">✕</button></div>
+  <div class="gwmain"><nav id="gwList" aria-label="Passages"></nav><div id="gpWideBody"></div></div>
 </div></div>
 <div id="dialog" class="modal" hidden><div class="sheet small dlg">
   <p id="dlgMsg"></p><input id="dlgInput" autocomplete="off" hidden>
