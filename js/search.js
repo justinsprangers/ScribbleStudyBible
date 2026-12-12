@@ -246,6 +246,7 @@ function setTab(t) {
 }
 function search(q) {
   lastQ = q;
+  if (isOrig(q)) return origSearch(q);
   search.words = wordSearch(q);
   search.topics = topicSearch(q);
   $('#rt-words').textContent = `Words ${search.words.res.length}`;
@@ -330,4 +331,47 @@ async function openHw(h) {
   Object.assign(ring.style, { left: x0 + dx - 8 + 'px', top: y0 + dy - 8 + 'px', width: x1 - x0 + 16 + 'px', height: y1 - y0 + 16 + 'px' });
   p.el.appendChild(ring);
   setTimeout(() => ring.remove(), 2600);
+}
+
+// ---- Original-language search: a Strong's number (G26, H2617) or a Greek/Hebrew word (ἀγάπη, חֶסֶד; accents
+// and vowel points don't matter). Lists every verse with that word: Bible text (texts/strongs) and the
+// Septuagint (texts/lxxocc). Lemmas from texts/lemmas.json (build_lemmas.py).
+const ORIG = /[\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF]/;
+const isOrig = q => /^\s*[GH]\d{1,5}\s*$/i.test(q) || ORIG.test(q);
+const ofold = s => s.normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05C7]/g, '').replace(/ς/g, 'σ').toLowerCase().trim();
+let LEMMAS = null;
+const lemmas = () => LEMMAS ||= fetch('texts/lemmas.json').then(r => r.json()).catch(e => { LEMMAS = null; throw e; });
+const sgroup = id => id[0] + Math.floor(+id.slice(1) / 100);
+async function origSearch(q, pick) {
+  show('results');
+  ['words', 'topics', 'meaning', 'hw'].forEach(t => $('#rt-' + t).classList.toggle('on', t === 'words'));
+  $('#rt-words').textContent = 'Original'; $('#rt-topics').textContent = 'Topics'; 
+  const list = $('#rlist');
+  list.innerHTML = '<p class="fine">Looking up…</p>';
+  let all; try { all = await lemmas(); } catch (e) { list.innerHTML = '<p class="fine">Couldn\'t load the word list (needs a connection the first time).</p>'; return; }
+  const qs = q.trim(), id = /^[GH]\d+$/i.test(qs) ? qs[0].toUpperCase() + +qs.slice(1) : null, fq = ofold(qs);
+  const byUse = (a, b) => (b[4] || 0) - (a[4] || 0);          // most used first (חסד: the noun hesed before the verb)
+  let cands = id ? all.filter(l => l[0] === id) : all.filter(l => ofold(l[1]) === fq).sort(byUse);
+  if (!id && !cands.length) cands = all.filter(l => ofold(l[1]).startsWith(fq)).sort(byUse).slice(0, 30);
+  if (!cands.length) { list.innerHTML = `<p class="fine">No ${ORIG.test(qs) ? 'dictionary form starts with' : 'Strong\'s number'} "${esc(qs)}". Try the word's dictionary form (e.g. <i>ἀγάπη</i>, not <i>ἀγάπην</i>), or a Strong's number like <i>G26</i>.</p>`; return; }
+  const cur = cands.find(l => l[0] === pick) || cands[0], sid = cur[0];
+  const [st, lx] = await Promise.all([
+    fetch(`texts/strongs/${sgroup(sid)}.json`).then(r => r.ok ? r.json() : {}).then(d => d[sid]).catch(() => null),
+    fetch(`texts/lxxocc/${sgroup(sid)}.json`).then(r => r.ok ? r.json() : {}).then(d => d[sid] || []).catch(() => []),
+  ]);
+  if (q !== lastQ) return;
+  const seen = new Set(), main = [];
+  for (const [b, c, v] of (st && st.r) || []) { const k = `${b}.${c}.${v}`; if (!seen.has(k) && inScope(b)) { seen.add(k); main.push({ b, c: c - 1, v, t: verseText(b, c, v) || '' }); } }
+  const lxx = sid[0] === 'G' ? lx.filter(([b]) => inScope(b)).map(([b, c, v]) => ({ b, c: c - 1, v, t: verseText(b, c, v) || '' })) : [];
+  const chips = cands.length > 1 ? `<div class="rend">${cands.map(l => `<button class="rchip${l[0] === sid ? ' on' : ''}" data-id="${l[0]}" lang="${l[0][0] === 'H' ? 'he' : 'grc'}">${esc(l[1])} <i>${l[0]}</i></button>`).join('')}</div>` : '';
+  const where = sid[0] === 'H' ? 'Old Testament (Hebrew)' : 'New Testament (Greek)';
+  const rows = [...main.map(r => ({ ...r, tag: '' })), ...lxx.map(r => ({ ...r, tag: 'LXX' }))];
+  list.innerHTML = chips + `<div class="whead"><span class="wo" lang="${sid[0] === 'H' ? 'he' : 'grc'}">${esc(cur[1])}</span><span class="wt">${esc(cur[2])}</span><span class="ws">Strong's ${sid}</span></div>
+    <p class="wline"><b>Meaning:</b> ${esc(cur[3])}</p>
+    <p class="fine">${main.length} verse${main.length === 1 ? '' : 's'} in the ${where}${sid[0] === 'G' ? `, ${lxx.length} in the Septuagint (Greek OT)` : ''}${$('#scope').value !== 'all' ? ' (in the chosen scope)' : ''}. The BSB's English is shown; tap a verse to open it, or the Words tab in the Study panel for the word itself.</p>` +
+    (main.length ? `<h4>${where}</h4>` : '') + main.slice(0, 400).map((r, i) => hitHtml(r, i, esc(r.t))).join('') +
+    (lxx.length ? `<h4>Septuagint <span class="fine">(the verse in English Bibles' numbering)</span></h4>` + lxx.slice(0, 400).map((r, i) => hitHtml(r, main.length + i, esc(r.t))).join('') : '');
+  bindHits(rows);
+  search.words = { res: main, hl: /(?!)/g }; search.topics = [];   // other tabs: nothing for an original-language word
+  list.querySelectorAll('[data-id]').forEach(b => b.onclick = () => origSearch(q, b.dataset.id));
 }
