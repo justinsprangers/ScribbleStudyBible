@@ -47,6 +47,10 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
 - **Self-test:** Settings ⚙ → *Run self-test* (or open `test.html`). Read-only checks of start-up, offline files, sync merging, scribble-out and layout. Run it after changing the code; add checks in `js/selftest.js`.
 - Help is also in the app: Settings ⚙ → Help.
 
+## Make it yours (Settings)
+
+Paper color (warm, white, gray, sepia; each has a dark version), margin ruling (lines, grid, dots or blank), highlighter strength and an *underline marker* style, red-letter color, left- or right-handed (moves the thumb eraser and scroll strip), which top-bar buttons show (Top bar → *Pick buttons…*), and whether Scribble opens where you left off or at today's reading. All of these are per device and none of them move your ink.
+
 ## On a phone
 
 The top bar is simpler on phones (Settings → *Top bar*: simple on phones, always simple, or everything). The **hand** button switches your finger between *Scroll* and *Highlight*. While it highlights, the highlighter, eraser, colors and undo show, and you scroll by dragging the strip at the side of the page (Settings → *Scroll strip* picks the side).

@@ -168,6 +168,27 @@ async function buildPlan(f) {
   return { id: Date.now().toString(36), name, kind: f.kind, start: f.start || today(), days, why: why || {}, created: Date.now() };
 }
 
+// "When Scribble opens: Today's reading plan" -> where to open: the first unread entry of the earliest
+// unfinished day up to today, across your plans. null when nothing is due (the app opens where you left off).
+export async function startTarget() {
+  if (localStorage.getItem('ib.startAt') !== 'plan') return null;
+  await ready;
+  for (const p of plans) {
+    const ps = planState(p);
+    if (ps.idx < 0) continue;
+    const i = ps.done.findIndex((d, j) => !d && j <= ps.idx);
+    if (i < 0) continue;
+    const k = p.days[i][ps.got[i].indexOf(false)], [b, c] = IDX[base(k)], m = PART.exec(k);
+    return { b, c, v: m ? +m[2] : undefined };
+  }
+  return null;
+}
+{
+  const s = $('#startAt');
+  s.value = localStorage.getItem('ib.startAt') || 'last';
+  s.onchange = () => localStorage.setItem('ib.startAt', s.value);
+}
+
 // ---- state
 let plans = [], logs = {};            // logs: chapKey -> sorted dates (one per read)
 const DEV = localStorage.getItem('ib.dev') || (() => { const d = Math.random().toString(36).slice(2, 8); localStorage.setItem('ib.dev', d); return d; })();

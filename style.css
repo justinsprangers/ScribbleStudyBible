@@ -788,3 +788,30 @@ input.switch:checked::after { left: 21px; }
   .set-main { padding: 0 12px 50vh; }
   .set-row { padding: 11px 12px; }
 }
+
+/* ---- Customization (custom.js): paper, margin ruling, highlighter strength, red-letter color.
+   Each choice is a data attribute on <html>; the light and dark values sit side by side here. */
+.page { background: var(--paper, var(--c-fffdf8)); }
+.page .margin { background: var(--paperM, var(--c-fbf6ea)); }
+:root[data-paper="white"] { --paper: #ffffff; --paperM: #f7f7f6; }
+:root[data-theme="dark"][data-paper="white"] { --paper: #141414; --paperM: #1b1b1b; }
+:root[data-paper="gray"] { --paper: #f2f2f0; --paperM: #e9e9e6; }
+:root[data-theme="dark"][data-paper="gray"] { --paper: #1e2126; --paperM: #252930; }
+:root[data-paper="sepia"] { --paper: #f6edd9; --paperM: #efe2c5; }
+:root[data-theme="dark"][data-paper="sepia"] { --paper: #231d15; --paperM: #2b241a; }
+.mdot { fill: var(--line); }
+:root[data-ruling="blank"] .page .xspace { background: none; }
+:root[data-hl="light"] .hlL path { opacity: .35; }
+:root[data-hl="bold"] .hlL path { opacity: .8; }
+:root[data-theme="dark"][data-hl="light"] .hlL path { opacity: .55; }
+:root[data-theme="dark"][data-hl="bold"] .hlL path { opacity: .9; }
+:root[data-wj="darkred"] { --wj: #8e1b1b; }
+:root[data-theme="dark"][data-wj="darkred"] { --wj: #e07a7a; }
+:root[data-wj="maroon"] { --wj: #7a1f45; }
+:root[data-theme="dark"][data-wj="maroon"] { --wj: #e591b3; }
+:root[data-wj="blue"] { --wj: #1d4fb8; }
+:root[data-theme="dark"][data-wj="blue"] { --wj: #82aaff; }
+:root[data-wj="purple"] { --wj: #6b2aa3; }
+:root[data-theme="dark"][data-wj="purple"] { --wj: #c7a0f5; }
+#barPick .set-row { border-top: 1px solid var(--line); padding-left: 28px; }
+@media print { :root[data-paper] { --paper: var(--c-fffdf8); --paperM: var(--c-fbf6ea); } }   /* paper choice is for the screen */

@@ -29,6 +29,7 @@
 - v69–v74: writing-space lines match the margin; tags via a # button in the Study header; bring-your-own API.Bible/ESV keys (Settings, Check my keys); scribble-out needs 5 stacked passes (cursive "above" no longer erases itself; self-test case); Settings scrolls on short screens; v72–v73 from a forked session (bundled fonts, paired pen/highlighter palette, Just read hides margin); v74 YouVersion Platform Bibles (NASB 2020, AMP, NIrV, NIV UK, LSV, Geneva; NIV/NASB via YouVersion with API.Bible fallback). YouVersion app registered (non-commercial), Biblica + Lockman licenses accepted, `YVP_KEY` in the Worker, app marked LIVE (2026-12-12).
 
 ## Next steps
+- v79 (2026-12-12): customization: paper color, margin ruling (lines/grid/dots/blank), highlighter strength + underline-marker style, red-letter color, handedness, pick top-bar buttons, open to today's reading. Tested in the preview.
 - v78 (2026-12-12): Settings is a full screen with sections (Appearance, Writing, Touch & phone, Reading, Bibles & keys, Search, Account & sync, Backups & files, Help & about), switches, sidebar/chips. Customization ideas offered to the user (not built).
 - v77 (2026-12-12): straight highlighter snaps to the middle of the text line (Settings toggle); underlines left free on purpose. Tested in the preview, not on the tablet.
 - v76 (2026-12-12): plans can go under a chapter a day (parts of chapters); phone mode (simple top bar, hand button Scroll/Highlight, scroll strip). Tested at phone size in the preview only; ask how it feels on the real phone.

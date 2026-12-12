@@ -40,8 +40,11 @@ scroller.addEventListener('pointerdown', e => {
   if (st.tool === 'lasso') { cur = { lasso: true }; return lassoDown(page, x, y); }
   const t = st.tool, z = zoneAtScreen(x);
   // Straight highlighter on the Bible text: locked to the middle of the nearest line (length stays free).
-  const snapY = t === 'hl' && st.hlStraight && z === 't' && localStorage.getItem('ib.hlSnap') !== '0' ? page.lineMidAt(y) : null;
-  cur = { t, z, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
+  let snapY = t === 'hl' && st.hlStraight && z === 't' && localStorage.getItem('ib.hlSnap') !== '0' ? page.lineMidAt(y) : null;
+  // "Underline marker" style: a thin band just under the words instead of the whole line.
+  const under = snapY != null && localStorage.getItem('ib.hlStyle') === 'under';
+  if (under) snapY = r1(snapY + (page.lineH || 30) * 0.36);
+  cur = { t, z, c: st.color[t], w: under ? 7 : t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
   if (snapY != null) cur.snapY = snapY;
   cur._page = page; page.busy = true;
   const sup = e.target.closest && e.target.closest('sup[data-v]');

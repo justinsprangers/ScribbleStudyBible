@@ -31,9 +31,10 @@ import { loadNotebooks } from './notebooks.js';
 import './sermons.js';
 import './mystuff.js';
 import './sync.js';
-import './reading.js';
+import { startTarget } from './reading.js';
 import './print.js';
 import './backup.js';
+import './custom.js';
 import { setTool, applySide } from './ui.js';
 
 setTool(document.body.classList.contains('simple') ? 'hl' : 'pen');   // the simple (phone) bar has no pen button
@@ -41,5 +42,5 @@ applySide();
 layout();
 // Page fonts must be loaded before the first page measures its verse positions (fonts load only when asked).
 const pageFonts = document.fonts ? Promise.all(['21px "Scribble Serif"', 'italic 21px "Scribble Serif"', '600 34px "Scribble Serif"', '700 12px "Scribble Sans"'].map(f => document.fonts.load(f, 'Aa'))).catch(() => {}) : null;
-Promise.all([pageFonts, loadNotebooks()]).then(() => open(st.b, st.c));
+Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(([, , t]) => t ? open(t.b, t.c, t.v) : open(st.b, st.c));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
