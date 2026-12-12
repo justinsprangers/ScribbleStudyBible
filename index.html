@@ -44,6 +44,10 @@
   <button id="menuBtn" class="nb" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
 </header>
 
+<!-- Margin ruling, drawn as vector lines so every line looks the same at any zoom (a CSS gradient snapped
+     each line to whole screen pixels, so some came out doubled or faint). 33.6 = text line height. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="mlinePat" patternUnits="userSpaceOnUse" width="400" height="33.6">
+  <line x1="0" x2="400" y1="33.1" y2="33.1" class="mline"/></pattern></defs></svg>
 <div id="stage">
   <div id="scroll"><div id="sizer"><div id="doc"></div></div></div>
   <button id="thumbErase" title="Thumb eraser: hold it and the pen erases; tap it to switch the eraser on or off" aria-label="Thumb eraser" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20 3.6 15.1a1.5 1.5 0 0 1 0-2.1L13 3.6a1.5 1.5 0 0 1 2.1 0l5.3 5.3a1.5 1.5 0 0 1 0 2.1L11.5 20Z"/><path d="m8 9 7 7"/><path d="M8.5 20H21"/></svg></button>
