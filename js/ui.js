@@ -1,5 +1,5 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb } from './core.js';
+import { $, B, NT_START, st, prefs, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc } from './core.js';
 import { styleText, editActive } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './viewer.js';
@@ -164,10 +164,24 @@ function pickBooks() {
   $('#pickBody').querySelectorAll('[data-b]').forEach(el => el.onclick = () => pickChapter(+el.dataset.b));
 }
 function pickChapter(b) {
-  if (B[b].ch.length === 1) { show('picker', false); return open(b, 0); }
+  if (B[b].ch.length === 1) return pickVerse(b, 0, false);
   $('#pickTitle').textContent = B[b].name;
-  $('#pickBody').innerHTML = `<div class="grid nums">${B[b].ch.map((_, i) => `<button data-c="${i}">${i + 1}</button>`).join('')}</div>`;
-  $('#pickBody').querySelectorAll('[data-c]').forEach(el => el.onclick = () => { show('picker', false); open(b, +el.dataset.c); });
+  $('#pickBody').innerHTML = `<button class="pback">‹ Books</button><div class="grid nums">${B[b].ch.map((_, i) => `<button data-c="${i}">${i + 1}</button>`).join('')}</div>`;
+  $('#pickBody').querySelector('.pback').onclick = pickBooks;
+  $('#pickBody').querySelectorAll('[data-c]').forEach(el => el.onclick = () => pickVerse(b, +el.dataset.c, true));
+}
+// Third step: a verse, or the whole chapter from the top.
+function pickVerse(b, c, back) {
+  const vs = new Set();
+  for (const [, html] of B[b].ch[c]) for (const m of String(html).matchAll(/data-v="(\d+)"/g)) vs.add(+m[1]);
+  const list = [...vs].sort((x, y) => x - y);
+  $('#pickTitle').textContent = refName(b, c);
+  $('#pickBody').innerHTML = `<div class="prow">${back ? '<button class="pback">‹ Chapters</button>' : '<button class="pback">‹ Books</button>'}
+      <button class="pchap">Go to the start of ${esc(refName(b, c))}</button></div>
+    <h4>Or pick a verse</h4><div class="grid nums">${list.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
+  $('#pickBody').querySelector('.pback').onclick = () => back ? pickChapter(b) : pickBooks();
+  $('#pickBody').querySelector('.pchap').onclick = () => { show('picker', false); open(b, c); };
+  $('#pickBody').querySelectorAll('[data-v]').forEach(el => el.onclick = () => { show('picker', false); open(b, c, +el.dataset.v); });
 }
 
 // ---- backup

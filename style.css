@@ -632,3 +632,8 @@ body.nomargin #doc .page { box-shadow: none; }
 /* Ink search: ring around the matching line for a moment */
 .hwring { position: absolute; border: 3px solid var(--accent); border-radius: 10px; pointer-events: none; z-index: 5; animation: hwring 2.6s ease-out forwards; }
 @keyframes hwring { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Book picker: back button and "start of chapter" row */
+#pickBody .prow { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+#pickBody .pback { margin-bottom: 8px; }
+#pickBody .pchap { margin-bottom: 8px; font-weight: 600; }
