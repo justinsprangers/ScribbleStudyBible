@@ -3,7 +3,7 @@
 // Study texts (texts/<tr>/<BOOK>.json) are cached the first time each book is opened.
 // Commentaries not on the device load from bible.helloao.org, cached in scribble-comm.
 // The AI model files are cached by Transformers.js itself ("transformers-cache"); leave that alone.
-const VERSION = 'scribble-v34';
+const VERSION = 'scribble-v35';
 const LIB = 'scribble-lib';
 const COMM = 'scribble-comm';      // commentary chapters loaded online (public domain), kept across app updates
 const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/store.js', 'js/geometry.js', 'js/page.js', 'js/textboxes.js', 'js/notes.js', 'js/marks.js', 'js/sermons.js', 'js/mystuff.js', 'js/viewer.js', 'js/lasso.js', 'js/ink.js', 'js/search.js', 'js/apibible.js', 'js/translations.js', 'js/notebooks.js', 'js/words.js', 'js/commentary.js', 'js/parallels.js', 'js/theme.js', 'js/study.js', 'js/sync.js', 'js/reading.js', 'js/firebase-config.js', 'js/ui.js', 'js/main.js', 'bible.js', 'topics.js', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];

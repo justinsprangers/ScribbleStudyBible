@@ -22,7 +22,9 @@ function renderSwatches() {
   const kind = st.tool === 'hl' ? 'hl' : 'pen';
   const box = $('#swatches');
   box.innerHTML = '';
-  box.style.display = st.tool === 'erase' || st.tool === 'note' || st.tool === 'lasso' ? 'none' : '';
+  // Controls a tool doesn't use go invisible but keep their space, so nothing shifts when you switch tools.
+  const vis = (el, on) => { el.style.visibility = on ? '' : 'hidden'; el.inert = !on; };
+  vis(box, st.tool === 'pen' || st.tool === 'hl' || st.tool === 'text');
   for (const c of (kind === 'hl' ? HL_COLORS : PEN_COLORS)) {
     const b = document.createElement('button');
     b.className = 'sw' + (st.color[kind] === c ? ' on' : '');
@@ -33,7 +35,7 @@ function renderSwatches() {
   }
   // Thickness: three sizes, one tap each (pen and highlighter keep their own).
   const wbox = $('#widths'), hl = st.tool === 'hl';
-  wbox.style.display = st.tool === 'pen' || hl ? '' : 'none';
+  vis(wbox, st.tool === 'pen' || hl);
   wbox.innerHTML = '';
   (hl ? HL_WIDTHS : WIDTHS).forEach((w, i) => {
     const b = document.createElement('button');
@@ -43,8 +45,8 @@ function renderSwatches() {
     b.onclick = () => { if (hl) st.hlWidth = w; else st.width = w; prefs(); renderSwatches(); };
     wbox.append(b);
   });
-  $('#tsize').style.display = st.tool === 'text' ? '' : 'none';
-  $('#straight').style.display = st.tool === 'hl' ? '' : 'none';
+  vis($('#tsize'), st.tool === 'text');
+  vis($('#straight'), hl);
   $('#straight').classList.toggle('on', st.hlStraight);
   $('#tsize').value = st.tsize;
 }
