@@ -374,6 +374,11 @@ body.docked-bottom #study { top: auto; height: 45vh; width: 100vw; left: 0; righ
 .whead .ws { font: 12px system-ui, sans-serif; color: var(--c-a08a66); }
 .wline { font: 14px/1.45 system-ui, sans-serif; margin: 6px 0; }
 .wlex { font: 14px/1.45 system-ui, sans-serif; background: var(--c-faf7f0); border-radius: 6px; padding: 6px 8px; }
+.wlex details summary { cursor: pointer; color: var(--c-a08a66); font-size: 13px; margin: 2px 0; }
+.wlex .lbody { margin-top: 4px; max-height: 50vh; overflow: auto; }
+.wlex .lbody .lsense { margin: 0 0 8px; }
+.wlex .lref { color: var(--c-2b6a9e); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; }
+.wlex .lcredit { margin: 4px 0 0; font-size: 11px; }
 .rend { display: flex; flex-wrap: wrap; gap: 4px; }
 .rchip { border: 1px solid var(--line); border-radius: 12px; font-size: 13px; padding: 2px 8px; }
 .rchip i { color: var(--c-999); font-style: normal; font-size: 11px; }

@@ -1,7 +1,7 @@
 // Words: the Hebrew/Greek behind a verse (Berean interlinear tables, public domain) and word studies.
 //   texts/words/<BOOK>.json   per verse: [[english, order, original, translit, parsing, strongs], ...] in BSB order
 //   texts/strongs/<G|H><n/100>.json   per Strong's number: common form, translit, renderings, every occurrence
-//   texts/lex/<G|H><n/100>.json       (optional) definitions, if build_lexicon.py has been run
+//   texts/lex/<G|H><n/100>.json       definitions: [gloss, html] from STEPBible's TBESG/TBESH (build_lexicon.py)
 import { B, esc, refName } from './core.js';
 import { loadBook } from './translations.js';
 import { verseText } from './search.js';
@@ -15,7 +15,7 @@ const group = id => id[0] + Math.floor(+id.slice(1) / 100);
 export const verseWords = async (b, c, v) => ((await loadBook('words', b))[c] || {})[v] || [];
 export const parsing = () => getJSON('texts/words/parsing.json').catch(() => ({}));
 const study = async id => (await getJSON(`texts/strongs/${group(id)}.json`))[id];
-const HAS_LEX = false;                       // set true once texts/lex/ exists
+const HAS_LEX = true;                        // texts/lex/ is built (build_lexicon.py)
 const lexicon = async id => { if (!HAS_LEX) return null; try { return (await getJSON(`texts/lex/${group(id)}.json`))[id]; } catch (e) { return null; } };
 
 // Which row (BSB order) a tapped English word belongs to: line the verse's words up with the
@@ -60,7 +60,12 @@ async function renderWord(el, w, f, on) {
   let html = `<div class="whead"><span class="wo" lang="${heb ? 'he' : 'grc'}">${esc(orig)}</span><span class="wt">${esc(translit)}</span>
     ${id ? `<span class="ws">Strong's ${esc(id)}</span>` : ''}</div>
     <p class="wline"><b>Here:</b> “${esc(eng || '(not translated separately)')}” · ${parse.map(esc).join(' + ') || ''}</p>`;
-  if (lex) html += `<div class="wlex">${lex}</div>`;
+  if (lex) {
+    // Short entries open; long ones (Abbott-Smith can run a page) start folded under the one-line meaning.
+    const [gloss, body] = lex, long = body.length > 700;
+    html += `<div class="wlex">${gloss ? `<p class="wline"><b>Meaning:</b> ${esc(gloss)}</p>` : ''}${body ? `<details${long ? '' : ' open'}><summary>${long ? 'Full definition' : 'Definition'}</summary><div class="lbody">${body}</div></details>` : ''}
+      <p class="fine lcredit">${heb ? 'Brief lexicon based on BDB' : 'Brief lexicon based on Abbott-Smith'}, STEPBible.org / Tyndale House (CC BY 4.0)</p></div>`;
+  }
   if (s) {
     const counts = new Map();
     for (const r of s.r) counts.set(r[3], (counts.get(r[3]) || 0) + 1);
@@ -70,6 +75,10 @@ async function renderWord(el, w, f, on) {
       <div class="occ"></div>`;
   }
   el.innerHTML = html;
+  el.querySelectorAll('.lref').forEach(a => a.onclick = () => {   // verse references in the definition
+    const [b, c, v] = a.dataset.r.split('.').map(Number);
+    if (B[b] && c >= 1 && c <= B[b].ch.length) on.go(b, c - 1, v || null);
+  });
   if (!s) return;
   let filter = null, shown = 40;
   const occ = el.querySelector('.occ');

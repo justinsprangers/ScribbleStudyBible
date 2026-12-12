@@ -66,6 +66,10 @@ const asyncTests = [
     if (bad.length) throw new Error('missing: ' + bad.join(', '));
     return true;
   }],
+  ['Word definitions', 'the lexicon has ἀγάπη (G26) and אָהֵב (H157)', async () => {
+    const g = (await (await fetch('texts/lex/G0.json')).json()).G26, h = (await (await fetch('texts/lex/H1.json')).json()).H157;
+    return g && g[0] === 'love' && h && /love/.test(h[0]);
+  }],
   ['Start-up', 'the app starts and shows a chapter (no errors)', () => new Promise((res, rej) => {
     const f = document.createElement('iframe'), errs = [];
     const hook = () => { try { f.contentWindow.addEventListener('error', e => errs.push(e.message)); f.contentWindow.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); } catch {} };
