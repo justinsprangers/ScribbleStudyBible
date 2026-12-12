@@ -651,3 +651,12 @@ body.nomargin #doc .page { box-shadow: none; }
 .pfn { font-size: 13px; color: var(--c-666); margin: 2px 0 4px; line-height: 1.4; }
 .pfn .trl { color: var(--accent); }
 .pfn .lref { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+/* Tags */
+.tagbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.tagchip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 8px; border: 1px solid var(--line); border-radius: 12px; font-size: 12px; color: var(--accent); background: none; }
+.tagchip button { border: 0; padding: 0 4px; font-size: 10px; color: var(--c-999); }
+.tagchip.big { padding: 4px 10px; font-size: 14px; margin: 3px; }
+.tagchip i { color: var(--c-999); font-style: normal; font-size: 12px; margin-left: 4px; }
+.tagadd { padding: 1px 8px; font-size: 12px; border: 1px dashed var(--line); border-radius: 12px; }
+.tagcloud { display: flex; flex-wrap: wrap; }

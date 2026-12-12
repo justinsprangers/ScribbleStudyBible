@@ -67,7 +67,7 @@
   <div id="rlistR"></div>
 </aside>
 <aside id="stuff" class="drawer left" hidden>
-  <div class="dhead"><span id="stabs"><button data-st="marks">Bookmarks</button><button data-st="notes">Notes</button><button data-st="sermons">Sermons</button><button data-st="hist">History</button><button data-st="trash">Trash</button></span>
+  <div class="dhead"><span id="stabs"><button data-st="marks">Bookmarks</button><button data-st="notes">Notes</button><button data-st="sermons">Sermons</button><button data-st="tags">Tags</button><button data-st="hist">History</button><button data-st="trash">Trash</button></span>
     <button class="close" data-close="stuff">✕</button></div>
   <input id="sfilter" type="search" placeholder="Search notes, marked verses, color names" hidden>
   <div id="slist"></div>
@@ -85,6 +85,7 @@
     <button id="stCmp" class="mini" title="Two passages side by side">⇆</button>
     <button id="stFull" class="mini" title="Full screen (any tab)">⛶</button>
     <button id="studyClose" class="close" title="Close">✕</button></div>
+  <div id="stTags" class="tagbar"></div>
   <div id="studyBody"></div>
 </aside>
 
@@ -154,6 +155,7 @@
     <p><b>Hide the margin:</b> the button with a page-and-column icon (next to ⛶, top) hides the notes margin so the Bible text fills the screen and gets bigger. Your margin notes stay saved; tap it again to show them.</p>
     <p><b>Print or save as PDF:</b> Settings ⚙ → <i>Print or save as PDF…</i> (or Ctrl+P). Pick the chapters (up to 40 at a time); your ink, text boxes and bookmarks print in light colors, and sticky notes can be listed after each chapter. Choose <i>Save as PDF</i> in the print window to get a file.</p>
     <p><b>Footnotes:</b> a small dot on a verse number means the BSB has a footnote there (another way to translate a word, a manuscript difference, where the NT cites it). Tap the verse number and the Study panel's <i>Parallel</i> tab shows it under the verse; references in a note are links.</p>
+    <p><b>Tags:</b> tag a verse from the bar under the Study panel's header (<i>+ tag</i>), or type a #hashtag in any sticky note, text box or sermon page (e.g. <i>#prayer</i>). My Stuff → <i>Tags</i> lists every tag with everything under it.</p>
     <p><b>Automatic backups:</b> every day you use Scribble, a copy of your notes is saved on the device (the last week, then weekly and monthly copies for six months). Settings ⚙ → <i>Restore from a daily copy</i> puts everything back the way it was that day; it saves the current state first, so a restore can be undone. On a computer, <i>Choose folder…</i> also writes a dated backup file there every day: pick a OneDrive or Google Drive folder and it's off the device too. On phones and tablets, Scribble reminds you every two weeks to download a backup file. Import notes… restores any of these files.</p>
     <p><b>Search your handwriting:</b> search for any word, then pick the <i>Ink</i> tab. Turn it on once (it downloads a 63 MB handwriting model, then works offline; nothing leaves the device). Your margin notes, sticky notes and sermon pages are read in the background, and new writing a little while after you stop. Tap a result to jump there; the line is circled for a moment. Messy writing reads less well, so the search allows a letter or two to be off.</p>
     <p><b>Word study in the Old Testament:</b> Study panel → <i>Words</i>. In OT books a <i>Hebrew | Greek (LXX)</i> switch shows either the Hebrew or the Septuagint (the Greek OT the apostles often quoted), word by word with parsing, definitions and every other verse using that word, including its New Testament uses. A few verses have no Septuagint match (its Jeremiah and Proverbs are shorter or ordered differently).</p>

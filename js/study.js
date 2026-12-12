@@ -14,6 +14,7 @@ import { renderVerseWords, verseWords, rowForToken, lxxOn } from './words.js';
 import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
 import { openCompare } from './compare.js';
+import { renderTagBar } from './tags.js';
 
 const panel = $('#study'), body = $('#studyBody');
 let tab = localStorage.getItem('ib.stTab') || 'par';
@@ -144,6 +145,7 @@ async function render(force) {
   if (!focus) focus = here();
   if (!focus) return;
   $('#stRef').textContent = `${refName(focus.b, focus.c)}:${focus.v}`;
+  renderTagBar($('#stTags'), focus);
   const key = `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v + xrefShowAll : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
   if (force || key !== shown) {
     shown = key;
@@ -286,3 +288,5 @@ async function renderXref(key) {
   const all = $('#xrAll'); if (all) all.onclick = () => { xrefShowAll = true; render(true); };
 }
 on('translations', () => { if (isOpen() && tab === 'par') render(true); });
+
+on('tags', () => { if (isOpen() && focus) renderTagBar($('#stTags'), focus); });

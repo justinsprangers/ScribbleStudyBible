@@ -11,6 +11,8 @@ import { notebooks, nbById, switchTo } from './notebooks.js';
 import { trById, translations, loadBook } from './translations.js';
 import { sermonList, openItem, newSermon, passageLabels, isLinked, setLink, syncLinked } from './sermons.js';
 import { trashList, restore, emptyTrash } from './trash.js';
+import { collect as collectTags } from './tags.js';
+import { sermons, openSermon } from './sermons.js';
 
 const bookIndex = Object.fromEntries(B.map((b, i) => [b.code, i]));
 const refOf = m => `${refName(m.b, m.c)}${m.v ? ':' + m.v : ''}`;
@@ -48,6 +50,7 @@ document.querySelectorAll('#stabs [data-st]').forEach(b => b.onclick = () => { t
 on('marks', () => { if (!$('#stuff').hidden && tab === 'marks') render(); });
 on('sermons', () => { if (!$('#stuff').hidden && tab === 'sermons') render(); });
 on('trash', () => { if (!$('#stuff').hidden && tab === 'trash') render(); });
+on('tags', () => { if (!$('#stuff').hidden && tab === 'tags') render(); });
 let sq; $('#sfilter').oninput = () => { clearTimeout(sq); sq = setTimeout(render, 200); };
 
 function render() {
@@ -58,6 +61,7 @@ function render() {
   else if (tab === 'notes') renderNotes();
   else if (tab === 'sermons') renderSermons();
   else if (tab === 'trash') renderTrash();
+  else if (tab === 'tags') renderTags();
   else renderHistory();
 }
 
@@ -273,4 +277,36 @@ function renderSermons() {
   $('#bnSave').onclick = async () => { const u = $('#bnUrl').value.trim(); if (!u) return toast('Enter the sync address'); await setLink(u, $('#bnToken').value); render(); };
   if ($('#bnSync')) $('#bnSync').onclick = () => syncLinked(true);
   if ($('#bnOff')) $('#bnOff').onclick = async () => { if (await ask('Unlink BibleNotes? Its sermons disappear from Scribble (nothing changes in BibleNotes).', { ok: 'Unlink' })) { await setLink(''); render(); } };
+}
+
+// ---- Tags (tags.js): every tag with a count; tap one for what's under it.
+let openTag = null;
+async function renderTags() {
+  const all = await collectTags();
+  if (openTag && !all.has(openTag)) openTag = null;
+  if (!openTag) {
+    const names = [...all.keys()].sort();
+    list.innerHTML = names.length
+      ? `<p class="fine">Tag verses from the Study panel (<i>+ tag</i> under its header), or type #words in sticky notes, text boxes and sermon pages.</p><div class="tagcloud">${names.map(t => `<button class="tagchip big" data-t="${esc(t)}">#${esc(t)} <i>${all.get(t).length}</i></button>`).join('')}</div>`
+      : '<p class="fine">No tags yet. Tag a verse from the Study panel (<i>+ tag</i> under its header), or type a #hashtag (like #prayer) in a sticky note, text box or sermon page.</p>';
+    list.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { openTag = b.dataset.t; renderTags(); });
+    return;
+  }
+  const items = all.get(openTag).slice().sort((a, b) => (a.kind === 'sermon') - (b.kind === 'sermon') || (a.b - b.b) || (a.c - b.c) || ((a.v || 0) - (b.v || 0)));
+  const kindName = { verse: 'verse', note: 'sticky note', text: 'text box', sermon: 'sermon' };
+  list.innerHTML = `<div class="thead"><button class="back">‹ All tags</button><b>#${esc(openTag)}</b> <span class="fine">${items.length}</span></div>` +
+    items.map((it, i) => {
+      const nb = it.nb && it.nb !== 'main' ? nbById(it.nb) : null;
+      const head = it.kind === 'sermon' ? esc(it.label) : `${refName(it.b, it.c)}${it.v ? ':' + it.v : ''}${nb ? ` <i class="fine">(${esc(nb.name)})</i>` : ''}`;
+      const body = it.kind === 'verse' ? esc(verseText(it.b, it.c + 1, it.v) || '') : esc(it.snippet || '');
+      return `<button class="hit" data-i="${i}"><b>${head}</b> <span class="fine">${kindName[it.kind]}</span><br>${body}</button>`;
+    }).join('');
+  list.querySelector('.back').onclick = () => { openTag = null; renderTags(); };
+  list.querySelectorAll('.hit').forEach(el => el.onclick = async () => {
+    const it = items[+el.dataset.i];
+    if (it.kind === 'sermon') { const s = sermons.find(x => x.id === it.id); if (s) openSermon(s); return; }
+    if (it.nb && it.nb !== st.nb && nbById(it.nb)) await switchTo(it.nb);
+    await go(it.b, it.c, it.v || null);
+    if (it.kind === 'note') { const p = pageFor(it.b, it.c), n = p && p.notes.find(x => x.id === it.id); if (n) openNote(p, n); }
+  });
 }

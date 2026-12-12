@@ -2,6 +2,7 @@
 // Instead of the newer copy replacing the older one, the two are combined where that makes sense:
 //   chapter pages: every stroke, text box and sticky note from both (same item on both: this device's copy)
 //   _notebooks: every notebook from both     _marks: every bookmark, ribbon (newest position) and color name
+//   _tags: every tag on every verse from both
 // Anything else (reading plans, sermons...) keeps the newer copy, as before.
 // Trade-off: something deleted on one device while the other changed the same page comes back once.
 
@@ -32,6 +33,11 @@ export function mergeRecords(key, mine, theirs) {
       ribbons: union(mine.ribbons, theirs.ribbons, r => r.name, (a, b) => (a.at || 0) >= (b.at || 0) ? a : b),
       colors: { ...(theirs.colors || {}), ...(mine.colors || {}) },
     };
+  }
+  if (key === '_tags') {                                          // verse tags: union per verse
+    const out = { ...theirs };
+    for (const [k, v] of Object.entries(mine)) out[k] = [...new Set([...(theirs[k] || []), ...v])].sort();
+    return out;
   }
   return null;                                                    // no merge rule: newest wins
 }
