@@ -29,7 +29,7 @@
 - v69–v74: writing-space lines match the margin; tags via a # button in the Study header; bring-your-own API.Bible/ESV keys (Settings, Check my keys); scribble-out needs 5 stacked passes (cursive "above" no longer erases itself; self-test case); Settings scrolls on short screens; v72–v73 from a forked session (bundled fonts, paired pen/highlighter palette, Just read hides margin); v74 YouVersion Platform Bibles (NASB 2020, AMP, NIrV, NIV UK, LSV, Geneva; NIV/NASB via YouVersion with API.Bible fallback). YouVersion app registered (non-commercial), Biblica + Lockman licenses accepted, `YVP_KEY` in the Worker, app marked LIVE (2026-12-12).
 
 ## Next steps
-- NIV/NASB moved to YouVersion, freeing 2 of API.Bible's 3 copyrighted-Bible slots: check whether NLT/NKJV are available on API.Bible Starter and swap them in (user's choice).
+- API.Bible Starter slots now CSB, NLT, NKJV (v75, 2026-12-12).
 - User staying on the free github.io address (no custom domain); switching later strands device-only data (different origin), so sync/export first.
 - User tried the tablet (results not reported yet); ask how ink search does on real handwriting.
 - If ink search reads real handwriting poorly: consider `trocr-base-handwritten` (bigger, better) as an option, or better line splitting.

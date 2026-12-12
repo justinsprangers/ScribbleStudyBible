@@ -91,7 +91,7 @@ function render() {
     <p class="fine">Each notebook has its own ink, text boxes and sticky notes. Bookmarks, ribbons and history are shared, and My Stuff searches all notebooks.</p>
     <details class="nbapi"><summary class="fine">Other translations from API.Bible (needs your own key)</summary>
       <button class="add" id="addApiTr">+ Add a translation from API.Bible</button>
-      ${all.filter(x => x.src === 'apibible' && !['niv', 'nasb', 'csb'].includes(x.id)).map(x => `<div class="srow"><span class="fine">${esc(x.name)} (Bible ID ${esc(x.bibleId())})</span><button class="mini" data-rmtr="${x.id}">Remove</button></div>`).join('')}
+      ${all.filter(x => x.src === 'apibible' && !['niv', 'nasb', 'csb', 'nlt', 'nkjv'].includes(x.id)).map(x => `<div class="srow"><span class="fine">${esc(x.name)} (Bible ID ${esc(x.bibleId())})</span><button class="mini" data-rmtr="${x.id}">Remove</button></div>`).join('')}
     </details>`;
   const B = $('#nbBody');
   B.querySelectorAll('[data-tr]').forEach(el => el.onclick = () => { pickTr = el.dataset.tr; menuFor = null; render(); });

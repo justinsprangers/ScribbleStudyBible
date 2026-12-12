@@ -28,6 +28,8 @@ const BASE = [
   { id: 'lsv', name: 'LSV', full: 'Literal Standard Version', src: 'yv', yvId: 2660 },
   { id: 'gnv', name: 'Geneva', full: 'Geneva Bible (1599)', src: 'yv', yvId: 2163 },
   { id: 'csb', name: 'CSB', full: 'Christian Standard Bible', src: 'apibible', bibleId: () => 'a556c5305ee15c3f-01' },
+  { id: 'nlt', name: 'NLT', full: 'New Living Translation', src: 'apibible', bibleId: () => 'd6e14a625393b4da-01' },
+  { id: 'nkjv', name: 'NKJV', full: 'New King James Version', src: 'apibible', bibleId: () => '63097d2a0a2f7db3-01' },
 ];
 // Extra API.Bible translations you add in the menu: [{id, name, bibleId}] in localStorage.
 const extra = () => { try { return JSON.parse(localStorage.getItem('ib.apiTrs') || '[]'); } catch (e) { return []; } };

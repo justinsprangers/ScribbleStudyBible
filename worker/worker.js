@@ -2,7 +2,7 @@
 // The app asks this Worker for one chapter; the Worker adds the secret API key and fetches it, so the keys
 // never appear in the public app. Nothing is stored or cached here (the publishers' rules).
 //
-//   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (NIV, NASB 1995, CSB only)
+//   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (CSB, NLT, NKJV only: the Starter plan's 3)
 //   GET /esv/<BOOK.chapter>                  -> {text: "[1] ... [2] ...", canonical}
 //   GET /usage                               -> {month, apibible, apibibleLimit, day, esv, esvLimit}
 //   GET /yv/bibles                           -> YouVersion Platform: English Bibles this App Key may use
@@ -33,7 +33,7 @@ async function bump(env, ctx, kind) {
     return `${n}/${LIMITS[kind]}`;
   } catch (e) { return null; }
 }
-const BIBLES = new Set(['78a9f6124f344018-01', 'b8ee27bcd1cae43a-01', 'a556c5305ee15c3f-01']); // NIV, NASB 1995, CSB
+const BIBLES = new Set(['a556c5305ee15c3f-01', 'd6e14a625393b4da-01', '63097d2a0a2f7db3-01']); // CSB, NLT, NKJV (NIV/NASB come from YouVersion)
 const ESV_BOOKS = {
   GEN: 'Genesis', EXO: 'Exodus', LEV: 'Leviticus', NUM: 'Numbers', DEU: 'Deuteronomy', JOS: 'Joshua', JDG: 'Judges', RUT: 'Ruth',
   '1SA': '1 Samuel', '2SA': '2 Samuel', '1KI': '1 Kings', '2KI': '2 Kings', '1CH': '1 Chronicles', '2CH': '2 Chronicles', EZR: 'Ezra',

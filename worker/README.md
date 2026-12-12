@@ -1,6 +1,6 @@
 # Translation key server (Cloudflare Worker)
 
-Gives every copy of Scribble the NIV, NASB 1995, CSB (API.Bible) and ESV (Crossway) without putting the API
+Gives every copy of Scribble the CSB, NLT, NKJV (API.Bible), the NIV, NASB and others (YouVersion) and ESV (Crossway) without putting the API
 keys in the public app. The app asks the Worker for one chapter; the Worker adds the key, fetches it and
 passes it on. No Bible text is stored (only optional request counts, below). Free Cloudflare plan (100,000 requests a day).
 
@@ -26,7 +26,7 @@ so the first month reads low. Free KV allows 1,000 writes a day, far above what 
 Without the binding the Worker works exactly as before.
 
 ## Limits (shared by everyone using the app)
-- API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (NIV, NASB 1995, CSB). Each chapter viewed = 1 request.
+- API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (CSB, NLT, NKJV; chosen under Plan → Edit Plan on api.bible). Each chapter viewed = 1 request.
 - YouVersion Platform: free, non-commercial only (no ads, nothing behind a paywall); limit not published, raised after you press **Make Live** in the portal. Only the Bibles whose licenses you accepted.
 - ESV API: 5,000 a day, 1,000 an hour, 60 a minute, non-commercial, no storing more than 500 verses, no use by AI systems.
 - To allow another site (e.g. a custom domain), add it to `ORIGINS` in `worker.js`.
