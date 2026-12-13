@@ -72,12 +72,12 @@ t('Sync merge', 'other records: no merge (newest wins)', () => mergeRecords('_pl
 
 // ---- offline files and start-up (async)
 const asyncTests = [
-  ['Offline files', 'every file the offline copy needs is on the server', async () => {
+  ['Offline files', 'every file the offline copy needs is on the server (and not empty)', async () => {
     const src = await (await fetch('sw.js', { cache: 'no-store' })).text();
     const files = JSON.parse(src.match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
     const bad = [];
-    await Promise.all(files.map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) bad.push(f); }));
-    if (bad.length) throw new Error('missing: ' + bad.join(', '));
+    await Promise.all(files.map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok || !(await r.blob()).size) bad.push(f); }));
+    if (bad.length) throw new Error('missing or empty: ' + bad.join(', '));
     return true;
   }],
   ['Word definitions', 'the lexicon has ἀγάπη (G26) and אָהֵב (H157)', async () => {
