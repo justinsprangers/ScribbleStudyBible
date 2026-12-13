@@ -278,6 +278,23 @@ $('#exportBtn').onclick = async () => {
   toast(`Exported ${n} chapter${n === 1 ? '' : 's'} of notes`);
   import('./backup.js').then(m => m.noteExported());
 };
+// Olive Tree notes export (CSV): olivetree.js, loaded only when used.
+$('#otFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const { importOliveTree } = await import('./olivetree.js');
+    const r = await importOliveTree(f);
+    if (!r) return;
+    const sk = r.skipped, notes = [];
+    if (sk.log) notes.push(`${sk.log} reading log entries (not imported)`);
+    if (sk.sermon) notes.push(`${sk.sermon} church services (they come through the BibleNotes link)`);
+    if (sk.noref) notes.push(`${sk.noref} notes with no Bible reference`);
+    if (sk.badref.length) notes.push(`unreadable references: ${sk.badref.join(', ')}`);
+    if (r.miss.length) notes.push(`highlights whose verses weren't found: ${r.miss.join(', ')}`);
+    ask(`Imported ${r.hl} highlights and ${r.notes} notes, ${r.tags} tags and ${r.ribbons} ribbons.${r.dup ? ` ${r.dup} were repeats or already here.` : ''}${notes.length ? ' Skipped: ' + notes.join('; ') + '.' : ''}`, { alert: true });
+  } catch (err) { ask('Olive Tree import failed: ' + err.message, { alert: true }); }
+};
 $('#importFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;

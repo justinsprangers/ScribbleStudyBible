@@ -88,6 +88,12 @@ const asyncTests = [
     const g = await (await fetch('texts/lxxwords/GEN.json')).json();
     return g[0]['1'][1][2] === 'ἀρχῇ' && g[0]['1'][1][5] === 'G746';
   }],
+  ['Olive Tree import', 'reads quoted CSV and Olive Tree references (Psalms, Song of Songs, "Jude 21")', async () => {
+    const { parseCsv, parseRef } = await import('./otparse.js');
+    const rows = parseCsv('﻿a,b\r\n"x, ""y""\nz",2\n');
+    const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
+    return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
+  }],
   ['Ink search', 'two written lines are grouped as two lines, an underline is left out', async () => {
     const { lineGroups } = await import('./handwriting.js');
     const word = (x, y) => Array.from({ length: 6 }, (_, i) => ({ t: 'pen', z: 'm', p: [x + i * 12, y, .5, x + i * 12 + 8, y + 20, .5, x + i * 12 + 10, y + 5, .5, x + i * 12 + 4, y + 18, .5], bb: [x + i * 12, y, x + i * 12 + 10, y + 20] }));
