@@ -163,6 +163,8 @@ $('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
   btn.addEventListener('contextmenu', e => e.preventDefault());
   on('tool', t => btn.classList.toggle('on', t === 'erase'));
 }
+$('#fingerVerse').checked = localStorage.getItem('ib.fingerVerse') !== '0';
+$('#fingerVerse').onchange = () => localStorage.setItem('ib.fingerVerse', $('#fingerVerse').checked ? '1' : '0');
 $('#hlSnap').checked = localStorage.getItem('ib.hlSnap') !== '0';
 $('#hlSnap').onchange = () => localStorage.setItem('ib.hlSnap', $('#hlSnap').checked ? '1' : '0');
 $('#scribbleErase').checked = localStorage.getItem('ib.scribble') !== '0';

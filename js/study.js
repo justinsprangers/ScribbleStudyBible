@@ -42,8 +42,13 @@ export function openStudy(t) {
 function closeStudy() { show('study', false); $('#studyBtn').classList.remove('on'); dock(); }
 // The panel never covers the page: on wide screens it sits beside it; when there isn't room for both side
 // by side (portrait tablet, phone) it takes the bottom part of the screen and the page shrinks above it.
+// Settings "Study panel" (ib.stDock): auto (by width), right or bottom; the header button swaps right/bottom.
+const dockPref = () => localStorage.getItem('ib.stDock') || 'auto';
 function dock() {
-  const side = isOpen() && innerWidth >= 1000, bottom = isOpen() && !side, cl = document.body.classList;
+  const pref = dockPref(), wide = pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= 1000;
+  const side = isOpen() && wide, bottom = isOpen() && !side, cl = document.body.classList;
+  $('#stDock').textContent = side ? '⬓' : '◨';
+  $('#stDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
   cl.toggle('docked', side); cl.toggle('docked-bottom', bottom);
   emit('resized');
@@ -61,6 +66,10 @@ function showFocus() {
   if (r.top < s.top + 20 || r.bottom > s.bottom - 20) scroller.scrollTop += r.top - s.top - s.height * 0.25;
 }
 addEventListener('resize', dock);
+const setDock = v => { localStorage.setItem('ib.stDock', v); $('#stDockSel').value = v; dock(); };
+$('#stDock').onclick = () => setDock(document.body.classList.contains('docked') ? 'bottom' : 'right');
+$('#stDockSel').value = dockPref();
+$('#stDockSel').onchange = e => setDock(e.target.value);
 $('#studyBtn').onclick = () => isOpen() ? closeStudy() : openStudy();
 $('#studyClose').onclick = closeStudy;
 

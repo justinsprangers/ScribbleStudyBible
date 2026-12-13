@@ -49,7 +49,7 @@ scroller.addEventListener('pointerdown', e => {
   cur._page = page; page.busy = true;
   const sup = e.target.closest && e.target.closest('sup[data-v]');
   // A quick tap on a verse number focuses it; with the Words tab open, a quick tap on a word looks it up.
-  cur._tap = sup ? { v: +sup.dataset.v, t: e.timeStamp } : wordsOpen() ? { word: true, cx: e.clientX, cy: e.clientY, t: e.timeStamp } : null;
+  cur._tap = palmLike(e) ? null : sup ? { v: +sup.dataset.v, t: e.timeStamp } : wordsOpen() ? { word: true, cx: e.clientX, cy: e.clientY, t: e.timeStamp } : null;
   page.addStrokeEl(cur, true);
   drawLive();
 });
@@ -248,12 +248,18 @@ const spread = () => { const v = [...touches.values()]; return Math.hypot(v[0].x
 const rail = $('#scrollRail'), railIds = new Set();
 rail.addEventListener('pointerdown', e => { e.preventDefault(); railIds.add(e.pointerId); fingerDown(e); tap = null; });
 rail.addEventListener('contextmenu', e => e.preventDefault());
+// Palm guard: a finger tap on a verse number or word only counts when it can't be a resting palm, i.e. not a
+// big contact, not while the pen is near or was just used, not with another finger down, and the setting is on.
+let lastPen = -1e9;
+for (const t of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(t, e => { if (e.pointerType === 'pen') lastPen = e.timeStamp; }, true);
+export const palmLike = e => e.pointerType === 'touch' && (localStorage.getItem('ib.fingerVerse') === '0'
+  || e.timeStamp - lastPen < 2500 || Math.max(e.width || 0, e.height || 0) > 30);
 function fingerDown(e) {
   scroller.setPointerCapture(e.pointerId);
   cancelAnimationFrame(fling);
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   vel = { x: 0, y: 0 };
-  tap = touches.size === 1 ? { x: e.clientX, y: e.clientY, t: e.timeStamp, sup: e.target.closest && e.target.closest('sup[data-v]') } : null;
+  tap = touches.size === 1 && !palmLike(e) ? { x: e.clientX, y: e.clientY, t: e.timeStamp, sup: e.target.closest && e.target.closest('sup[data-v]') } : null;
   if (touches.size === 2) { const [cx, cy] = center(); pinch = { cx, cy, d: spread() }; }
 }
 function fingerMove(e) {
