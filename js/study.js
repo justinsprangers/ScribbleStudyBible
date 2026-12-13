@@ -47,7 +47,7 @@ const dockPref = () => localStorage.getItem('ib.stDock') || 'auto';
 function dock() {
   const pref = dockPref(), wide = pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= 1000;
   const side = isOpen() && wide, bottom = isOpen() && !side, cl = document.body.classList;
-  $('#stDock').textContent = side ? '⬓' : '◨';
+  $('#stDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
   $('#stDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
   cl.toggle('docked', side); cl.toggle('docked-bottom', bottom);
@@ -77,7 +77,7 @@ $('#studyClose').onclick = closeStudy;
 // ---- full screen (any tab): the panel covers the whole screen, like the Gospel synopsis. Remembered for next time.
 function setFull(f) {
   panel.classList.toggle('full', f);
-  $('#stFull').textContent = f ? '✕ Exit full screen' : '⛶';
+  $('#stFull').innerHTML = f ? '✕<span>Exit full</span>' : '⛶<span>Full</span>';
   $('#stFull').title = f ? 'Back to the panel beside the page' : 'Full screen (any tab)';
   localStorage.setItem('ib.stFull', f ? '1' : '0');
   try {
@@ -92,7 +92,7 @@ $('#stCmp').onclick = () => { if (panel.classList.contains('full')) setFull(fals
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && panel.classList.contains('full')) setFull(false); });
 new MutationObserver(() => {
   if (panel.hidden && panel.classList.contains('full')) {
-    panel.classList.remove('full'); $('#stFull').textContent = '⛶';
+    panel.classList.remove('full'); $('#stFull').innerHTML = '⛶<span>Full</span>';
     if (document.fullscreenElement === panel) document.exitFullscreen().catch(() => { });
   }
 }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });

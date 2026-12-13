@@ -891,3 +891,11 @@ input.switch:checked::after { left: 21px; }
 #results #rtabs { flex: 1 1 100%; }
 #results #rtabs button { white-space: nowrap; }
 #results #scope { flex: 1; max-width: none; }
+/* Study header: verse arrows hug the reference; tool buttons are small labeled pills */
+.stnav { justify-content: flex-start; }
+.stnav b { flex: none; padding: 0 2px; }
+/* like the main toolbar: icon with a small caption under it */
+#study .dhead .lbtn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 15px; line-height: 1.1;
+  padding: 2px 4px; min-width: 44px; min-height: 34px; border-radius: 8px; white-space: nowrap; flex: none; }
+#study .dhead .lbtn span { font-size: 9.5px; opacity: .8; font-weight: 500; }
+.stnav { min-width: 0; }
