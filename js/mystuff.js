@@ -74,7 +74,7 @@ function renderMarks() {
   const bms = marks.bookmarks.slice().sort(order);
   const bmRows = bms.map(m => { const i = marks.bookmarks.indexOf(m); return `<div class="srow"><span class="dot" style="background:${BOOKMARK_COLOR}"></span>
       <button class="sgo" data-bm="${i}"><b>${refOf(m)}</b> ${m.name ? esc(m.name) : ''}</button>
-      <button class="mini" data-ren="${i}" title="Name it">✎</button>
+      <button class="mini" data-ren="${i}" title="Name it">✎ Name</button>
       <button class="mini" data-bdel="${i}" title="Remove bookmark">✕</button></div>`; }).join('');
   list.innerHTML = `<h4>Ribbons <span class="fine">reading places you move along (e.g. daily reading)</span></h4>${ribbons || '<p class="fine">None yet.</p>'}
     <button class="add" id="addRibbon">+ New ribbon at ${h ? refOf(h) : 'this place'}</button>

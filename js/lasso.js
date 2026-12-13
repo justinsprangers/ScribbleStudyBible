@@ -88,7 +88,7 @@ function menu() {
   const kinds = new Set(sel.items.map(s => s.t));
   const row = (t, cols) => kinds.has(t) ? cols.map(c => `<button class="lc" data-t="${t}" data-c="${c}" style="background:${inkColor(c, t === 'hl')}" title="${t === 'hl' ? 'Highlighter' : 'Pen'} color"></button>`).join('') : '';
   m.innerHTML = row('pen', PEN_COLORS) + row('hl', HL_COLORS) +
-    `<span class="lsep"></span><button data-a="copy" title="Copy (a duplicate appears just below)">Copy</button><button data-a="del" title="Delete">Delete</button><button data-a="done" title="Done (Esc)" aria-label="Done">✕</button>`;
+    `<span class="lsep"></span><button data-a="copy" title="Copy (a duplicate appears just below)">Copy</button><button data-a="del" title="Delete">Delete</button><button data-a="done" title="Done (Esc)" aria-label="Done">✓ Done</button>`;
   m.onpointerdown = e => e.stopPropagation();
   m.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

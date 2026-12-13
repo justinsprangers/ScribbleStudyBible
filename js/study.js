@@ -284,7 +284,7 @@ async function renderXref(key) {
   if (shown !== key) return;
   const LIMIT = 25, rows = xrefShowAll ? list : list.slice(0, LIMIT);
   body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${esc(bsbVerse(b, c, v) || '')}</p>` +
-    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<div class="xrrow"><button class="xr" data-i="${i}"><b>${targetLabel(r)}</b>${targetText(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(b, c)}:${v}">⇆</button></div>`; }).join('')
+    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<div class="xrrow"><button class="xr" data-i="${i}"><b>${targetLabel(r)}</b>${targetText(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(b, c)}:${v}">⇆ Compare</button></div>`; }).join('')
       : '<p class="fine">No cross-references for this verse.</p>') +
     (list.length > LIMIT && !xrefShowAll ? `<button class="add" id="xrAll">Show all ${list.length}</button>` : '') +
     '<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes. Tap one to go there; ⮌ comes back.</p>';

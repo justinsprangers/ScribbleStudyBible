@@ -171,7 +171,7 @@ async function renderSettings() {
   } else fileLine = `This browser can't write files on its own, so you'll be reminded to download a backup file every ${FILE_DAYS} days.`;
   box.innerHTML = `<p class="fine">A copy of your notes is saved on this device every day you use Scribble. ${fileLine}${last ? ` Last backup file: ${fmt(last)}.` : ''}${backupState.err ? ` <b>Backup problem:</b> ${esc(backupState.err)}` : ''}</p>
     ${snaps.length ? `<details><summary>Restore from a daily copy (${snaps.length})</summary><div class="bklist">${snaps.map(s => `<div class="bkrow"><span>${s.note ? esc(s.note) + ' · ' : ''}${fmt(s.at)} <i class="fine">${s.n} items, ${kb(s.size)}</i></span>
-      <button class="add" data-r="${esc(s.id)}">Restore</button><button class="add" data-d="${esc(s.id)}" title="Download as a backup file">⤓</button></div>`).join('')}</div></details>` : ''}`;
+      <button class="add" data-r="${esc(s.id)}">Restore</button><button class="add" data-d="${esc(s.id)}" title="Download as a backup file">⤓ Download</button></div>`).join('')}</div></details>` : ''}`;
   box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => restoreSnap(b.dataset.r).then(renderSettings));
   box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => downloadSnap(b.dataset.d));
   const pick = $('#bkPick'); if (pick) pick.onclick = () => pickFolder().then(() => toast('Backup file saved')).catch(e => e.name !== 'AbortError' && ask('Couldn\'t use that folder: ' + e.message, { alert: true })).finally(renderSettings);

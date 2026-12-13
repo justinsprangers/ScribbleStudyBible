@@ -149,7 +149,7 @@ body.fingerink.railleft:not(.readonly) #stage { right: 0; left: 40px; }
 body.fingerink.docked:not(.readonly) #stage { right: calc(min(420px, 100vw) + 40px); }
 body.readonly #scrollRail, body.readonly #fingerBtn { display: none; }
 body.simple #fingerBtn, body.simple #searchBtn { display: inline-flex; }
-body.simple #backBtn, body.simple #zoom, body.simple #fs, body.simple #bar .nb span, body.simple #thumbErase,
+body.simple #backBtn, body.simple #zoom, body.simple #fs, body.simple #thumbErase,
 body.simple #tools [data-tool="pen"], body.simple #tools [data-tool="lasso"], body.simple #tools [data-tool="text"],
 body.simple #tools [data-tool="note"], body.simple #tools .imgbtn, body.simple #widths, body.simple #toolExtra { display: none; }
 body.simple #bar .nb { padding: 6px 8px; }
@@ -583,9 +583,11 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
 .drawer.full #rlistR, .drawer.full #slist { padding: 8px max(16px, calc((100% - 820px) / 2)) 60px; }
 .drawer.full #sfilter { margin: 10px max(16px, calc((100% - 820px) / 2)) 0; }
 .drawer.full #stabs button { font-size: 14px; padding: 7px 12px; }
-.fsbtn { flex: none; font-size: 16px; }
+.fsbtn { flex: none; font-size: 16px; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; padding: 2px 6px; }
 .fsbtn::before { content: '⛶'; }
+.fsbtn::after { content: 'Full'; font-size: 9.5px; opacity: .8; }
 .drawer.full .fsbtn::before { content: '◧'; }
+.drawer.full .fsbtn::after { content: 'Sidebar'; }
 .rhead { flex-wrap: wrap; }
 .seg { display: inline-flex; margin-left: auto; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--c-fff); }
 .seg button { font-size: 14px; padding: 6px 14px; border-radius: 8px; min-height: 34px; }
@@ -899,3 +901,9 @@ input.switch:checked::after { left: 21px; }
   padding: 2px 4px; min-width: 44px; min-height: 34px; border-radius: 8px; white-space: nowrap; flex: none; }
 #study .dhead .lbtn span { font-size: 9.5px; opacity: .8; font-weight: 500; }
 .stnav { min-width: 0; }
+/* Captions under icons (house style): icon on top, a small word under it. Not used for obvious tools
+   (pen, highlighter, eraser, lasso, text, note, picture, undo/redo, zoom, colors, ‹ ›, ✕). */
+.cap { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.05; }
+.cap > span { font-size: 9.5px; font-weight: 400; opacity: .8; }
+#bar .nb:disabled span { opacity: .5; }
+.hitw .ctx { top: 4px; min-height: 32px; padding: 0 4px; }

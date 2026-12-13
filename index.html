@@ -13,13 +13,13 @@
 </head>
 <body>
 <header id="bar">
-  <button id="backBtn" title="Back to where you were before the last jump (Alt+←)" disabled>⮌</button>
+  <button id="backBtn" class="nb" title="Back to where you were before the last jump (Alt+←)" disabled>⮌<span>Back</span></button>
   <button id="nbBtn" title="Notebook (translation)">BSB</button>
   <span id="readBar" hidden><span class="fine">Just reading, notes off</span><button id="readMake">Make a notebook</button><button id="readBack">Back to my notes</button></span>
   <button id="nav" class="ref" title="Choose book, chapter and verse">John 1</button>
   <button id="prev" title="Previous chapter">‹</button>
   <button id="next" title="Next chapter">›</button>
-  <button id="searchBtn" title="Search or go to a verse" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+  <button id="searchBtn" class="cap" title="Search or go to a verse" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search</span></button>
   <form id="searchForm" autocomplete="off">
     <input id="q" type="search" list="qHist" autocomplete="off" placeholder="Search or go to (e.g. love one another, Jn 3:16)"><datalist id="qHist"></datalist>
   </form>
@@ -34,14 +34,14 @@
     <label class="imgbtn" title="Add a picture (photo, map, diagram) to the margin. Or paste one (Ctrl+V). Move or resize it with the Lasso." aria-label="Add a picture"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/><path d="M3 16l5 -5c.93 -.9 2.07 -.9 3 0l5 5"/><path d="M14 14l1 -1c.93 -.9 2.07 -.9 3 0l3 3"/></svg><input id="imgFile" type="file" accept="image/*" hidden></label>
     <span id="swatches"></span>
     <span id="widths"></span>
-    <span id="toolExtra"><button id="straight" title="Straight highlighter: snaps to a straight line (level when close to level). Tap to switch to freehand.">⟶</button>
+    <span id="toolExtra"><button id="straight" title="Straight highlighter: snaps to a straight line (level when close to level). Tap to switch to freehand." class="cap">⟶<span>Straight</span></button>
     <select id="tsize" title="Text size"><option value="11">11</option><option value="13">13</option><option value="14">14</option><option value="16">16</option><option value="20">20</option><option value="26">26</option></select></span>
     <button id="undo" title="Undo (Ctrl+Z)">↶</button>
     <button id="redo" title="Redo (Ctrl+Y)">↷</button>
   </div>
   <span id="zoom"><button id="zoomOut" title="Zoom out (Ctrl −)">−</button><button id="zoomPct" title="Back to fit width (Ctrl 0)">100%</button><button id="zoomIn" title="Zoom in (Ctrl +)">+</button></span>
-  <button id="marginBtn" title="Hide the notes margin (more room for the Bible text)" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="mb-arrow" d="M15 10l-2 2l2 2"/></svg></button>
-  <button id="fs" title="Full screen">⛶</button>
+  <button id="marginBtn" class="nb" title="Hide the notes margin (more room for the Bible text)" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="mb-arrow" d="M15 10l-2 2l2 2"/></svg><span>Margin</span></button>
+  <button id="fs" class="nb" title="Full screen">⛶<span>Full</span></button>
   <button id="readBtn" class="nb" title="Reading: plans, today's reading, streak and progress"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M15 19l2 2l4 -4"/></svg><span>Reading</span></button>
   <button id="stuffBtn" class="nb" title="My Stuff: bookmarks, ribbons, notes, sermons, history"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 10v11l-5 -3l-5 3v-11a3 3 0 0 1 3 -3h4a3 3 0 0 1 3 3z"/><path d="M11 3h5a3 3 0 0 1 3 3v11"/></svg><span>My stuff</span></button>
   <button id="studyBtn" title="Study panel: parallel translations and cross-references. Tap a verse number on the page to focus it." class="nb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/><path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/><path d="M5 8h4"/><path d="M9 16h4"/><path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041z"/><path d="M14 9l4 -1"/><path d="M16 16l3.923 -.98"/></svg><span>Study</span></button>
@@ -78,7 +78,7 @@
 </aside>
 
 <aside id="note" class="drawer right wide" hidden>
-  <div class="dhead"><b id="noteTitle">Note</b><button id="noteDel" title="Delete this note">🗑</button><button id="noteClose" class="close" title="Close">✕</button></div>
+  <div class="dhead"><b id="noteTitle">Note</b><button id="noteDel" class="cap" title="Delete this note">🗑<span>Delete</span></button><button id="noteClose" class="close" title="Close">✕</button></div>
   <div id="noteBody"></div>
 </aside>
 
@@ -194,7 +194,7 @@
   <div id="cmpBody"></div>
 </div></div>
 <div id="gpWide" class="modal" hidden><div class="sheet wide">
-  <div class="dhead"><button class="mini" id="gwSide" title="Show or hide the passage list">☰</button><b>Gospel parallels</b>
+  <div class="dhead"><button class="mini cap" id="gwSide" title="Show or hide the passage list">☰<span>Passages</span></button><b>Gospel parallels</b>
     <span class="gwsize"><button class="mini" id="gwSmaller" title="Smaller text">A−</button><button class="mini" id="gwBigger" title="Bigger text">A+</button></span>
     <button class="mini" id="gwFull" title="Full screen: passage list and all four Gospels side by side">⛶ Full screen</button>
     <button class="close" data-close="gpWide">✕</button></div>

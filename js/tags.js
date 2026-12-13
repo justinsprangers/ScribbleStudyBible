@@ -37,7 +37,7 @@ export function renderTagBar(el, f) {
   const list = tagsFor(f);
   // Chips show under the header only when the verse has tags; the header's # button adds one.
   el.innerHTML = list.length ? list.map(t => `<span class="tagchip">#${esc(t)}<button data-x="${esc(t)}" title="Remove tag">✕</button></span>`).join('') +
-    `<button class="tagadd" title="Tag ${esc(refName(f.b, f.c))}:${f.v}">+</button>` : '';
+    `<button class="tagadd" title="Tag ${esc(refName(f.b, f.c))}:${f.v}">+ Tag</button>` : '';
   const btn = document.getElementById('stTag');
   if (btn) { btn.classList.toggle('on', !!list.length); btn.title = `Tag ${refName(f.b, f.c)}:${f.v}`; }
   el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => removeTag(f, b.dataset.x).then(() => renderTagBar(el, f)));
