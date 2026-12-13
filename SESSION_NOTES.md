@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-13, v88, live on GitHub Pages)
+## Status (2026-12-13, v89, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,6 +16,7 @@
 - v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
 - v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
 - v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
+- v89 (2026-12-13): close matches in Ink and Mine too (notes, text boxes, sermons); tags and People & places stay exact.
 - v88 (2026-12-13): captions under non-obvious icon buttons everywhere (Back, Search, Margin, Full, Straight, Delete, Passages, Context, Full/Sidebar; inline words on small row buttons); phone bar shows captions now. Rule in CLAUDE.md.
 - v87 (2026-12-13): search: Words adds ranked close matches ("raise you up on the last day" now finds John 6:39/40/44/54 first); Meaning lifts results that share the key words (John 6:39 from #4 to #1).
 - v86 (2026-12-13): Study header: › sits right after the verse; Tag / Compare / Side|Bottom / Full buttons have captions under the icons (`.lbtn`).

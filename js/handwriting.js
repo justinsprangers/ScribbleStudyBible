@@ -162,11 +162,15 @@ function near(a, b) {                       // edit distance <= 1 (short words) 
 }
 const wordHit = (w, q) => w === q || (q.length >= 3 && w.startsWith(q)) || near(w, q);
 
-// -> [{key, b, c, nb, sermon, item, exact}], best first. Scope filter by book index (b) is optional.
-export async function hwSearch(q, inScope = () => true) {
+// -> [{key, b, c, nb, sermon, item, exact, close}], best first. Scope filter by book index (b) is optional.
+// minor: words to ignore for close matches (search.js passes its pronoun / small-word list). A line with every word
+// counts; so does a close match: most of the important words (at least 2, and 60%), since one handwritten line often
+// holds only part of a phrase and the wording differs from the query.
+export async function hwSearch(q, inScope = () => true, minor = new Set()) {
   await loadIndex();
-  const terms = norm(q);
+  const terms = norm(q), key = terms.filter(w => !minor.has(w));
   if (!terms.length) return [];
+  const need = Math.max(2, Math.ceil(key.length * 0.6));
   const res = [];
   for (const r of index.values()) {
     const m = r.key.match(/^(?:(.+)\/)?([1-3A-Z]{3})\.(\d+)$/);
@@ -176,12 +180,14 @@ export async function hwSearch(q, inScope = () => true) {
     else if (!sermon) continue;
     for (const item of r.items) {
       const ws = norm(item.t);
-      if (!terms.every(q => ws.some(w => wordHit(w, q)))) continue;
-      const exact = terms.every(q => ws.includes(q));
-      res.push({ key: r.key, b, c, nb, sermon: sermon ? r.key.slice(8) : null, item, exact });
+      const all = terms.every(q => ws.some(w => wordHit(w, q)));
+      const hits = all ? key.length : key.filter(q => ws.some(w => wordHit(w, q))).length;
+      if (!all && (key.length < 2 || hits < need)) continue;
+      const exact = all && terms.every(q => ws.includes(q));
+      res.push({ key: r.key, b, c, nb, sermon: sermon ? r.key.slice(8) : null, item, exact, close: !all, score: hits / Math.max(1, key.length) });
     }
   }
-  return res.sort((a, b) => (b.exact - a.exact) || (a.b - b.b) || (a.c - b.c) || ((a.item.v || 0) - (b.item.v || 0)));
+  return res.sort((a, b) => (a.close - b.close) || (b.exact - a.exact) || (b.score - a.score) || (a.b - b.b) || (a.c - b.c) || ((a.item.v || 0) - (b.item.v || 0)));
 }
 
 // Background triggers: start-up, after ink is saved (quietly, a while after you stop writing), after sync.

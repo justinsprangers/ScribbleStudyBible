@@ -133,6 +133,7 @@ function wordSearch(q, index) {
 // up at the last day"), so besides verses with every word, list verses with most of the words that matter.
 // Pronouns and small words are ignored, word endings are loosened (raise/raised/raising, day/days), and rarer words
 // count more (a verse matching "raise" + "last day" beats one that only says "day"). Words in your order score extra.
+const CLOSE_HEAD = `<h4 class="minesec">Close matches <span class="fine">most of the important words, best first</span></h4>`;
 const MINOR = new Set(('i you he she it we they me him her us them my your his its our their mine yours thee thou thy thine ye ' +
   'on at in of the a an to and or but for with by from into onto upon unto will shall would should be is are was were been am ' +
   'that this these those which who whom what so as not no all up out down').split(' '));
@@ -422,20 +423,24 @@ scroller.addEventListener('contextmenu', e => {
 // ---- Mine: your sticky notes, text boxes, sermons and tags, plus People & places names
 async function mineSearch(q) {
   const terms = fold(q).split(/\s+/).filter(Boolean), has = s => { const l = fold(String(s || '')); return terms.every(t => l.includes(t)); };
-  const snip = s => { s = String(s || '').replace(/\s+/g, ' '); const i = fold(s).indexOf(terms[0]); return (i > 50 ? '…' : '') + s.slice(Math.max(0, i - 50), i + 110) + (i + 110 < s.length ? '…' : ''); };
+  // Notes and sermons: every word, or a close match (most of the important words, loose endings; see closeMatches).
+  const key = [...new Set(terms.filter(w => !MINOR.has(w)).map(stem))], kre = key.map(s => new RegExp('\\b' + reEsc(s) + '\\w*', 'i'));
+  const need = Math.max(2, Math.ceil(key.length * 0.6));
+  const match = s => { if (has(s)) return 1; if (key.length < 2) return 0; const l = fold(String(s || '')), n = kre.filter(re => re.test(l)).length; return n >= need ? 0.5 * n / key.length : 0; };
+  const snip = s => { s = String(s || '').replace(/\s+/g, ' '); const l = fold(s); let i = l.indexOf(terms[0]); if (i < 0) for (const k of key) { i = l.indexOf(k); if (i >= 0) break; } i = Math.max(0, i); return (i > 50 ? '…' : '') + s.slice(Math.max(0, i - 50), i + 110) + (i + 110 < s.length ? '…' : ''); };
   const all = await allRecords(), out = { notes: [], sermons: [], tags: [], dict: [] };
   const bookIx = Object.fromEntries(B.map((b, i) => [b.code, i]));
   for (const [key, rec] of Object.entries(all)) {
     if (!rec) continue;
-    if (key.startsWith('_sermon/')) { if (has([rec.title, rec.speaker, rec.church, rec.refs, rec.t].join(' '))) out.sermons.push({ kind: 'sermon', id: rec.id, label: rec.title || 'Sermon', sub: [rec.date, rec.speaker].filter(Boolean).join(' · '), snippet: snip(rec.t || rec.title) }); continue; }
+    if (key.startsWith('_sermon/')) { const sc = match([rec.title, rec.speaker, rec.church, rec.refs, rec.t].join(' ')); if (sc) out.sermons.push({ sc, kind: 'sermon', id: rec.id, label: rec.title || 'Sermon', sub: [rec.date, rec.speaker].filter(Boolean).join(' · '), snippet: snip(rec.t || rec.title) }); continue; }
     const m = key.match(/^(?:(.+)\/)?([1-3A-Z]{3})\.(\d+)$/);
     if (!m || bookIx[m[2]] == null) continue;
     const b = bookIx[m[2]], c = +m[3] - 1, nb = m[1] || 'main';
     if (!inScope(b)) continue;
-    for (const n of rec.notes || []) if (has(n.t)) out.notes.push({ kind: 'note', b, c, v: n.a ? n.a.v : null, nb, id: n.id, snippet: snip(n.t) });
-    for (const x of rec.texts || []) if (has(x.t)) out.notes.push({ kind: 'text', b, c, v: x.a ? x.a.v : null, nb, snippet: snip(x.t) });
+    for (const n of rec.notes || []) { const sc = match(n.t); if (sc) out.notes.push({ sc, kind: 'note', b, c, v: n.a ? n.a.v : null, nb, id: n.id, snippet: snip(n.t) }); }
+    for (const x of rec.texts || []) { const sc = match(x.t); if (sc) out.notes.push({ sc, kind: 'text', b, c, v: x.a ? x.a.v : null, nb, snippet: snip(x.t) }); }
   }
-  try { const { linked } = await import('./sermons.js'); for (const s of linked) if (has([s.title, s.speaker, s.church, s.series, (s.passages || []).join(' '), s.notes].join(' '))) out.sermons.push({ kind: 'linked', id: s.id, label: s.title || 'Sermon', sub: [s.date, s.speaker, 'BibleNotes'].filter(Boolean).join(' · '), snippet: snip(s.notes || s.title) }); } catch { }
+  try { const { linked } = await import('./sermons.js'); for (const s of linked) { const sc = match([s.title, s.speaker, s.church, s.series, (s.passages || []).join(' '), s.notes].join(' ')); if (sc) out.sermons.push({ sc, kind: 'linked', id: s.id, label: s.title || 'Sermon', sub: [s.date, s.speaker, 'BibleNotes'].filter(Boolean).join(' · '), snippet: snip(s.notes || s.title) }); } } catch { }
   for (const [k, list] of Object.entries(all._tags || {})) {
     const hit = list.filter(t => has(t.replace(/-/g, ' ')) || has(t)); if (!hit.length) continue;
     const [code, c, v] = k.split('.'), b = bookIx[code];
@@ -447,7 +452,8 @@ async function mineSearch(q) {
     out.dict = idx.filter(d => has(d[1])).sort((x, y) => (fold(x[1]) === terms.join(' ') ? -1 : 0) - (fold(y[1]) === terms.join(' ') ? -1 : 0) || y[3] - x[3]).slice(0, 25)
       .map(d => ({ kind: 'dict', key: d[0], label: d[1], sub: KIND[d[2]] + (d[3] ? ` · ${d[3]} verse${d[3] === 1 ? '' : 's'}` : '') }));
   } catch { }
-  out.notes.sort((x, y) => x.b - y.b || x.c - y.c || (x.v || 0) - (y.v || 0)); out.tags.sort((x, y) => x.b - y.b || x.c - y.c || x.v - y.v);
+  out.notes.sort((x, y) => (x.sc < 1) - (y.sc < 1) || (x.sc < 1 && y.sc - x.sc) || x.b - y.b || x.c - y.c || (x.v || 0) - (y.v || 0));
+  out.sermons.sort((x, y) => (x.sc < 1) - (y.sc < 1) || y.sc - x.sc); out.tags.sort((x, y) => x.b - y.b || x.c - y.c || x.v - y.v);
   out.count = out.notes.length + out.sermons.length + out.tags.length + out.dict.length;
   return out;
 }
@@ -457,10 +463,10 @@ async function renderMine(q) {
   if (q !== lastQ || rtab !== 'mine') return;
   const items = [], ref = it => `${B[it.b].name} ${it.c + 1}${it.v ? ':' + it.v : ''}`;
   const sec = (title, arr, row) => arr.length ? `<h4 class="minesec">${title} <span class="fine">${arr.length}</span></h4>` + arr.map(it => { items.push(it); return `<button class="hit" data-i="${items.length - 1}">${row(it)}</button>`; }).join('') : '';
-  const hl = s => { let h = esc(s); for (const t of fold(q).split(/\s+/).filter(Boolean)) h = h.replace(new RegExp('(' + reEsc(esc(t)) + ')', 'gi'), '<mark>$1</mark>'); return h; };
+  const hl = s => { let h = esc(s); for (const t of new Set([...fold(q).split(/\s+/).filter(w => w && !MINOR.has(w)), ...fold(q).split(/\s+/).filter(w => w && !MINOR.has(w)).map(stem)])) h = h.replace(new RegExp('\\b(' + reEsc(esc(t)) + '\\w*)', 'gi'), '<mark>$1</mark>'); return h; };
   list.innerHTML = `<p class="fine">Your own notes, sermons and tags${$('#scope').value !== 'all' ? ' (notes and tags in the chosen books)' : ''}, and People &amp; places. Handwriting is under <i>Ink</i>. Commentaries can't be searched: they load a chapter at a time.</p>` +
-    sec('Sticky notes &amp; text boxes', r.notes, it => `<b>${ref(it)}</b><span class="fine">${it.kind === 'note' ? 'sticky note' : 'text box'}${it.nb !== 'main' ? ' · other notebook' : ''}</span><br>${hl(it.snippet)}`) +
-    sec('Sermons', r.sermons, it => `<b>${esc(it.label)}</b><span class="fine">${esc(it.sub)}</span><br>${hl(it.snippet)}`) +
+    sec('Sticky notes &amp; text boxes', r.notes, it => `<b>${ref(it)}</b><span class="fine">${it.kind === 'note' ? 'sticky note' : 'text box'}${it.nb !== 'main' ? ' · other notebook' : ''}${it.sc < 1 ? ' · close match' : ''}</span><br>${hl(it.snippet)}`) +
+    sec('Sermons', r.sermons, it => `<b>${esc(it.label)}</b><span class="fine">${esc(it.sub)}${it.sc < 1 ? ' · close match' : ''}</span><br>${hl(it.snippet)}`) +
     sec('Tagged verses', r.tags, it => `<b>${ref(it)}</b><span class="fine">${it.tags.map(t => '#' + esc(t)).join(' ')}</span><br>${esc(verseText(it.b, it.c + 1, it.v) || '')}`) +
     sec('People &amp; places', r.dict, it => `<b>${esc(it.label)}</b><span class="fine">${esc(it.sub)}</span>`) +
     (r.count ? '' : `<p class="fine">Nothing of yours matches "${esc(q)}".</p>`);
@@ -479,8 +485,8 @@ async function renderMine(q) {
 async function updHwCount(q) {
   const el = $('#rt-hw');
   if (!hwEnabled()) { el.textContent = 'Ink'; return; }
-  const n = (await hwSearch(q, inScope)).length;
-  if (q === lastQ) el.textContent = `Ink ${n}`;
+  const r = await hwSearch(q, inScope, MINOR), n = r.filter(h => !h.close).length, c = r.length - n;
+  if (q === lastQ) el.textContent = `Ink ${n}${c ? '+' + c : ''}`; return;
 }
 async function renderHw(q) {
   const list = $('#rlist');
@@ -491,7 +497,7 @@ async function renderHw(q) {
     $('#hwOn').onclick = () => { hwTurnOn(); renderHw(q); };
     return;
   }
-  const s = hwState(), res = await hwSearch(q, inScope);
+  const s = hwState(), res = (await hwSearch(q, inScope, MINOR)).slice(0, 200), firstClose = res.findIndex(h => h.close);
   if (q !== lastQ || rtab !== 'hw') return;
   const status = s.err ? `<p class="fine">Couldn't read handwriting (${esc(s.err)}). The first time needs an internet connection. <button class="add" id="hwRetry">Try again</button></p>`
     : s.download != null ? `<p class="fine">Downloading the handwriting model… ${s.download}% (first time only)</p>`
@@ -502,11 +508,11 @@ async function renderHw(q) {
     const nb = h.nb !== 'main' ? NB(h.nb) : null;
     return `${B[h.b].name} ${h.c + 1}${h.item.v ? ':' + h.item.v : ''}${nb ? ` <i class="fine">(${esc(nb.name)})</i>` : ''}`;
   };
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean).map(reEsc);
+  const terms = q.toLowerCase().split(/\s+/).filter(w => w && !MINOR.has(w)).map(reEsc);
   const hl = terms.length ? new RegExp('\\b(' + terms.map(t => t.slice(0, Math.max(3, t.length - 2))).join('|') + ')\\w*', 'gi') : null;
   list.innerHTML = status + (res.length
     ? `<p class="fine">Read from your handwriting, so spelling can be off. ${res.length} line${res.length === 1 ? '' : 's'}.</p>` +
-      res.slice(0, 200).map((h, i) => `<button class="hit" data-i="${i}"><b>${title(h)}</b> <span class="fine">${where(h)}</span><br>“${hl ? esc(h.item.t).replace(hl, '<mark>$&</mark>') : esc(h.item.t)}”</button>`).join('')
+      res.map((h, i) => (i === firstClose ? CLOSE_HEAD : '') + `<button class="hit" data-i="${i}"><b>${title(h)}</b> <span class="fine">${where(h)}</span><br>“${hl ? esc(h.item.t).replace(hl, '<mark>$&</mark>') : esc(h.item.t)}”</button>`).join('')
     : s.running ? '' : `<p class="fine">No handwriting matches "${esc(q)}". ${s.lines ? `${s.lines} lines of your writing have been read so far.` : 'Nothing has been read yet: write something, or wait a moment.'}</p>`);
   const r = $('#hwRetry'); if (r) r.onclick = () => { hwRun(); setTimeout(() => renderHw(q), 300); };
   list.querySelectorAll('.hit').forEach(el => el.onclick = () => openHw(res[+el.dataset.i]));
