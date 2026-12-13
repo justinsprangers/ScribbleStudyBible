@@ -1,6 +1,8 @@
 // Search: references ("Jn 3:16"), and three result tabs: Words (exact words), Topics (Nave's), Meaning (on-device AI).
-import { $, B, NT_START, st, esc, show, toast, on, offX } from './core.js';
-import { open, pageFor } from './viewer.js';
+import { $, B, NT_START, st, esc, show, toast, on, emit, offX, ask } from './core.js';
+import { open, pageFor, scroller } from './viewer.js';
+import { loadBook } from './translations.js';
+import { allRecords } from './store.js';
 import { hwEnabled, hwTurnOn, hwRun, hwSearch, hwState } from './handwriting.js';
 
 const ALIAS = { jn: 'JHN', jhn: 'JHN', mt: 'MAT', mk: 'MRK', mr: 'MRK', lk: 'LUK', ps: 'PSA', pss: 'PSA', psalm: 'PSA',
@@ -53,8 +55,35 @@ const fold = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g,
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Search has three tabs: Words (exact words), Topics (Nave's Topical Bible), Meaning (AI, by meaning).
-let lastQ = '', rtab = ['words', 'topics', 'meaning', 'hw'].includes(localStorage.getItem('ib.rtab')) ? localStorage.getItem('ib.rtab') : 'words';
-const inScope = b => { const sc = $('#scope').value; return sc === 'all' || (sc === 'ot' ? b < NT_START : sc === 'nt' ? b >= NT_START : b === st.b); };
+let lastQ = '', rtab = ['words', 'topics', 'meaning', 'hw', 'mine'].includes(localStorage.getItem('ib.rtab')) ? localStorage.getItem('ib.rtab') : 'words';
+// Scope: a range of books [first, last] (indexes into B). Named ranges, "This book", or your own (ib.scopeCustom).
+const bi = code => B.findIndex(b => b.code === code);
+const RANGES = { law: ['GEN', 'DEU'], hist: ['JOS', 'EST'], wis: ['JOB', 'SNG'], proph: ['ISA', 'MAL'], gosp: ['MAT', 'JHN'],
+  ga: ['MAT', 'ACT'], paul: ['ROM', 'PHM'], gen: ['HEB', 'REV'] };
+function scopeRange() {
+  const sc = $('#scope').value;
+  if (sc === 'ot') return [0, NT_START - 1];
+  if (sc === 'nt') return [NT_START, B.length - 1];
+  if (sc === 'book') return [st.b, st.b];
+  if (RANGES[sc]) return RANGES[sc].map(bi);
+  if (sc === 'custom') { const r = (localStorage.getItem('ib.scopeCustom') || '').split(',').map(Number); if (r.length === 2 && r.every(n => n >= 0)) return r; }
+  return [0, B.length - 1];
+}
+const inScope = b => { const [lo, hi] = scopeRange(); return b >= lo && b <= hi; };
+// "Romans-Galatians", "Rom to Gal", "Isaiah" -> [lo, hi] or null
+export function parseRange(s) {
+  const parts = String(s || '').split(/\s*[-–—]\s*|\s+to\s+/i).filter(Boolean);
+  if (!parts.length || parts.length > 2) return null;
+  const ix = parts.map(p => findBook(p.trim()));
+  if (ix.some(i => i < 0)) return null;
+  return [Math.min(...ix), Math.max(...ix)];
+}
+function customLabel() {
+  const r = (localStorage.getItem('ib.scopeCustom') || '').split(',').map(Number);
+  const o = $('#scope option[value="custom"]');
+  o.textContent = r.length === 2 && r.every(n => n >= 0) ? (r[0] === r[1] ? B[r[0]].name : `${B[r[0]].name}–${B[r[1]].name}`) + ' (change…)' : 'Choose books…';
+}
+{ const s = localStorage.getItem('ib.scope'); if (s && $(`#scope option[value="${s}"]`)) $('#scope').value = s; customLabel(); }
 const hitHtml = (r, i, body) => `<button class="hit" data-i="${i}"><b>${B[r.b].name} ${r.c + 1}:${r.v}</b>${body}</button>`;
 function bindHits(list) {
   $('#rlist').querySelectorAll('.hit').forEach(el => el.onclick = () => {
@@ -64,22 +93,64 @@ function bindHits(list) {
   });
 }
 
-function wordSearch(q) {
-  if (!INDEX) buildIndex();
+// Other translations stored with the app (texts/<id>/<BOOK>.json: chapters of verse strings).
+const TR_INDEX = new Map();
+function trIndex(id) {
+  if (id === 'bsb') { if (!INDEX) buildIndex(); return INDEX; }
+  if (!TR_INDEX.has(id)) TR_INDEX.set(id, Promise.all(B.map((_, b) => loadBook(id, b))).then(books => {
+    const out = [], tmp = document.createElement('div');
+    books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((t, i) => {
+      if (!t) return;
+      if (t.includes('<')) { tmp.innerHTML = t; t = tmp.textContent; }
+      t = t.replace(/\s+/g, ' ').trim(); out.push({ b, c, v: i + 1, t, l: fold(t) });
+    })));
+    TR_INDEX.set(id, out); return out;
+  }).catch(e => { TR_INDEX.delete(id); throw e; }));
+  return TR_INDEX.get(id);
+}
+const searchTr = () => localStorage.getItem('ib.str') || 'bsb';
+function contextText(r, d) {
+  const id = searchTr();
+  if (id === 'bsb') return verseText(r.b, r.c + 1, r.v + d);
+  const idx = TR_INDEX.get(id);
+  if (!Array.isArray(idx)) return null;
+  idx.byKey ||= new Map(idx.map(x => [`${x.b}.${x.c}.${x.v}`, x.t]));
+  return idx.byKey.get(`${r.b}.${r.c}.${r.v + d}`);
+}
+
+function wordSearch(q, index) {
   const terms = [];
   fold(q).replace(/"([^"]+)"|(\S+)/g, (_, ph, w) => terms.push((ph || w).trim()));
   if (!terms.length) return { res: [], hl: null };
   const tests = terms.map(t => new RegExp((/^\w/.test(t) ? '\\b' : '') + reEsc(t).replace(/\\\*$/, '\\w*'), 'i'));
-  const res = INDEX.filter(r => inScope(r.b) && tests.every(re => re.test(r.l)));
+  const res = index.filter(r => inScope(r.b) && tests.every(re => re.test(r.l)));
   const hl = new RegExp('(' + terms.map(t => (/^\w/.test(t) ? '\\b' : '') + reEsc(t.replace(/\*$/, ''))).join('|') + ')', 'gi');
   return { res, hl };
 }
+// Results: a bar per book with hits (tap one to see just that book), then the verses, 200 at a time.
+let bookPick = null, shownN = 200;
 function renderWords(w) {
-  const shown = w.res.slice(0, 400);
-  $('#rlist').innerHTML = shown.map((r, i) => hitHtml(r, i, esc(r.t).replace(w.hl, '<mark>$1</mark>'))).join('') +
-    (w.res.length > 400 ? `<p class="fine">Showing the first 400. Add words or narrow the scope.</p>` : '') +
-    (w.res.length ? '' : '<p class="fine">No verses contain all of those words. Try the Topics or Meaning tab.</p>');
+  if (!w) { $('#rlist').innerHTML = '<p class="fine">Loading that translation…</p>'; return; }
+  const per = new Map(); for (const r of w.res) per.set(r.b, (per.get(r.b) || 0) + 1);
+  if (bookPick != null && !per.has(bookPick)) bookPick = null;
+  const res = bookPick == null ? w.res : w.res.filter(r => r.b === bookPick);
+  const peak = Math.max(1, ...per.values()), tr = searchTr().toUpperCase();
+  let h = w.res.length ? `<p class="fine scount">${w.res.length} verse${w.res.length === 1 ? '' : 's'} in ${per.size} book${per.size === 1 ? '' : 's'} (${tr})${bookPick != null ? ` · showing ${B[bookPick].name} <button class="mini" id="bookAll">Show all</button>` : ''}</p>` : '';
+  if (per.size > 1) h += `<div class="bookbars">${[...per].map(([b, n]) => `<button data-bk="${b}" class="${b === bookPick ? 'on' : ''}" title="${B[b].name}: ${n}"><span>${n}</span><i style="height:${Math.max(4, Math.round(100 * n / peak))}%"></i><small>${B[b].code[0] + B[b].code.slice(1).toLowerCase()}</small></button>`).join('')}</div>`;
+  const shown = res.slice(0, shownN);
+  h += shown.map((r, i) => `<div class="hitw">${hitHtml(r, i, esc(r.t).replace(w.hl, '<mark>$1</mark>'))}<button class="ctx" data-i="${i}" title="Verses around it">⋯</button><div class="ctxv" hidden></div></div>`).join('');
+  if (res.length > shownN) h += `<button id="moreHits" class="morehits">Show ${Math.min(200, res.length - shownN)} more (${res.length - shownN} left)</button>`;
+  if (!w.res.length) h += '<p class="fine">No verses contain all of those words. Try the Topics or Meaning tab, another translation, or a wider range of books.</p>';
+  $('#rlist').innerHTML = h;
   bindHits(shown);
+  $('#rlist').querySelectorAll('[data-bk]').forEach(el => el.onclick = () => { const b = +el.dataset.bk; bookPick = bookPick === b ? null : b; shownN = 200; renderWords(w); });
+  const all = $('#bookAll'); if (all) all.onclick = () => { bookPick = null; renderWords(w); };
+  const more = $('#moreHits'); if (more) more.onclick = () => { const y = $('#rlist').scrollTop; shownN += 200; renderWords(w); $('#rlist').scrollTop = y; };
+  $('#rlist').querySelectorAll('.ctx').forEach(el => el.onclick = () => {
+    const r = shown[+el.dataset.i], box = el.nextElementSibling;
+    if (box.hidden) box.innerHTML = [-2, -1, 0, 1, 2].map(d => { const t = d ? contextText(r, d) : r.t; return t ? `<p${d ? '' : ' class="cur"'}><sup>${r.v + d}</sup> ${esc(t)}</p>` : ''; }).join('');
+    box.hidden = !box.hidden;
+  });
 }
 
 // ---- Topics (Nave's)
@@ -242,12 +313,20 @@ function setTab(t) {
   if (t === 'words') renderWords(search.words);
   else if (t === 'topics') renderTopicList(search.topics);
   else if (t === 'hw') renderHw(lastQ);
+  else if (t === 'mine') renderMine(lastQ);
   else renderMeaning(lastQ);
 }
 function search(q) {
-  lastQ = q;
+  lastQ = q; bookPick = null; shownN = 200; remember(q);
   if (isOrig(q)) return origSearch(q);
-  search.words = wordSearch(q);
+  const idx = trIndex(searchTr());
+  if (idx instanceof Promise) {          // first search in KJV etc.: load it, then search again
+    search.words = null; show('results'); $('#rt-words').textContent = 'Words …';
+    if (rtab === 'words') renderWords(null);
+    idx.then(() => { if (q === lastQ) search(q); }, () => { toast('Couldn\'t load that translation'); $('#str').value = 'bsb'; localStorage.setItem('ib.str', 'bsb'); search(q); });
+    return;
+  }
+  search.words = wordSearch(q, idx);
   search.topics = topicSearch(q);
   $('#rt-words').textContent = `Words ${search.words.res.length}`;
   $('#rt-topics').textContent = `Topics ${search.topics.length}`;
@@ -256,7 +335,7 @@ function search(q) {
   let t = rtab;
   if (t === 'words' && !search.words.res.length) t = search.topics.length ? 'topics' : 'meaning';
   if (t === 'topics' && !search.topics.length) t = search.words.res.length ? 'words' : 'meaning';
-  updHwCount(q);
+  updHwCount(q); updMineCount(q);
   setTab(t);
   if (t !== rtab) rtab = t;
 }
@@ -269,7 +348,97 @@ $('#searchForm').onsubmit = e => {
   if (ref) { show('results', false); open(ref.b, ref.c, ref.v); $('#q').blur(); return; }
   search(q); $('#q').blur();
 };
-$('#scope').onchange = () => lastQ && search(lastQ);
+let lastScope = $('#scope').value;
+$('#scope').onchange = async () => {
+  if ($('#scope').value === 'custom') {
+    const r = (localStorage.getItem('ib.scopeCustom') || '').split(',').map(Number);
+    const cur = r.length === 2 && r.every(n => n >= 0) ? (r[0] === r[1] ? B[r[0]].name : `${B[r[0]].name}-${B[r[1]].name}`) : '';
+    const v = await ask('Which books? One book or a range, e.g. "Romans-Galatians" or "Isaiah".', { input: cur, ok: 'Search these' });
+    const rg = v == null ? null : parseRange(v);
+    if (!rg) { if (v != null) toast('Couldn\'t read that. Try e.g. "Romans-Galatians"'); $('#scope').value = lastScope; return; }
+    localStorage.setItem('ib.scopeCustom', rg.join(',')); customLabel();
+  }
+  lastScope = $('#scope').value; localStorage.setItem('ib.scope', lastScope);
+  if (lastQ) search(lastQ);
+};
+$('#str').value = searchTr();
+$('#str').onchange = () => { localStorage.setItem('ib.str', $('#str').value); if (lastQ) { rtab = 'words'; search(lastQ); } };
+
+// ---- Recent searches (the search box offers them; native datalist)
+function remember(q) {
+  const h = [q, ...JSON.parse(localStorage.getItem('ib.qHist') || '[]').filter(x => x !== q)].slice(0, 15);
+  localStorage.setItem('ib.qHist', JSON.stringify(h)); fillHist();
+}
+function fillHist() { $('#qHist').innerHTML = JSON.parse(localStorage.getItem('ib.qHist') || '[]').map(x => `<option value="${esc(x)}">`).join(''); }
+fillHist();
+
+// ---- Right-click (mouse) or long-press (finger, when the finger scrolls) a word on the page to search for it
+scroller.addEventListener('contextmenu', e => {
+  if (!(e.pointerType === 'mouse' || (e.pointerType === 'touch' && !document.body.classList.contains('fingerink'))) || !e.target.closest('.text')) return;
+  const r = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY), n = r && r.startContainer;
+  if (!n || n.nodeType !== 3) return;
+  const s = n.textContent, i = r.startOffset;
+  let a = i, z = i; while (a > 0 && /[\p{L}'’-]/u.test(s[a - 1])) a--; while (z < s.length && /[\p{L}'’-]/u.test(s[z])) z++;
+  const w = s.slice(a, z).replace(/^['’-]+|['’-]+$/g, '');
+  if (w.length < 2) return;
+  $('#q').value = w; rtab = 'words'; search(w);
+});
+
+// ---- Mine: your sticky notes, text boxes, sermons and tags, plus People & places names
+async function mineSearch(q) {
+  const terms = fold(q).split(/\s+/).filter(Boolean), has = s => { const l = fold(String(s || '')); return terms.every(t => l.includes(t)); };
+  const snip = s => { s = String(s || '').replace(/\s+/g, ' '); const i = fold(s).indexOf(terms[0]); return (i > 50 ? '…' : '') + s.slice(Math.max(0, i - 50), i + 110) + (i + 110 < s.length ? '…' : ''); };
+  const all = await allRecords(), out = { notes: [], sermons: [], tags: [], dict: [] };
+  const bookIx = Object.fromEntries(B.map((b, i) => [b.code, i]));
+  for (const [key, rec] of Object.entries(all)) {
+    if (!rec) continue;
+    if (key.startsWith('_sermon/')) { if (has([rec.title, rec.speaker, rec.church, rec.refs, rec.t].join(' '))) out.sermons.push({ kind: 'sermon', id: rec.id, label: rec.title || 'Sermon', sub: [rec.date, rec.speaker].filter(Boolean).join(' · '), snippet: snip(rec.t || rec.title) }); continue; }
+    const m = key.match(/^(?:(.+)\/)?([1-3A-Z]{3})\.(\d+)$/);
+    if (!m || bookIx[m[2]] == null) continue;
+    const b = bookIx[m[2]], c = +m[3] - 1, nb = m[1] || 'main';
+    if (!inScope(b)) continue;
+    for (const n of rec.notes || []) if (has(n.t)) out.notes.push({ kind: 'note', b, c, v: n.a ? n.a.v : null, nb, id: n.id, snippet: snip(n.t) });
+    for (const x of rec.texts || []) if (has(x.t)) out.notes.push({ kind: 'text', b, c, v: x.a ? x.a.v : null, nb, snippet: snip(x.t) });
+  }
+  try { const { linked } = await import('./sermons.js'); for (const s of linked) if (has([s.title, s.speaker, s.church, s.series, (s.passages || []).join(' '), s.notes].join(' '))) out.sermons.push({ kind: 'linked', id: s.id, label: s.title || 'Sermon', sub: [s.date, s.speaker, 'BibleNotes'].filter(Boolean).join(' · '), snippet: snip(s.notes || s.title) }); } catch { }
+  for (const [k, list] of Object.entries(all._tags || {})) {
+    const hit = list.filter(t => has(t.replace(/-/g, ' ')) || has(t)); if (!hit.length) continue;
+    const [code, c, v] = k.split('.'), b = bookIx[code];
+    if (b != null && inScope(b)) out.tags.push({ kind: 'tag', b, c: +c - 1, v: +v, tags: hit });
+  }
+  try {
+    const idx = await (window.__dictIdx ||= fetch('texts/dict/index.json').then(r => r.json()));
+    const KIND = { p: 'person', l: 'place', e: 'dictionary' };
+    out.dict = idx.filter(d => has(d[1])).sort((x, y) => (fold(x[1]) === terms.join(' ') ? -1 : 0) - (fold(y[1]) === terms.join(' ') ? -1 : 0) || y[3] - x[3]).slice(0, 25)
+      .map(d => ({ kind: 'dict', key: d[0], label: d[1], sub: KIND[d[2]] + (d[3] ? ` · ${d[3]} verse${d[3] === 1 ? '' : 's'}` : '') }));
+  } catch { }
+  out.notes.sort((x, y) => x.b - y.b || x.c - y.c || (x.v || 0) - (y.v || 0)); out.tags.sort((x, y) => x.b - y.b || x.c - y.c || x.v - y.v);
+  out.count = out.notes.length + out.sermons.length + out.tags.length + out.dict.length;
+  return out;
+}
+async function updMineCount(q) { const r = await mineSearch(q); if (q === lastQ) $('#rt-mine').textContent = `Mine ${r.count}`; }
+async function renderMine(q) {
+  const list = $('#rlist'), r = await mineSearch(q);
+  if (q !== lastQ || rtab !== 'mine') return;
+  const items = [], ref = it => `${B[it.b].name} ${it.c + 1}${it.v ? ':' + it.v : ''}`;
+  const sec = (title, arr, row) => arr.length ? `<h4 class="minesec">${title} <span class="fine">${arr.length}</span></h4>` + arr.map(it => { items.push(it); return `<button class="hit" data-i="${items.length - 1}">${row(it)}</button>`; }).join('') : '';
+  const hl = s => { let h = esc(s); for (const t of fold(q).split(/\s+/).filter(Boolean)) h = h.replace(new RegExp('(' + reEsc(esc(t)) + ')', 'gi'), '<mark>$1</mark>'); return h; };
+  list.innerHTML = `<p class="fine">Your own notes, sermons and tags${$('#scope').value !== 'all' ? ' (notes and tags in the chosen books)' : ''}, and People &amp; places. Handwriting is under <i>Ink</i>. Commentaries can't be searched: they load a chapter at a time.</p>` +
+    sec('Sticky notes &amp; text boxes', r.notes, it => `<b>${ref(it)}</b><span class="fine">${it.kind === 'note' ? 'sticky note' : 'text box'}${it.nb !== 'main' ? ' · other notebook' : ''}</span><br>${hl(it.snippet)}`) +
+    sec('Sermons', r.sermons, it => `<b>${esc(it.label)}</b><span class="fine">${esc(it.sub)}</span><br>${hl(it.snippet)}`) +
+    sec('Tagged verses', r.tags, it => `<b>${ref(it)}</b><span class="fine">${it.tags.map(t => '#' + esc(t)).join(' ')}</span><br>${esc(verseText(it.b, it.c + 1, it.v) || '')}`) +
+    sec('People &amp; places', r.dict, it => `<b>${esc(it.label)}</b><span class="fine">${esc(it.sub)}</span>`) +
+    (r.count ? '' : `<p class="fine">Nothing of yours matches "${esc(q)}".</p>`);
+  list.querySelectorAll('.hit').forEach(el => el.onclick = async () => {
+    const it = items[+el.dataset.i];
+    if (innerWidth < 900) show('results', false);
+    if (it.kind === 'dict') { emit('openDict', it.key); return; }
+    if (it.kind === 'sermon' || it.kind === 'linked') { const S = await import('./sermons.js'); const s = (it.kind === 'sermon' ? S.sermons : S.linked).find(x => x.id === it.id); if (s) S.openItem({ s, mine: it.kind === 'sermon' }); return; }
+    if (it.nb && it.nb !== st.nb) { const N = await import('./notebooks.js'); if (N.nbById(it.nb)) await N.switchTo(it.nb); }
+    await open(it.b, it.c, it.v || null);
+    if (it.kind === 'note') { const p = pageFor(it.b, it.c), n = p && p.notes.find(x => x.id === it.id); if (n) (await import('./notes.js')).openNote(p, n); }
+  });
+}
 
 // ---- Ink (your handwriting, read on this device by handwriting.js)
 async function updHwCount(q) {

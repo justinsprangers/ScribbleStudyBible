@@ -15,7 +15,7 @@ import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
 import { openCompare } from './compare.js';
 import { renderTagBar } from './tags.js';
-import { renderDict, dictVerse } from './dict.js';
+import { renderDict, dictVerse, setDictEntry } from './dict.js';
 
 const panel = $('#study'), body = $('#studyBody');
 let tab = localStorage.getItem('ib.stTab') || 'par';
@@ -66,6 +66,7 @@ function showFocus() {
   if (r.top < s.top + 20 || r.bottom > s.bottom - 20) scroller.scrollTop += r.top - s.top - s.height * 0.25;
 }
 addEventListener('resize', dock);
+on('openDict', k => { setDictEntry(k); openStudy('dict'); });   // from Search → Mine
 const setDock = v => { localStorage.setItem('ib.stDock', v); $('#stDockSel').value = v; dock(); };
 $('#stDock').onclick = () => setDock(document.body.classList.contains('docked') ? 'bottom' : 'right');
 $('#stDockSel').value = dockPref();

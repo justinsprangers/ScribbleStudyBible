@@ -16,6 +16,7 @@ const CREDIT = `People and places: <a href="https://github.com/robertrouse/theog
 
 const state = { key: null, stack: [], q: '', shown: 30 };
 export const dictKey = () => state.key + '|' + state.q;
+export function setDictEntry(k) { state.key = k; state.stack = []; state.q = ''; state.shown = 30; }
 
 export async function renderDict(body, focus, links) {
   body.innerHTML = `<div class="dsearch"><input type="search" id="dictQ" placeholder="Look up a person, place or word (e.g. Bethel, Ruth, covenant)" value="${esc(state.q)}"></div>

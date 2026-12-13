@@ -867,3 +867,27 @@ input.switch:checked::after { left: 21px; }
 .scal .lv3, .scalkey .lv3 { background: var(--accent); }
 .slong { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 14px; }
 .slong .rbook { grid-template-columns: 1fr auto; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+/* Search: translation picker, hits per book, context, more */
+#str { flex: none; max-width: 70px; }
+#scope { max-width: 150px; }
+.scount { margin: 8px 0 4px; }
+.bookbars { display: flex; align-items: flex-end; gap: 3px; height: 92px; overflow-x: auto; padding: 4px 0 2px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.bookbars button { flex: none; width: 30px; min-width: 30px; min-height: 0; height: 100%; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: none; border: 0; border-radius: 4px; }
+.bookbars button i { display: block; width: 18px; background: var(--c-d9c3a0); border-radius: 3px 3px 0 0; }
+.bookbars button.on i, .bookbars button:hover i { background: var(--accent); }
+.bookbars button.on { outline: 1px solid var(--accent); }
+.bookbars span { font-size: 10px; opacity: .8; }
+.bookbars small { font-size: 9.5px; opacity: .75; margin-top: 2px; }
+.hitw { position: relative; }
+.hitw .hit { padding-right: 34px; }
+.hitw .ctx { position: absolute; right: 2px; top: 6px; min-width: 28px; min-height: 26px; padding: 0 6px; font-size: 14px; }
+.ctxv { padding: 4px 8px 8px 14px; border-left: 3px solid var(--c-d9c3a0); margin: 0 0 6px 4px; font-size: 14px; }
+.ctxv p { margin: 3px 0; opacity: .75; }
+.ctxv p.cur { opacity: 1; font-weight: 600; }
+.ctxv sup { font-size: 10px; opacity: .7; }
+.morehits { display: block; width: 100%; margin: 10px 0; }
+.minesec { margin: 14px 0 4px; }
+#results .dhead { flex-wrap: wrap; row-gap: 6px; }
+#results #rtabs { flex: 1 1 100%; }
+#results #rtabs button { white-space: nowrap; }
+#results #scope { flex: 1; max-width: none; }
