@@ -34,7 +34,8 @@ export function parsePassages(text) {
 }
 const passagesOf = s => s._p || (s._p = parsePassages(s.refs != null ? s.refs : (s.passages || []).join('; ')));
 
-// ---- markers on the page: one per sermon, in the gap between the margin and the text, at the passage's
+// ---- markers on the page: one per sermon, in the narrow gap right at the text's edge (never on the margin's
+// writing area: margin 0-400, text 440-1040 on the left layout; text 40-640, margin 680+ on the right), at the passage's
 // first verse in that chapter (verse 1 for chapters it continues into)
 markSources.push((b, c) => {
   const out = [];
@@ -57,7 +58,7 @@ function marker(page, s, mine, v, i) {
   d.dataset.v = v; d.dataset.i = i;
   d.title = `Sermon: ${s.title || 'Untitled'}${s.date ? ' (' + s.date + ')' : ''}${mine ? '' : ' · BibleNotes'}`;
   d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>';
-  d.style.left = (st.side === 'right' ? 646 : 326) + 'px';
+  d.style.left = (st.side === 'right' ? 640 : 400) + 'px';   // the marker is 40 wide (28 + padding + border): fills the gap exactly
   d.style.top = ((page.vy[v] ?? 40) - 6 + i * 30) + 'px';
   d.addEventListener('pointerdown', e => e.stopPropagation());
   d.onclick = () => mine ? openSermon(s) : openLinked(s);

@@ -84,8 +84,12 @@ const panel = $('#note'), body = $('#noteBody');
 
 // An open note never covers the page: beside it when the screen is wide enough for both, otherwise along the
 // bottom with the page above (same idea as the Study panel). The note's icon is kept in view.
+// Right side or bottom follows the same choice as the Study panel (Settings "Side panels", ib.stDock; ◨/⬓ swaps it).
 function dockNote() {
-  const on = !panel.hidden, side = on && innerWidth >= 1100, cl = document.body.classList;
+  const pref = localStorage.getItem('ib.stDock') || 'auto';
+  const on = !panel.hidden, side = on && (pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= 1100), cl = document.body.classList;
+  $('#noteDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
+  $('#noteDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   const was = [cl.contains('notedock'), cl.contains('notedock-bottom'), document.body.style.getPropertyValue('--noteW')];
   cl.toggle('notedock', side); cl.toggle('notedock-bottom', on && !side);
   if (side) document.body.style.setProperty('--noteW', panel.offsetWidth + 'px');
@@ -100,6 +104,11 @@ function dockNote() {
 }
 new MutationObserver(dockNote).observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });
 addEventListener('resize', dockNote);
+$('#noteDock').onclick = () => {
+  const v = document.body.classList.contains('notedock') ? 'bottom' : 'right';
+  localStorage.setItem('ib.stDock', v); const sel = $('#stDockSel'); if (sel) sel.value = v;
+  dispatchEvent(new Event('resize'));      // the note and Study panels both re-dock
+};
 
 // opt (sermon pages, sermons.js): {title, head(el) fills a header above the text, onClose(), onDelete()}.
 // `page` is then a stand-in with changed() that saves the sermon.
