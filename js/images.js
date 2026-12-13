@@ -1,5 +1,5 @@
 // Images on the page (photos, maps, diagrams), placed in the margin by default.
-//   Chapter record: imgs: [{id, x, y, w, h, z, a}] (saved page coordinates like a text box; a = verse anchor)
+//   Chapter record: imgs: [{id, x, y, w, h, z, a, ink}] (ink: handwriting from a PDF import, drawn without a frame) (saved page coordinates like a text box; a = verse anchor)
 //   Picture data: IndexedDB "_img/<id>" = {data: 'data:image/...'} (its own record, so a chapter page stays small
 //   and each picture syncs as one item). Shrunk to at most 1000 px on the long side when added.
 // Add: the toolbar's image button (file picker: photos/camera on a tablet) or paste an image (Ctrl+V).
@@ -19,7 +19,7 @@ export function addImgEls(page) {
 }
 async function addImgEl(page, im) {
   const d = document.createElement('div');
-  d.className = 'pimg'; d.dataset.id = im.id;
+  d.className = 'pimg' + (im.ink ? ' ink' : ''); d.dataset.id = im.id;   // ink = handwriting brought in from a PDF: no frame
   d.innerHTML = '<img alt="" draggable="false"><span class="pgrip" title="Drag to resize"></span><button class="pdel" title="Delete picture">✕</button>';
   page.imgL.append(d);
   placeImg(page, im);

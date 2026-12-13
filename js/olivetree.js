@@ -17,36 +17,86 @@ import { marks, saveMarks, RIBBON_COLORS } from './marks.js';
 import { loadTags } from './tags.js';
 import { parseCsv, plan, chapIdx } from './otparse.js';
 
-// Lines of BSB text from verse v0 through v1 on a rendered page, as [{y, x0, x1}] in page units.
-function lineRuns(page, v0, v1) {
+// Lines of BSB text from verse v0 through v1 on a rendered page, as [{y, x0, x1, bot}] in page units (bot = the
+// lowest glyph bottom on the line). With words = [w0, w1] (v0 === v1), only those words of the verse, counted
+// like pdf_marks.py does: runs of letters/digits (with ' or ’ inside), verse numbers and headings left out.
+const WORD = /[\p{L}\p{N}]+(?:['\u2019][\p{L}\p{N}]+)*/gu;
+export function lineRuns(page, v0, v1, words) {
   const top = page.el.getBoundingClientRect().top, left = page.el.getBoundingClientRect().left, k = st.k;
-  const rects = [], rg = document.createRange();
+  const rects = [], rg = document.createRange(), nodes = [];
   const walker = document.createTreeWalker(page.text, NodeFilter.SHOW_TEXT);
   let cur = 0;                                         // the verse the walker is in
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const sup = n.parentElement.closest('sup[data-v]');
     if (sup) { cur = +sup.dataset.v; continue; }       // verse numbers aren't highlighted
     if (cur < v0 || cur > v1 || n.parentElement.closest('h2, .tcopy') || !n.textContent.trim()) continue;
-    rg.selectNodeContents(n);
-    for (const r of rg.getClientRects()) if (r.width > 1) rects.push(r);
+    nodes.push(n);
+  }
+  if (!words) for (const n of nodes) { rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (r.width > 1) rects.push(r); }
+  else {
+    // The verse's text as one string (nodes in one block joined directly, blocks apart), mapped back to nodes.
+    let text = '', map = [], prevBlk = null;
+    for (const n of nodes) {
+      const blk = n.parentElement.closest('p');
+      if (prevBlk && blk !== prevBlk) { text += ' '; map.push(null); }
+      prevBlk = blk;
+      for (let i = 0; i < n.textContent.length; i++) { text += n.textContent[i]; map.push([n, i]); }
+    }
+    let wi = 0;
+    for (const m of text.matchAll(WORD)) {
+      if (wi >= words[0] && wi <= words[1]) {
+        for (let i = m.index; i < m.index + m[0].length; i++) {
+          const at = map[i]; if (!at) continue;
+          rg.setStart(at[0], at[1]); rg.setEnd(at[0], at[1] + 1);
+          for (const r of rg.getClientRects()) if (r.width > 0) rects.push(r);
+        }
+      }
+      if (++wi > words[1]) break;
+    }
   }
   const lh = page.lineH || 30, lines = [];
   for (const r of rects) {
-    const mid = ((r.top + r.bottom) / 2 - top) / k, x0 = (r.left - left) / k, x1 = (r.right - left) / k;
+    const mid = ((r.top + r.bottom) / 2 - top) / k, x0 = (r.left - left) / k, x1 = (r.right - left) / k, bot = (r.bottom - top) / k;
     const ln = lines.find(l => Math.abs(l.y - mid) < lh * 0.4);
-    if (ln) { ln.x0 = Math.min(ln.x0, x0); ln.x1 = Math.max(ln.x1, x1); }
-    else lines.push({ y: mid, x0, x1 });
+    if (ln) { ln.x0 = Math.min(ln.x0, x0); ln.x1 = Math.max(ln.x1, x1); ln.bot = Math.max(ln.bot, bot); }
+    else lines.push({ y: mid, x0, x1, bot });
   }
-  return lines.filter(l => l.x1 - l.x0 > 2);
+  return lines.filter(l => l.x1 - l.x0 > 2).sort((a, b) => a.y - b.y);
 }
 
-// One chapter: build it off screen, add what's new, save.
-async function doChapter(box, job, counts) {
-  const p = new ChapterPage(job.b, job.c);
-  await p.load();
-  box.append(p.el);
+// Run fn(page) on each chapter [{b, c}], built off screen at scale 1 in the main notebook (BSB), then saved.
+export async function eachChapterOffscreen(jobs, fn) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:-30000px;top:0;width:1080px';
+  document.body.append(box);
+  const keep = { k: st.k, nb: st.nb, nbTr: st.nbTr, ro: st.readOnly, nbLabel: st.nbLabel };
+  Object.assign(st, { k: 1, nb: 'main', nbTr: 'bsb', readOnly: false, nbLabel: '' });
+  let done = 0;
   try {
-    p.render();
+    for (const job of [...jobs].sort((x, y) => chapIdx(x.b, x.c) - chapIdx(y.b, y.c))) {
+      const p = new ChapterPage(job.b, job.c);
+      await p.load();
+      box.append(p.el);
+      st.k = 1;   // again for each page: a layout() during the awaits (e.g. a panel closing) resets the scale
+      try { p.render(); await fn(p, job); p.dirty = true; await p.save(); } finally { p.el.remove(); }
+      if (++done % 40 === 0) toast(`Importing… ${done} of ${jobs.length} chapters`);
+    }
+  } finally {
+    Object.assign(st, { k: keep.k, nb: keep.nb, nbTr: keep.nbTr, readOnly: keep.ro, nbLabel: keep.nbLabel });
+    box.remove();
+  }
+}
+
+// Before an import: save open pages, close any note, keep a restore point.
+export async function beforeImport(what) {
+  const [{ saveAll }, { closeNote }, { snapshot }] = await Promise.all([import('./viewer.js'), import('./notes.js'), import('./backup.js')]);
+  await saveAll(); closeNote();
+  await snapshot('Before ' + what, 'pre-' + new Date().toISOString().slice(0, 16));
+}
+
+// What's new on this chapter from the Olive Tree export.
+function addOliveTree(p, job, counts) {
+  {
     const have = new Set(p.strokes.map(s => s.ot).filter(Boolean)), haveN = new Set(p.notes.map(n => n.id));
     const w = HL_WIDTHS[1], dx = offX('t');
     for (const h of job.hl) {
@@ -73,9 +123,7 @@ async function doChapter(box, job, counts) {
       p.notes.push({ id: n.id, z: 'm', x, y, a: p.anchorAt(y + ICON / 2), t: n.t, s: [], h: 700 });
       counts.notes++;
     }
-    p.dirty = true;
-    await p.save();
-  } finally { p.el.remove(); }
+  }
 }
 
 export async function importOliveTree(file) {
@@ -85,26 +133,9 @@ export async function importOliveTree(file) {
   const nHl = [...work.values()].reduce((a, j) => a + new Set(j.hl.map(h => h.id)).size, 0), nNotes = [...work.values()].reduce((a, j) => a + j.notes.length, 0);
   if (!(await ask(`Import from Olive Tree into your main notebook (BSB): ${nHl} highlights, ${nNotes} notes, ${new Set(tags.map(t => t.t)).size} tags and ${ribbons.length} ribbons across ${work.size} chapters? Anything already imported from this file is skipped. A restore point is saved first.`, { ok: 'Import' }))) return null;
 
-  const [{ saveAll, reload }, { closeNote }, { snapshot }] = await Promise.all([import('./viewer.js'), import('./notes.js'), import('./backup.js')]);
-  await saveAll(); closeNote();
-  await snapshot('Before Olive Tree import', 'pre-' + new Date().toISOString().slice(0, 16));
-
-  const box = document.createElement('div');
-  box.style.cssText = 'position:absolute;left:-30000px;top:0;width:1080px';
-  document.body.append(box);
-  const keep = { k: st.k, nb: st.nb, nbTr: st.nbTr, ro: st.readOnly, nbLabel: st.nbLabel };
-  Object.assign(st, { k: 1, nb: 'main', nbTr: 'bsb', readOnly: false, nbLabel: '' });
+  await beforeImport('Olive Tree import');
   const counts = { hl: 0, notes: 0, dup: 0, miss: [] };
-  let done = 0;
-  try {
-    for (const job of [...work.values()].sort((x, y) => chapIdx(x.b, x.c) - chapIdx(y.b, y.c))) {
-      await doChapter(box, job, counts);
-      if (++done % 40 === 0) toast(`Importing… ${done} of ${work.size} chapters`);
-    }
-  } finally {
-    Object.assign(st, { k: keep.k, nb: keep.nb, nbTr: keep.nbTr, readOnly: keep.ro, nbLabel: keep.nbLabel });
-    box.remove();
-  }
+  await eachChapterOffscreen([...work.values()], (p, job) => addOliveTree(p, job, counts));
 
   // Tags (union per verse) and ribbons / color names.
   if (tags.length) {
@@ -120,7 +151,7 @@ export async function importOliveTree(file) {
   }
   for (const j of work.values()) for (const h of j.hl) if (h.name && !marks.colors[h.color]) marks.colors[h.color] = h.name;
   saveMarks();
-  await reload();
+  await (await import('./viewer.js')).reload();
   emit('imported');
   return { ...counts, ribbons: ribAdded, tags: new Set(tags.map(t => t.t)).size, skipped };
 }

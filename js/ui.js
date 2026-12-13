@@ -295,6 +295,17 @@ $('#otFile').onchange = async e => {
     ask(`Imported ${r.hl} highlights and ${r.notes} notes, ${r.tags} tags and ${r.ribbons} ribbons.${r.dup ? ` ${r.dup} were repeats or already here.` : ''}${notes.length ? ' Skipped: ' + notes.join('; ') + '.' : ''}`, { alert: true });
   } catch (err) { ask('Olive Tree import failed: ' + err.message, { alert: true }); }
 };
+// Marks from an annotated PDF Bible (pdf_marks.py makes the file): pdfmarks.js, loaded only when used.
+$('#pmFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const { importPdfMarks } = await import('./pdfmarks.js');
+    const r = await importPdfMarks(f);
+    if (!r) return;
+    ask(`Imported ${r.hl} highlights, ${r.ul} underlines, ${r.ring} circled words and ${r.pics} handwriting pictures.${r.dup ? ` ${r.dup} were already here.` : ''}${r.miss.length ? ` Couldn't place ${r.miss.length} (verse not found): ${r.miss.slice(0, 8).join(', ')}${r.miss.length > 8 ? '…' : ''}.` : ''} Move or resize pictures with the Lasso.`, { alert: true });
+  } catch (err) { ask('PDF marks import failed: ' + err.message, { alert: true }); }
+};
 $('#importFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;

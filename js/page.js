@@ -230,7 +230,7 @@ export class ChapterPage {
     if (!this.dirty || this.ro) return;
     for (const s of this.strokes) { const sp = this.verseSpan(s); if (sp) s.vs = sp; }
     this.dirty = false;
-    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote), this.extra, this.imgs.map(({ id, x, y, w, h, z, a }) => ({ id, x, y, w, h, z, a })));
+    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote), this.extra, this.imgs.map(({ id, x, y, w, h, z, a, ink }) => ({ id, x, y, w, h, z, a, ...(ink ? { ink } : {}) })));
   }
   // Ruled writing space below the chapter, and the buttons to add or remove a page of it.
   drawExtra() {
