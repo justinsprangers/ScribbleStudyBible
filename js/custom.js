@@ -1,7 +1,7 @@
 // Look-and-feel choices from Settings, all per device (localStorage), none of which move ink:
 // paper color, margin ruling, highlighter strength, red-letter color, handedness, and the top-bar button picker.
 // Colors live in style.css under :root[data-paper|data-hl|data-wj] (light and dark versions).
-import { $, esc } from './core.js';
+import { $, esc, emit, hlEven, clearInkColors } from './core.js';
 
 const root = document.documentElement;
 const pref = (k, d) => localStorage.getItem('ib.' + k) || d;
@@ -15,6 +15,8 @@ function bindSelect(id, key, def, apply) {
 // Paper, highlighter strength, red-letter color: a data attribute on <html>; style.css has the colors.
 bindSelect('paper', 'paper', 'warm', v => { root.dataset.paper = v; });
 bindSelect('hlStrength', 'hlStrength', 'normal', v => { root.dataset.hl = v; });
+$('#hlEven').checked = hlEven();
+$('#hlEven').onchange = () => { localStorage.setItem('ib.hlEven', $('#hlEven').checked ? '1' : '0'); clearInkColors(); emit('theme'); };
 bindSelect('wjColor', 'wj', 'red', v => { root.dataset.wj = v; });
 bindSelect('hlStyle', 'hlStyle', 'full', () => {});   // read by ink.js when a highlight starts
 

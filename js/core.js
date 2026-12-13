@@ -121,9 +121,22 @@ export function ask(msg, opts = {}) {
 // lightness flipped on dark pages (navy pen -> light blue, yellow highlighter -> deep gold), same hue.
 const darkCache = new Map();
 // hl: highlighter colors go deeper still, so light text on top stays readable.
+// Even highlighters (Settings, ib.hlEven, on by default): every highlight color is drawn at the same perceived
+// lightness (CIE L*), keeping its hue and saturation, so blue or red shows as strongly as yellow, on light and
+// dark pages. Only the drawing changes; stored colors stay as picked.
+export const HL_LSTAR = { light: 85, dark: 42 };   // dark 42 = the old dark yellow, so yellow keeps its look
+export const hlEven = () => localStorage.getItem('ib.hlEven') !== '0';
+export const clearInkColors = () => darkCache.clear();
+const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+export const lstar = hex => { const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16) / 255)); const Y = 0.2126 * r + 0.7152 * g + 0.0722 * b; return Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y; };
+function hsl2hex(hu, s, L) {
+  const C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs((hu % 2 + 2) % 2 - 1)), m = L - C / 2;
+  const [r1, g1, b1] = hu < 1 ? [C, X, 0] : hu < 2 ? [X, C, 0] : hu < 3 ? [0, C, X] : hu < 4 ? [0, X, C] : hu < 5 ? [X, 0, C] : [C, 0, X];
+  return '#' + [r1, g1, b1].map(v => Math.round(Math.min(1, Math.max(0, v + m)) * 255).toString(16).padStart(2, '0')).join('');
+}
 export function inkColor(c, hl) {
-  if (!st.dark || !c || c[0] !== '#') return c;
-  const key = c + (hl ? 'h' : '');
+  if (!c || c[0] !== '#' || (!st.dark && !(hl && hlEven()))) return c;
+  const key = c + (hl ? 'h' : '') + (st.dark ? 'd' : 'l') + (hl && hlEven() ? 'e' : '');
   if (darkCache.has(key)) return darkCache.get(key);
   let h = c.slice(1); if (h.length === 3) h = [...h].map(x => x + x).join('');
   const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -132,6 +145,13 @@ export function inkColor(c, hl) {
   let hu = 0;
   if (d) hu = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   if (hu < 0) hu += 6;                       // pinks/magentas (red with more blue than green) came out orange
+  if (hl && hlEven()) {                      // find the lightness that gives the target L*, same hue and saturation
+    const target = HL_LSTAR[st.dark ? 'dark' : 'light'];
+    let lo = 0, hi = 1, out = c;
+    for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; out = hsl2hex(hu, s, mid); if (lstar(out) < target) lo = mid; else hi = mid; }
+    darkCache.set(key, out);
+    return out;
+  }
   const L = (0.12 + 0.8 * (1 - l)) * (hl ? 0.62 : 1), C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs((hu % 2 + 2) % 2 - 1)), m = L - C / 2;
   const [r1, g1, b1] = hu < 1 ? [C, X, 0] : hu < 2 ? [X, C, 0] : hu < 3 ? [0, C, X] : hu < 4 ? [0, X, C] : hu < 5 ? [X, 0, C] : [C, 0, X];
   const out = '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');

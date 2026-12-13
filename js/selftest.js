@@ -1,7 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, inkColor } from './core.js';
+import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, inkColor, lstar, clearInkColors, DEFAULT_HL } from './core.js';
 import { hasScribble, segDist, bbox, pathLength } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
@@ -27,6 +27,7 @@ t('Page layout', 'the column split on screen sits between margin and text', () =
 
 // ---- dark mode colors keep their hue (pink used to turn orange)
 const hueOf = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return ((h * 60) + 360) % 360; };
+t('Highlighters', 'evened colors are equally light (light and dark pages)', () => { const k = st.dark, e = localStorage.getItem('ib.hlEven'); localStorage.removeItem('ib.hlEven'); clearInkColors(); try { return [false, true].every(d => { st.dark = d; const L = DEFAULT_HL.map(c => lstar(inkColor(c, true))); return Math.max(...L) - Math.min(...L) < 1.5; }); } finally { st.dark = k; if (e != null) localStorage.setItem('ib.hlEven', e); clearInkColors(); } });
 t('Dark mode', 'pink pen and highlighter stay pink', () => { const k = st.dark; st.dark = true; try { return ['#d6336c', '#ffb0cf'].every((c, i) => { const o = inkColor(c, i === 1); const dh = Math.abs(hueOf(o) - hueOf(c)); return Math.min(dh, 360 - dh) < 20; }); } finally { st.dark = k; } });
 
 // ---- scribble out

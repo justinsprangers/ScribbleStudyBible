@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-13, v84, live on GitHub Pages)
+## Status (2026-12-13, v85, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,6 +16,7 @@
 - v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
 - v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
 - v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
+- v85 (2026-12-13): highlighter colors evened out (same perceived lightness per color, light and dark; switch in Settings → Writing). Dark blue/red/pink were 3x dimmer than yellow.
 - v84 (2026-12-13): Olive Tree-style search: book ranges (named + custom), hits-per-book bars, KJV/WEB/BLB/YLT search, Mine tab (notes, sermons, tags, People & places), recent searches, Show more, ⋯ context, right-click/long-press a word. Boolean operators skipped (user's call).
 - v83 (2026-12-13): scribble out has Careful (default: 5 passes over one spot at the start of the stroke, then a line) and Easy (old, anywhere in the stroke) modes, plus Off.
 - v82 (2026-12-13): Study panel right/bottom choice (Settings + header swap button); palm guard so a resting hand doesn't open Study from a verse number.
