@@ -32,6 +32,7 @@
 
 ## Next steps
 - Ask how phone mode (scroll strip width/speed), plan parts and the customization options feel on the real devices.
+- On real devices, check: palm guard (no Study pop-ups while writing), Careful scribble-out, long-press word search, evened highlight colors, sermon markers at the text edge.
 - If ink search reads real handwriting poorly: consider `trocr-base-handwritten` or better line splitting.
 - **Later goal, a polished app for others:** nothing tied to one user (keys only on each device); privacy policy + delete-my-data before others sync; Sign in with Apple needed on iOS if Google sign-in is offered; $0 until it earns money; onboarding; **remove the LXX word study (non-commercial) before any commercial release**; NIV etc. are non-commercial under API.Bible/YouVersion terms too.
 - User staying on the free github.io address (no custom domain); switching later strands device-only data (different origin), so sync/export first.
@@ -51,8 +52,11 @@
 - Worker code can't be scripted into Cloudflare's editor: copy `worker/worker.js` to the clipboard (PowerShell `Set-Clipboard`), Ctrl+A / Ctrl+V in the editor, Deploy.
 - Testing in the preview: synthetic pen events need `setPointerCapture` stubbed; the preview pane is ~400 px wide, so it shows the simple (phone) bar unless the viewport is resized; preview storage can hold test reads (e.g. Romans 8 logged) that make plan tests look done.
 - Text pulled from web data can have malformed rows: read the last column, not a fixed index.
+- If the preview shows old files, the `scribble` server may have stopped and the service worker is serving its offline copy: `preview_list`, then restart it.
+- Search: Boolean operators (AND/OR/NOT) were offered and declined by the user. Close matches use one rule in Words, Ink and Mine.
 
 ## Log
+- 2026-12-13: v80–v90: full-screen/sidebar Reading + My Stuff, Reading Stats, Study dock choice + palm guard, Careful scribble-out, Olive Tree-style search (ranges, hits per book, other translations, Mine tab, close matches), even highlight colors, button captions, sermon markers at text edge.
 - 2026-12-12: v75–v79 (API.Bible slots, plan parts, phone mode, highlight snap, Settings screen, customization); v69–v74 (keys, scribble fix, YouVersion Bibles); v63–v68 footnotes, tags, people & places, original-word search, writing space, pictures; v62 automatic backups; v61 verse picker; v52–v60 trash, lexicon, usage counter, full-screen study, side by side, print, hide margin, LXX words, ink search.
 - 2026-12-11: v28–v51 rename to Scribble, icon, notebook sheet, Just read, eraser/scribble out, thumb eraser, wider margin, sync recovery + offline merge; v27 Cloudflare Worker; v25 toolbar icons + reading plans; v22 Firebase sync; v19 lasso; v20 sermon notes + BibleNotes link.
 - 2026-12-10: v18 own public repo; v17 dark mode + red letter; v16 original-language texts; v15 synopsis; v13 commentaries + parallels; v10–v12 Words tab; v9 notebooks; v8 Study panel; v7 sticky notes, bookmarks, My Stuff; v6 modules + scrolling; v5 Topics + Meaning search; v1–v4 first versions.
