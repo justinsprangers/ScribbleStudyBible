@@ -171,7 +171,7 @@ $('#scribbleErase').onchange = () => localStorage.setItem('ib.scribble', $('#scr
 // ---- keys
 addEventListener('keydown', e => {
   if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); return back(); }
-  if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
+  if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal, #reading').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
   if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); return setZoom(st.zoom * 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); return setZoom(st.zoom / 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '0') { e.preventDefault(); return setZoom(1); }

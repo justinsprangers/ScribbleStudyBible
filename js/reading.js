@@ -276,7 +276,7 @@ document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.onclick = () => 
 on('reading', () => { if (!$('#reading').hidden) render(); });
 on('synced', keys => { if (keys.some(k => k === '_plans' || k.startsWith('_reads/'))) loadReading(); });
 
-const go = k => { const [b, c] = IDX[base(k)], m = PART.exec(k); open(b, c, m ? +m[2] : undefined); if (innerWidth < 900) show('reading', false); };
+const go = k => { const [b, c] = IDX[base(k)], m = PART.exec(k); open(b, c, m ? +m[2] : undefined); show('reading', false); };   // the reading screen covers the page
 // since: a plan's start date. Unchecking removes your latest read of that chapter since then.
 const chapRow = (k, checked, extra = '', since = '') => `<div class="srow"><input type="checkbox" class="rchk" data-k="${k}" data-since="${since}" ${checked ? 'checked' : ''} aria-label="Read ${label(k)}">
   <button class="sgo" data-go="${k}"><b>${label(k)}</b>${extra}</button></div>`;
@@ -365,10 +365,9 @@ function renderProgress() {
     h += keys.map((k, c) => { const n = (logs[k] || []).length; return `<button class="rch${readOn(k, d) ? ' on' : ''}" data-tog="${k}" style="--n:${Math.min(n, 4)}">${c + 1}${n ? `<sub>${n}</sub>` : ''}</button>`; }).join('');
     h += `</div><button class="mini" data-allbook>Log the whole book for ${nice(d)}</button>`;
   } else {
-    h += B.map((b, i) => {
-      const keys = b.ch.map((_, c) => chapKey(i, c)), p = pct(keys);
-      return `${i === NT_START ? '<h4>New Testament</h4>' : i === 0 ? '<h4>Old Testament</h4>' : ''}<button class="rbook" data-book="${i}"><span>${esc(b.name)}</span><span class="fine">${p}%</span><span class="rbar"><i style="width:${p}%"></i></span></button>`;
-    }).join('');
+    const bookBtn = (b, i) => { const p = pct(b.ch.map((_, c) => chapKey(i, c))); return `<button class="rbook" data-book="${i}"><span>${esc(b.name)}</span><span class="fine">${p}%</span><span class="rbar"><i style="width:${p}%"></i></span></button>`; };
+    h += `<h4>Old Testament</h4><div class="rbooks">${B.slice(0, NT_START).map(bookBtn).join('')}</div>`;
+    h += `<h4>New Testament</h4><div class="rbooks">${B.slice(NT_START).map((b, i) => bookBtn(b, i + NT_START)).join('')}</div>`;
     h += `<h4>Bring in your BibleTracker history</h4><p class="fine">In BibleTracker, use <i>Export backup</i>, then pick that file here. Each read keeps its date. Doing it twice won't double anything.</p>
       <label class="btn">Import BibleTracker backup…<input id="rImport" type="file" accept=".json,application/json" hidden></label>`;
   }

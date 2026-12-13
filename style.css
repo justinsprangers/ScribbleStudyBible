@@ -576,12 +576,31 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
 #bar .nb span { font-size: 10.5px; font-weight: 400; }
 
 /* Reading panel */
-#reading:not([hidden]) { display: flex; flex-direction: column; }
-#readTabs { display: flex; gap: 2px; flex: 1; }
-#readTabs button { font-size: 13px; padding: 5px 8px; }
+/* Reading: a full screen (like Settings), content in a centered column */
+#reading { position: fixed; inset: 0; z-index: 9; background: var(--bar); display: flex; flex-direction: column; }
+#reading[hidden] { display: none; }
+.rhead { flex-wrap: wrap; }
+.seg { display: inline-flex; margin-left: auto; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--c-fff); }
+.seg button { font-size: 14px; padding: 6px 14px; border-radius: 8px; min-height: 34px; }
+.seg button.on { background: var(--accent); color: var(--c-fff); border-color: transparent; box-shadow: none; }
 #rtabs button.on, #readTabs button.on, #stabs button.on { font-weight: 600; }
-#rlistR { overflow-y: auto; flex: 1; padding: 4px 12px 40px; }
-#rlistR h4 { margin: 14px 0 6px; font-size: 14px; }
+#rlistR { overflow-y: auto; flex: 1; padding: 8px max(16px, calc((100% - 820px) / 2)) 60px; overscroll-behavior: contain; touch-action: pan-y; }
+#rlistR h4 { margin: 22px 0 8px; font-size: 16px; }
+#rlistR .srow { background: var(--c-fff); border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; padding: 4px 6px; }
+#rlistR .sgo { padding: 10px 8px; font-size: 16px; }
+#rlistR .rchk { width: 24px; height: 24px; margin: 0 6px; }
+#rlistR .rstat { font-size: 17px; margin: 14px 0; }
+#rlistR .rday { font-size: 13px; margin: 14px 0 2px; }
+.rbooks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
+#rlistR .rbook { padding: 8px 6px 0; font-size: 15px; }
+#rlistR .rgrid { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+#rlistR .rch { padding: 12px 0; font-size: 15px; }
+#rlistR .rform { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 16px; }
+#rlistR .rform > button, #rlistR .rform > p { grid-column: 1 / -1; }
+#rlistR .rform > button { justify-self: start; padding: 10px 22px; background: var(--accent); color: var(--c-fff); border-radius: 10px; }
+#rlistR .rform label { font-size: 14px; }
+#rlistR .rform input, #rlistR .rform select { padding: 9px; font-size: 15px; background: var(--c-fff); color: inherit; }
+@media (max-width: 560px) { .rhead .seg { margin-left: 0; width: 100%; } .rhead .seg button { flex: 1; } }
 .rstat { font-size: 14px; margin: 10px 0; }
 .rday { font-size: 12px; color: var(--c-666); margin: 8px 0 2px; font-family: system-ui, sans-serif; }
 .rchk { width: 18px; height: 18px; margin: 0 4px; accent-color: var(--accent); flex: none; }
@@ -815,3 +834,4 @@ input.switch:checked::after { left: 21px; }
 :root[data-theme="dark"][data-wj="purple"] { --wj: #c7a0f5; }
 #barPick .set-row { border-top: 1px solid var(--line); padding-left: 28px; }
 @media print { :root[data-paper] { --paper: var(--c-fffdf8); --paperM: var(--c-fbf6ea); } }   /* paper choice is for the screen */
+#rlistR .mini { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; min-height: 34px; background: var(--c-fff); color: inherit; }
