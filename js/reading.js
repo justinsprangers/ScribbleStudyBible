@@ -10,7 +10,7 @@
 // and counts as read once the part or its whole chapter has been logged since the start.
 // Auto log: a chapter counts as read when you've scrolled to its end after spending a fair share of its
 // reading time on it (Settings: "Mark chapters read automatically").
-import { $, B, NT_START, st, esc, on, emit, toast, ask, show, chapKey, refName } from './core.js';
+import { $, B, NT_START, st, esc, on, emit, toast, ask, show, chapKey, refName, closesOnGo } from './core.js';
 import { getMeta, putMeta, getPrefix } from './store.js';
 import { open, pages, scroller } from './viewer.js';
 import { toTrash } from './trash.js';
@@ -276,7 +276,7 @@ document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.onclick = () => 
 on('reading', () => { if (!$('#reading').hidden) render(); });
 on('synced', keys => { if (keys.some(k => k === '_plans' || k.startsWith('_reads/'))) loadReading(); });
 
-const go = k => { const [b, c] = IDX[base(k)], m = PART.exec(k); open(b, c, m ? +m[2] : undefined); show('reading', false); };   // the reading screen covers the page
+const go = k => { const [b, c] = IDX[base(k)], m = PART.exec(k); open(b, c, m ? +m[2] : undefined); if (closesOnGo('reading')) show('reading', false); };
 // since: a plan's start date. Unchecking removes your latest read of that chapter since then.
 const chapRow = (k, checked, extra = '', since = '') => `<div class="srow"><input type="checkbox" class="rchk" data-k="${k}" data-since="${since}" ${checked ? 'checked' : ''} aria-label="Read ${label(k)}">
   <button class="sgo" data-go="${k}"><b>${label(k)}</b>${extra}</button></div>`;
@@ -284,7 +284,7 @@ const chapRow = (k, checked, extra = '', since = '') => `<div class="srow"><inpu
 function render() {
   document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === tab));
   const el = $('#rlistR');
-  el.innerHTML = tab === 'today' ? renderToday() : tab === 'plans' ? renderPlans() : renderProgress();
+  el.innerHTML = tab === 'today' ? renderToday() : tab === 'plans' ? renderPlans() : tab === 'stats' ? renderStats() : renderProgress();
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   el.querySelectorAll('.rchk').forEach(c => c.onchange = () => {
     const k = c.dataset.k, m = PART.exec(k);
@@ -374,7 +374,60 @@ function renderProgress() {
   return h;
 }
 
+// ---- Stats (like BibleTracker's): read-throughs, chapters per week/month/year, calendar, streaks, pace,
+// and books by how long since you read them. Counts whole chapters (parts of chapters count toward days read).
+let statUnit = localStorage.getItem('ib.statUnit') || 'month';
+function renderStats() {
+  const t = today(), chapLogs = ALL.map(k => logs[k] || []), dates = chapLogs.flat();
+  const allDays = [...new Set(Object.values(logs).flat())].sort();
+  let best = 0, run = 0;
+  allDays.forEach((d, i) => { run = i && dayNum(d) - dayNum(allDays[i - 1]) === 1 ? run + 1 : 1; best = Math.max(best, run); });
+  const since = n => dates.filter(d => dayNum(t) - dayNum(d) < n).length;
+  const last30 = since(30), pace = last30 / 30, year = dates.filter(d => d.slice(0, 4) === t.slice(0, 4)).length;
+  const days30 = allDays.filter(d => dayNum(t) - dayNum(d) < 30).length;
+  const kpi = (n, l) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`;
+  let h = `<div class="kpis">${kpi(streak(), 'Day streak')}${kpi(best, 'Best streak')}${kpi(dates.length.toLocaleString(), 'Chapters logged')}${kpi(year, 'This year')}${kpi(days30 + '/30', 'Days read (30 days)')}${kpi(pace >= 0.95 ? pace.toFixed(1) : pace.toFixed(2), 'Chapters a day (30 days)')}</div>`;
+
+  // Read-throughs: OT / NT / whole Bible for read 1, 2, 3...
+  const cnt = ALL.map(k => (logs[k] || []).length), maxPass = Math.min(6, Math.max(2, ...cnt));
+  const groups = [['Old Testament', k => IDX[k][0] < NT_START], ['New Testament', k => IDX[k][0] >= NT_START], ['Whole Bible', () => true]];
+  h += `<h4>Read-throughs</h4><div class="scard"><table class="stbl"><tr><th></th>${Array.from({ length: maxPass }, (_, i) => `<th>Read ${i + 1}</th>`).join('')}</tr>`;
+  for (const [name, f] of groups) {
+    const ks = ALL.filter(f);
+    h += `<tr><td>${name} <span class="fine">(${ks.length})</span></td>${Array.from({ length: maxPass }, (_, i) => { const n = ks.filter(k => (logs[k] || []).length > i).length; return `<td>${n}<span class="fine"> ${Math.round(100 * n / ks.length)}%</span></td>`; }).join('')}</tr>`;
+  }
+  h += '</table>';
+  const pass = Math.min(...cnt) + 1, left = cnt.filter(n => n < pass).length;
+  h += `<p class="fine">${left ? (pace > 0 ? `At your pace over the last 30 days, read-through ${pass} would be done around <b>${nice(addDays(t, Math.ceil(left / pace)))}${dayNum(addDays(t, Math.ceil(left / pace))) - dayNum(t) > 365 ? ', ' + addDays(t, Math.ceil(left / pace)).slice(0, 4) : ''}</b> (${left} chapters to go).` : `${left} chapters to go in read-through ${pass}.`) : ''}</p></div>`;
+
+  // Chapters per week / month / year
+  const per = {}, key = d => statUnit === 'year' ? d.slice(0, 4) : statUnit === 'month' ? d.slice(0, 7) : addDays(d, -new Date(d + 'T12:00').getDay());
+  for (const d of dates) per[key(d)] = (per[key(d)] || 0) + 1;
+  let bars = [];
+  if (statUnit === 'year') { const ys = Object.keys(per).sort(); const y0 = +(ys[0] || t.slice(0, 4)); for (let y = Math.max(y0, +t.slice(0, 4) - 11); y <= +t.slice(0, 4); y++) bars.push([String(y), String(y)]); }
+  else if (statUnit === 'month') { for (let i = 11; i >= 0; i--) { const x = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1 - i, 1); const k = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; bars.push([k, x.toLocaleDateString([], { month: 'short' })]); } }
+  else { const w0 = key(t); for (let i = 11; i >= 0; i--) { const k = addDays(w0, -7 * i); bars.push([k, nice(k)]); } }
+  const peak = Math.max(1, ...bars.map(([k]) => per[k] || 0));
+  h += `<h4>Chapters per <span class="seg small">${['week', 'month', 'year'].map(u => `<button data-unit="${u}" class="${u === statUnit ? 'on' : ''}">${u[0].toUpperCase() + u.slice(1)}</button>`).join('')}</span></h4>
+    <div class="scard"><div class="sbars">${bars.map(([k, l]) => { const n = per[k] || 0; return `<div class="sbar" title="${n} chapter${n === 1 ? '' : 's'}"><span>${n || ''}</span><i style="height:${(100 * n / peak).toFixed(0)}%"></i><small>${l}</small></div>`; }).join('')}</div></div>`;
+
+  // Calendar: the last 26 weeks, one square a day, darker = more chapters
+  const perDay = {}; for (const d of Object.values(logs).flat()) perDay[d] = (perDay[d] || 0) + 1;
+  const end = addDays(t, 6 - new Date(t + 'T12:00').getDay()), start = addDays(end, -26 * 7 + 1);
+  let cal = '';
+  for (let i = 0; i < 26 * 7; i++) { const d = addDays(start, i), n = perDay[d] || 0, lv = d > t ? -1 : n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : 3; cal += `<i class="lv${lv}" title="${nice(d)}: ${n} read${n === 1 ? '' : 's'}"></i>`; }
+  h += `<h4>Last 6 months</h4><div class="scard"><div class="scal">${cal}</div><p class="fine scalkey">Less <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i> More</p></div>`;
+
+  // Longest since read
+  const books = B.map((b, i) => { let last = null; for (let c = 0; c < b.ch.length; c++) { const d = (logs[chapKey(i, c)] || []).at(-1); if (d && (!last || d > last)) last = d; } return { i, last }; })
+    .sort((a, z) => (a.last || '') < (z.last || '') ? -1 : (a.last || '') > (z.last || '') ? 1 : a.i - z.i);
+  h += `<h4>Longest since read</h4><div class="scard slong">${books.map(({ i, last }) => `<button class="rbook" data-sbook="${i}"><span>${esc(B[i].name)}</span><span class="fine">${last ? `${dayNum(t) - dayNum(last)} d · ${nice(last)}` : 'Never'}</span></button>`).join('')}</div>`;
+  return h;
+}
+
 function wire(el) {
+  el.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => { statUnit = b.dataset.unit; localStorage.setItem('ib.statUnit', statUnit); render(); });
+  el.querySelectorAll('[data-sbook]').forEach(b => b.onclick = () => { tab = 'progress'; openBook = +b.dataset.sbook; render(); });
   const q = s => el.querySelector(s);
   el.querySelectorAll('[data-newplan],[data-today]').forEach(b => b.onclick = () => { tab = b.hasAttribute('data-today') ? 'today' : 'plans'; render(); });
   el.querySelectorAll('[data-shift]').forEach(b => b.onclick = async () => {

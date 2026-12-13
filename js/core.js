@@ -91,6 +91,9 @@ export const clampX = (x, z) => st.contain ? Math.min(ZONE[z][1], Math.max(ZONE[
 
 // ---- small UI helpers
 export function show(id, on = true) { $('#' + id).hidden = !on; }
+// Reading / My Stuff shown full screen (not as a sidebar): opening a chapter from them closes them.
+export const isFull = id => $('#' + id).classList.contains('full');
+export const closesOnGo = id => isFull(id) || innerWidth < 900;
 export function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600);

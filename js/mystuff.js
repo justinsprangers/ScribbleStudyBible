@@ -1,6 +1,6 @@
 // My Stuff drawer: Bookmarks (+ ribbons), Notes (every verse you marked, text box and sticky note, in
 // every notebook; search typed text, the text of marked verses, or color names), and History (chapters you read). Also the toolbar's Back button.
-import { $, B, st, on, esc, show, refName, toast, ask, f1, PEN_COLORS, HL_COLORS, inkColor } from './core.js';
+import { $, B, st, on, esc, show, refName, toast, ask, f1, PEN_COLORS, HL_COLORS, inkColor, closesOnGo } from './core.js';
 import { strokeD } from './geometry.js';
 import { verseText } from './search.js';
 import { allRecords } from './store.js';
@@ -21,7 +21,7 @@ let tab = localStorage.getItem('ib.stab') || 'marks';
 const list = $('#slist');
 
 function go(b, c, v) {
-  if (innerWidth < 900) show('stuff', false);
+  if (closesOnGo('stuff')) show('stuff', false);
   return open(b, c, v);
 }
 

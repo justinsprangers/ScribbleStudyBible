@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-13, v80, live on GitHub Pages)
+## Status (2026-12-13, v81, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,6 +16,7 @@
 - v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
 - v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
 - v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
+- v81 (2026-12-13): Reading and My Stuff switch between sidebar and full screen (remembered); Reading → Stats tab (BibleTracker-style analytics). Tested in the preview with sample history.
 - v80 (2026-12-13): Reading is a full screen (Back, Today/Plans/Progress segmented tabs, centered column, bigger rows, chapter grid and form; books in a grid). Opening a chapter from it closes it; Escape closes it.
 - v79: customization (`custom.js`) + underline-marker highlight + "When Scribble opens: today's reading".
 - Outside the repo: Start menu "Bible" folder got a Scribble shortcut (icon `icons/icon.ico`); Bible Tracker shortcut to Recycle Bin. TaskbarGroups "Bible" group: Bible Tracker swapped for Scribble. Bible Tracker app itself kept.

@@ -577,14 +577,21 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
 
 /* Reading panel */
 /* Reading: a full screen (like Settings), content in a centered column */
-#reading { position: fixed; inset: 0; z-index: 9; background: var(--bar); display: flex; flex-direction: column; }
-#reading[hidden] { display: none; }
+#reading:not([hidden]) { display: flex; flex-direction: column; }
+/* Reading and My Stuff: a sidebar, or full screen (button .fsbtn, remembered per panel) */
+.drawer.full { top: 0; left: 0; right: 0; width: auto; z-index: 9; background: var(--bar); box-shadow: none; }
+.drawer.full #rlistR, .drawer.full #slist { padding: 8px max(16px, calc((100% - 820px) / 2)) 60px; }
+.drawer.full #sfilter { margin: 10px max(16px, calc((100% - 820px) / 2)) 0; }
+.drawer.full #stabs button { font-size: 14px; padding: 7px 12px; }
+.fsbtn { flex: none; font-size: 16px; }
+.fsbtn::before { content: '⛶'; }
+.drawer.full .fsbtn::before { content: '◧'; }
 .rhead { flex-wrap: wrap; }
 .seg { display: inline-flex; margin-left: auto; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--c-fff); }
 .seg button { font-size: 14px; padding: 6px 14px; border-radius: 8px; min-height: 34px; }
 .seg button.on { background: var(--accent); color: var(--c-fff); border-color: transparent; box-shadow: none; }
 #rtabs button.on, #readTabs button.on, #stabs button.on { font-weight: 600; }
-#rlistR { overflow-y: auto; flex: 1; padding: 8px max(16px, calc((100% - 820px) / 2)) 60px; overscroll-behavior: contain; touch-action: pan-y; }
+#rlistR { overflow-y: auto; flex: 1; padding: 8px 14px 60px; overscroll-behavior: contain; touch-action: pan-y; }
 #rlistR h4 { margin: 22px 0 8px; font-size: 16px; }
 #rlistR .srow { background: var(--c-fff); border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; padding: 4px 6px; }
 #rlistR .sgo { padding: 10px 8px; font-size: 16px; }
@@ -835,3 +842,28 @@ input.switch:checked::after { left: 21px; }
 #barPick .set-row { border-top: 1px solid var(--line); padding-left: 28px; }
 @media print { :root[data-paper] { --paper: var(--c-fffdf8); --paperM: var(--c-fbf6ea); } }   /* paper choice is for the screen */
 #rlistR .mini { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; min-height: 34px; background: var(--c-fff); color: inherit; }
+/* Reading → Stats */
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 12px 0; }
+.kpi { background: var(--c-fff); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.kpi b { font-size: 24px; color: var(--accent); }
+.kpi span { font-size: 12px; opacity: .75; }
+.scard { background: var(--c-fff); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.stbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stbl th { text-align: left; font-weight: 600; font-size: 12px; opacity: .75; padding: 4px; }
+.stbl td { padding: 6px 4px; border-top: 1px solid var(--line); white-space: nowrap; }
+.seg.small { margin-left: 8px; vertical-align: middle; }
+.seg.small button { font-size: 12px; padding: 3px 10px; min-height: 26px; min-width: 0; }
+.sbars { display: flex; align-items: flex-end; gap: 4px; height: 150px; }
+.sbar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.sbar i { display: block; width: 100%; max-width: 34px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 1px; }
+.sbar span { font-size: 11px; opacity: .8; }
+.sbar small { font-size: 10px; opacity: .7; margin-top: 3px; white-space: nowrap; overflow: hidden; max-width: 100%; }
+.scal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); grid-auto-columns: 13px; gap: 3px; overflow-x: auto; justify-content: start; }
+.scal i, .scalkey i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; background: var(--c-f0ece3); }
+.scalkey i { width: 11px; height: 11px; vertical-align: middle; }
+.scal i.lv-1 { background: none; }
+.scal .lv1, .scalkey .lv1 { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.scal .lv2, .scalkey .lv2 { background: color-mix(in srgb, var(--accent) 65%, transparent); }
+.scal .lv3, .scalkey .lv3 { background: var(--accent); }
+.slong { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 14px; }
+.slong .rbook { grid-template-columns: 1fr auto; padding: 8px 4px; border-bottom: 1px solid var(--line); }

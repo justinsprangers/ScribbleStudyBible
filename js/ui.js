@@ -196,6 +196,12 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => {
 });
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.hidden = true; }));
 $('#menuBtn').onclick = () => show('menu');
+// Full screen / sidebar switch for Reading (full by default) and My Stuff (sidebar by default).
+for (const b of document.querySelectorAll('[data-full]')) {
+  const id = b.dataset.full, key = 'ib.full.' + id, el = $('#' + id);
+  el.classList.toggle('full', (localStorage.getItem(key) ?? (id === 'reading' ? '1' : '0')) === '1');
+  b.onclick = () => { const on = el.classList.toggle('full'); localStorage.setItem(key, on ? '1' : '0'); };
+}
 // Settings screen: the section list (sidebar, or chips on phones) jumps to a section and follows the scroll.
 {
   const nav = $('#setNav'), main = $('#setMain'), secs = [...main.querySelectorAll('.set-sec')];
