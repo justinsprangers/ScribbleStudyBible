@@ -2,7 +2,7 @@
 // A note: {id, x, y, z, a (verse anchor), t (typed text), s (strokes, in note units), h (drawing height)}.
 // The drawing area is NOTE_W units wide and scaled to the panel, so it looks the same on any screen.
 import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
-import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist } from './geometry.js';
+import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode } from './geometry.js';
 import { toTrash } from './trash.js';
 
 export const ICON = 40;                  // icon size, page units
@@ -231,7 +231,7 @@ function end(e) {
     if (cur.removed.length) { emit('undoPush', { del: cur.removed }); target.changed(); }
   } else {
     draw();
-    if (cur.t === 'pen' && !cur.straight && $('#scribbleErase').checked && scribbleOut(cur, n, target)) { cur = null; return; }
+    if (cur.t === 'pen' && !cur.straight && scribbleMode() !== 'off' && scribbleOut(cur, n, target)) { cur = null; return; }
     delete cur.straight;
     cur.bb = bbox(cur.p);
     n.s.push(cur);
@@ -261,7 +261,7 @@ function eraseHit(x, y) {
 }
 // Scribble out inside the note: a stroke with a scribble in it deletes the ink its whole path touches.
 function scribbleOut(s, n, target) {
-  if (!hasScribble(s.p)) return false;
+  if (!hasScribble(s.p, scribbleMode())) return false;
   const removed = [], sb = bbox(s.p), q = [];
   for (let k = 0; k + 3 < s.p.length; k += 3) {
     const [ax, ay, bx, by] = [s.p[k], s.p[k + 1], s.p[k + 3], s.p[k + 4]], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));

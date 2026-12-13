@@ -93,7 +93,9 @@ export function lineTo(p, x, y, tol = 0.12) {
 // of the scribble's width, all overlapping the same stretch), the path far longer than its box. Joined
 // handwriting ("above", "minimum") has reversals too, but its passes march along instead of overlapping.
 export const SCRIBBLE_PASSES = 5;
-function isScribble(p) {
+// strict: every pass covers 70%+ of the width and they all share 60%+ of it (one spot); loose: 55% / 40%.
+function isScribble(p, strict) {
+  const cover = strict ? 0.7 : 0.55, share = strict ? 0.6 : 0.4;
   const n = p.length / 3; if (n < 12) return false;
   const bb = bbox(p), w = bb[2] - bb[0], h = bb[3] - bb[1];
   if (Math.max(w, h) < 12 || pathLength(p) < 3.5 * Math.hypot(w, h)) return false;
@@ -112,24 +114,29 @@ function isScribble(p) {
   let run = 0, lo = -Infinity, hi = Infinity;
   for (let k = 1; k < ends.length; k++) {
     const a = Math.min(ends[k - 1], ends[k]), b = Math.max(ends[k - 1], ends[k]);
-    if (b - a < span * 0.55) { run = 0; lo = -Infinity; hi = Infinity; continue; }
+    if (b - a < span * cover) { run = 0; lo = -Infinity; hi = Infinity; continue; }
     const nlo = Math.max(lo, a), nhi = Math.min(hi, b);
-    if (run && nhi - nlo < span * 0.4) { run = 1; lo = a; hi = b; continue; }
+    if (run && nhi - nlo < span * share) { run = 1; lo = a; hi = b; continue; }
     run++; lo = nlo; hi = nhi;
     if (run >= SCRIBBLE_PASSES) return true;
   }
   return false;
 }
 
-// A scribble anywhere in the stroke counts: scribble in one spot, then keep going with a line, and the
-// whole path erases what it touches. Look at stretches of the stroke for one that is a scribble.
-export function hasScribble(p) {
-  if (isScribble(p)) return true;
+// Modes (Settings "Scribble out to erase", ib.scribble):
+//  strict (default): the stroke has to START with 5 passes over one spot; after that you may keep the pen
+//    down and draw a line, and the whole path erases what it touches. A scribble-like bit in the middle
+//    of a word never counts.
+//  loose: a scribble anywhere in the stroke counts (the pre-v83 behavior).
+export const scribbleMode = () => { const v = localStorage.getItem('ib.scribble'); return v === '0' ? 'off' : v === 'loose' ? 'loose' : 'strict'; };
+export function hasScribble(p, mode = 'strict') {
+  const strict = mode !== 'loose';
+  if (isScribble(p, strict)) return true;
   const n = p.length / 3, step = Math.max(1, Math.floor(n / 60));
-  for (let i = 0; i + 12 <= n; i += step)
+  for (let i = 0; i + 12 <= n && !(strict && i > 0); i += step)
     for (let j = i + 12; j <= n; j += step) {
       const q = p.slice(i * 3, j * 3);
-      if (isScribble(q)) return true;
+      if (isScribble(q, strict)) return true;
       if (pathLength(q) > 1500) break;
     }
   return false;

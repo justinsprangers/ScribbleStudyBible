@@ -2,7 +2,7 @@
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
 import { $, st, r1, r2, offX, zoneAtScreen, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
-import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist } from './geometry.js';
+import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
@@ -138,7 +138,7 @@ function endPointer(e) {
       }
     }
     drawLive();
-    if (s.t === 'pen' && !s.straight && $('#scribbleErase').checked && scribbleOut(s, page)) { cur = null; return; }
+    if (s.t === 'pen' && !s.straight && scribbleMode() !== 'off' && scribbleOut(s, page)) { cur = null; return; }
     commitStroke(s, page);
   }
   cur = null;
@@ -158,7 +158,7 @@ function commitStroke(s, page = s._page) {
 // Scribble out: a quick back-and-forth pen zigzag (5+ sharp turns, the path far longer than its box)
 // deletes the ink it covers and is not kept itself. A zigzag over nothing stays as ink.
 function scribbleOut(s, page) {
-  if (!hasScribble(s.p)) return false;
+  if (!hasScribble(s.p, scribbleMode())) return false;
   // sample the scribble every ~3 units along its path (its points alone can step over a thin line)
   const z = zoneOf(s), removed = [], q = [];
   for (let k = 0; k + 3 < s.p.length; k += 3) {

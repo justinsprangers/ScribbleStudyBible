@@ -41,6 +41,8 @@ t('Scribble out', '4 passes don\'t', () => !hasScribble(pts(zigzag(500, 300, 60,
 const ABOVE = [[10,-20],[0,-18],[-4,-10],[0,0],[10,-4],[12,-20],[12,0],[18,-2],[28,-50],[24,-52],[22,-45],[22,0],[30,-5],[34,-15],[28,-20],[22,-14],[36,-18],[44,-20],[50,-12],[46,-2],[38,-4],[38,-16],[46,-20],[52,-18],[56,-20],[62,0],[70,-20],[76,-10],[84,-14],[80,-20],[74,-14],[76,-2],[88,-4]];
 const above = sc => ABOVE.slice(1).flatMap(([x, y], i) => Array.from({ length: 6 }, (_, t) => { const [px, py] = ABOVE[i], f = t / 6; return [400 + sc * (px + (x - px) * f), 300 + sc * (py + (y - py) * f)]; }));
 t('Scribble out', 'joined handwriting ("above") doesn\'t', () => [0.6, 1, 1.5, 2.5].every(sc => !hasScribble(pts(above(sc)))));
+t('Scribble out', 'careful: a line then a scribble doesn\'t (must start the stroke)', () => !hasScribble(pts([...line(200, 300, 480, 300), ...zigzag(500, 300, 40, 20, 8)])));
+t('Scribble out', 'easy: a line then a scribble counts', () => hasScribble(pts([...line(200, 300, 480, 300), ...zigzag(500, 300, 40, 20, 8)]), 'loose'));
 t('Scribble out', 'tiny dots don\'t', () => !hasScribble(pts(zigzag(500, 300, 3, 3, 8))));
 t('Eraser', 'distance to a segment', () => Math.abs(segDist(5, 5, 0, 0, 10, 0) - 5) < 1e-9 && Math.abs(segDist(15, 0, 0, 0, 10, 0) - 5) < 1e-9);
 t('Eraser', 'path length', () => Math.abs(pathLength(pts([[0, 0], [3, 4], [3, 10]])) - 11) < 1e-9);
