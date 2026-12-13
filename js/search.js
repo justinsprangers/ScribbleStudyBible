@@ -121,26 +121,56 @@ function contextText(r, d) {
 function wordSearch(q, index) {
   const terms = [];
   fold(q).replace(/"([^"]+)"|(\S+)/g, (_, ph, w) => terms.push((ph || w).trim()));
-  if (!terms.length) return { res: [], hl: null };
+  if (!terms.length) return { res: [], close: [], hl: null };
   const tests = terms.map(t => new RegExp((/^\w/.test(t) ? '\\b' : '') + reEsc(t).replace(/\\\*$/, '\\w*'), 'i'));
   const res = index.filter(r => inScope(r.b) && tests.every(re => re.test(r.l)));
-  const hl = new RegExp('(' + terms.map(t => (/^\w/.test(t) ? '\\b' : '') + reEsc(t.replace(/\*$/, ''))).join('|') + ')', 'gi');
-  return { res, hl };
+  const c = closeMatches(q, index, new Set(res));
+  const hl = new RegExp('(' + [...terms.map(t => (/^\w/.test(t) ? '\\b' : '') + reEsc(t.replace(/\*$/, ''))), ...c.stems.map(s => '\\b' + reEsc(s) + '\\w*')].join('|') + ')', 'gi');
+  return { res, close: c.list, hl };
+}
+
+// ---- Close matches: translations word things differently ("raise you up on the last day" vs the BSB's "raise him
+// up at the last day"), so besides verses with every word, list verses with most of the words that matter.
+// Pronouns and small words are ignored, word endings are loosened (raise/raised/raising, day/days), and rarer words
+// count more (a verse matching "raise" + "last day" beats one that only says "day"). Words in your order score extra.
+const MINOR = new Set(('i you he she it we they me him her us them my your his its our their mine yours thee thou thy thine ye ' +
+  'on at in of the a an to and or but for with by from into onto upon unto will shall would should be is are was were been am ' +
+  'that this these those which who whom what so as not no all up out down').split(' '));
+const stem = w => { w = w.replace(/'s$/, ''); for (const s of ['eth', 'est', 'ing', 'ed', 'es', 's']) if (w.length - s.length >= 3 && w.endsWith(s)) { w = w.slice(0, -s.length); break; } return w.length > 4 && w.endsWith('e') ? w.slice(0, -1) : w; };
+function closeMatches(q, index, exact) {
+  const words = fold(q).replace(/["*]/g, ' ').split(/[^a-z']+/).filter(Boolean);
+  const key = words.filter(w => !MINOR.has(w));
+  if (key.length < 2) return { list: [], stems: [] };
+  const stems = [...new Set(key.map(stem))], res = stems.map(s => new RegExp('\\b' + s.replace(/[^a-z']/g, '') + '\\w*', 'i'));
+  const pool = index.filter(r => inScope(r.b));
+  const df = res.map(re => pool.filter(r => re.test(r.l)).length);
+  const wt = df.map(n => Math.log((pool.length + 1) / (n + 1)) + 0.5), total = wt.reduce((a, b) => a + b, 0);
+  const need = Math.max(2, Math.ceil(stems.length * 0.6)), out = [];
+  for (const r of pool) {
+    if (exact.has(r)) continue;
+    let w = 0, n = 0, last = -1, inOrder = 0;
+    for (let i = 0; i < res.length; i++) { const m = res[i].exec(r.l); if (m) { w += wt[i]; n++; if (m.index > last) inOrder++; last = m.index; } }
+    if (n < need || w / total < 0.6) continue;
+    out.push({ ...r, score: w / total + 0.15 * (inOrder / stems.length) + 0.05 * (n === stems.length) });
+  }
+  out.sort((a, b) => b.score - a.score || a.b - b.b || a.c - b.c || a.v - b.v);
+  return { list: out.slice(0, exact.size >= 20 ? 40 : 300), stems };   // plenty of exact hits: only the best few close ones
 }
 // Results: a bar per book with hits (tap one to see just that book), then the verses, 200 at a time.
 let bookPick = null, shownN = 200;
 function renderWords(w) {
   if (!w) { $('#rlist').innerHTML = '<p class="fine">Loading that translation…</p>'; return; }
-  const per = new Map(); for (const r of w.res) per.set(r.b, (per.get(r.b) || 0) + 1);
+  const both = [...w.res, ...w.close];
+  const per = new Map(); for (const r of both) per.set(r.b, (per.get(r.b) || 0) + 1);
   if (bookPick != null && !per.has(bookPick)) bookPick = null;
-  const res = bookPick == null ? w.res : w.res.filter(r => r.b === bookPick);
+  const res = bookPick == null ? both : both.filter(r => r.b === bookPick), firstClose = res.findIndex(r => r.score != null);
   const peak = Math.max(1, ...per.values()), tr = searchTr().toUpperCase();
-  let h = w.res.length ? `<p class="fine scount">${w.res.length} verse${w.res.length === 1 ? '' : 's'} in ${per.size} book${per.size === 1 ? '' : 's'} (${tr})${bookPick != null ? ` · showing ${B[bookPick].name} <button class="mini" id="bookAll">Show all</button>` : ''}</p>` : '';
+  let h = both.length ? `<p class="fine scount">${w.res.length} verse${w.res.length === 1 ? '' : 's'} with every word${w.close.length ? `, ${w.close.length} close match${w.close.length === 1 ? '' : 'es'}` : ''} · ${per.size} book${per.size === 1 ? '' : 's'} (${tr})${bookPick != null ? ` · showing ${B[bookPick].name} <button class="mini" id="bookAll">Show all</button>` : ''}</p>` : '';
   if (per.size > 1) h += `<div class="bookbars">${[...per].map(([b, n]) => `<button data-bk="${b}" class="${b === bookPick ? 'on' : ''}" title="${B[b].name}: ${n}"><span>${n}</span><i style="height:${Math.max(4, Math.round(100 * n / peak))}%"></i><small>${B[b].code[0] + B[b].code.slice(1).toLowerCase()}</small></button>`).join('')}</div>`;
   const shown = res.slice(0, shownN);
-  h += shown.map((r, i) => `<div class="hitw">${hitHtml(r, i, esc(r.t).replace(w.hl, '<mark>$1</mark>'))}<button class="ctx" data-i="${i}" title="Verses around it">⋯</button><div class="ctxv" hidden></div></div>`).join('');
+  h += shown.map((r, i) => (i === firstClose ? `<h4 class="minesec">Close matches <span class="fine">most of the words, best first (wording differs between translations)</span></h4>` : '') + `<div class="hitw">${hitHtml(r, i, esc(r.t).replace(w.hl, '<mark>$1</mark>'))}<button class="ctx" data-i="${i}" title="Verses around it">⋯</button><div class="ctxv" hidden></div></div>`).join('');
   if (res.length > shownN) h += `<button id="moreHits" class="morehits">Show ${Math.min(200, res.length - shownN)} more (${res.length - shownN} left)</button>`;
-  if (!w.res.length) h += '<p class="fine">No verses contain all of those words. Try the Topics or Meaning tab, another translation, or a wider range of books.</p>';
+  if (!both.length) h += '<p class="fine">No verses contain all or most of those words. Try the Topics or Meaning tab, another translation, or a wider range of books.</p>';
   $('#rlist').innerHTML = h;
   bindHits(shown);
   $('#rlist').querySelectorAll('[data-bk]').forEach(el => el.onclick = () => { const b = +el.dataset.bk; bookPick = bookPick === b ? null : b; shownN = 200; renderWords(w); });
@@ -299,6 +329,10 @@ async function renderMeaning(q) {
   if (!INDEX) buildIndex();
   const res = await meaningSearch(q);
   if (q !== lastQ || rtab !== 'meaning') return;
+  // Lift verses that also share your important words (same loose matching as close matches), so a verse that is
+  // close in meaning AND wording comes first. Meaning alone still decides the rest.
+  const key = [...new Set(fold(q).split(/[^a-z']+/).filter(w => w && !MINOR.has(w)).map(stem))], kre = key.map(s => new RegExp('\\b' + s + '\\w*', 'i'));
+  if (kre.length) { for (const r of res) { const t = fold(verseText(r.b, r.c + 1, r.v) || ''); r.s += 0.08 * kre.filter(re => re.test(t)).length / kre.length; } res.sort((a, b) => b.s - a.s); }
   const top = res.length ? res[0].s : 1;
   list.innerHTML = `<p class="fine">Closest in meaning first. These are suggestions; read them in context.</p>` +
     res.map((r, i) => hitHtml({ b: r.b, c: r.c, v: r.v }, i,
@@ -328,13 +362,14 @@ function search(q) {
   }
   search.words = wordSearch(q, idx);
   search.topics = topicSearch(q);
-  $('#rt-words').textContent = `Words ${search.words.res.length}`;
+  $('#rt-words').textContent = `Words ${search.words.res.length}${search.words.close.length ? '+' + search.words.close.length : ''}`;
   $('#rt-topics').textContent = `Topics ${search.topics.length}`;
   show('results');
   // Stay on the last-used tab unless it found nothing.
   let t = rtab;
-  if (t === 'words' && !search.words.res.length) t = search.topics.length ? 'topics' : 'meaning';
-  if (t === 'topics' && !search.topics.length) t = search.words.res.length ? 'words' : 'meaning';
+  const anyWords = search.words.res.length + search.words.close.length;
+  if (t === 'words' && !anyWords) t = search.topics.length ? 'topics' : 'meaning';
+  if (t === 'topics' && !search.topics.length) t = anyWords ? 'words' : 'meaning';
   updHwCount(q); updMineCount(q);
   setTab(t);
   if (t !== rtab) rtab = t;
