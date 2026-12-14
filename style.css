@@ -346,6 +346,8 @@ body #study.full, body.docked #study.full, body.docked-bottom #study.full { posi
 .trbar { position: sticky; top: 0; background: var(--c-fff); display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--c-eee); z-index: 1; }
 .trchip { font-size: 12px; padding: 3px 8px; min-height: 0; min-width: 0; border: 1px solid var(--line); border-radius: 12px; color: var(--c-777); }
 .trchip.on { background: var(--accent); border-color: var(--accent); color: var(--c-fff); }
+.trchip.trmore { border-style: dashed; color: var(--accent); }
+.trchip[hidden] { display: none; }
 .par h3 { margin: 10px 0 4px; font-size: 17px; }
 .pv { padding: 5px 6px 5px 30px; position: relative; border-radius: 6px; font: 15.5px/1.45 Georgia, serif; }
 .pv.on { background: var(--c-fdf3dc); }

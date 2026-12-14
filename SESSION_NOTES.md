@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-14, v97, live on GitHub Pages)
+## Status (2026-12-14, v98, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,6 +16,7 @@
 - v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
 - v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
 - v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
+- v98 (2026-12-14): Parallel tab shows one row of translation chips (picked ones first) with +N more / Less (ib.parMore).
 - v97 (2026-12-14): My Stuff notes show each notebook's own verse text; the Verse text menu lists only your notebooks' translations.
 - v96 (2026-12-14): NET Bible offline (Study panel, notebooks, Words search) under its free non-commercial terms; text only, notice shown with it.
 - v95 (2026-12-14): PDF marks import removed from the public app (one-off; tool kept in gitignored data/pdf-marks/). v93 redeploy after GitHub Pages served empty files; v94 sw.js refuses empty files.

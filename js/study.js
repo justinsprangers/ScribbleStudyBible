@@ -210,8 +210,21 @@ on('wordTap', async f => {
 
 async function renderParallel(key) {
   const { b, c } = focus;
-  const chips = translations().map(t => `<button class="trchip${trs.includes(t.id) ? ' on' : ''}" data-tr="${t.id}" title="${t.full}">${t.name}</button>`).join('');
-  body.innerHTML = `<div class="trbar">${chips}</div><div class="par"><p class="fine">Loading…</p></div>`;
+  // One row of chips (the ones you picked first) unless expanded with "More" (ib.parMore).
+  const more = localStorage.getItem('ib.parMore') === '1', all = translations();
+  const list = more ? all : [...all.filter(t => trs.includes(t.id)), ...all.filter(t => !trs.includes(t.id))];
+  const chips = list.map(t => `<button class="trchip${trs.includes(t.id) ? ' on' : ''}" data-tr="${t.id}" title="${t.full}">${t.name}</button>`).join('');
+  body.innerHTML = `<div class="trbar">${chips}<button class="trchip trmore" title="${more ? 'Show one row of translations' : 'Show every translation'}">${more ? 'Less ▴' : 'More ▾'}</button></div><div class="par"><p class="fine">Loading…</p></div>`;
+  const bar = body.querySelector('.trbar'), tog = bar.querySelector('.trmore');
+  tog.onclick = () => { localStorage.setItem('ib.parMore', more ? '0' : '1'); render(true); };
+  if (!more) {   // hide chips past the first row, keeping room on it for the toggle
+    tog.textContent = '+99 more ▾';   // widest label while measuring
+    const cs = [...bar.querySelectorAll('.trchip:not(.trmore)')], top = cs.length ? cs[0].offsetTop : 0;
+    cs.filter(el => el.offsetTop > top).forEach(el => el.hidden = true);
+    for (let i = cs.length - 1; i > 0 && tog.offsetTop > top; i--) cs[i].hidden = true;
+    const n = cs.filter(el => el.hidden).length;
+    if (!n) tog.hidden = true; else tog.textContent = `+${n} more ▾`;
+  }
   body.querySelectorAll('[data-tr]').forEach(el => el.onclick = () => {
     const id = el.dataset.tr;
     setTrs(trs.includes(id) ? trs.filter(x => x !== id) : [...trs, id]);
