@@ -229,6 +229,47 @@ for (const b of document.querySelectorAll('[data-full]')) {
   };
   main.addEventListener('scroll', mark, { passive: true });
   new MutationObserver(() => { if (!$('#menu').hidden) mark(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
+
+  // Find a setting: every word must appear in a row (its text, option names, tooltip) or its section title.
+  // Units are a card's direct children (rows, notes, button rows, folded extras); cards, sub-headings,
+  // sections and nav chips with nothing left are hidden too.
+  const find = $('#setFind'), FOLD = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const alias = { dark: 'theme', night: 'theme', color: 'colour palette', size: 'width', hand: 'handed', left: 'handed', keyboard: 'shortcut',
+    toolbar: 'bar', sync: 'cloud account', backup: 'backup export', font: 'text size', notes: 'note' };
+  const textOf = el => FOLD(el.textContent + ' ' + [...el.querySelectorAll('[title],[aria-label],[placeholder]')].map(x => x.title + ' ' + (x.getAttribute('aria-label') || '') + ' ' + (x.placeholder || '')).join(' '));
+  let empty = null;
+  const run = () => {
+    const words = FOLD(find.value).split(/\s+/).filter(Boolean);
+    const hit = t => words.every(w => t.includes(w) || (alias[w] || '').split(' ').some(a => a && t.includes(a)));
+    main.querySelectorAll('.sfhide').forEach(x => x.classList.remove('sfhide'));
+    main.querySelectorAll('details[data-sfopen]').forEach(d => { d.open = false; delete d.dataset.sfopen; });
+    let shown = 0;
+    if (words.length) for (const s of secs) {
+      const title = FOLD(s.dataset.title || '');
+      if (hit(title)) { shown++; continue; }                     // section name matches: show it all
+      let any = false;
+      for (const card of s.querySelectorAll('.set-card')) {
+        let n = 0;
+        for (const u of card.children) {
+          if (hit(title + ' ' + textOf(u))) { n++; if (u.tagName === 'DETAILS' && !u.open) { u.open = true; u.dataset.sfopen = '1'; } }
+          else u.classList.add('sfhide');
+        }
+        if (!n) card.classList.add('sfhide'); else any = true;
+        shown += n;
+      }
+      s.querySelectorAll('h3').forEach(h => { const c = h.nextElementSibling; if (!c || c.classList.contains('sfhide')) h.classList.add('sfhide'); });
+      if (!any) s.classList.add('sfhide');
+    }
+    for (const b of nav.children) b.classList.toggle('sfhide', $('#' + b.dataset.sec).classList.contains('sfhide'));
+    if (!empty) { empty = document.createElement('p'); empty.className = 'fine sfempty'; main.prepend(empty); }
+    empty.hidden = !words.length || shown > 0;
+    empty.textContent = `No setting matches “${find.value.trim()}”.`;
+    main.scrollTop = 0; mark();
+  };
+  find.oninput = run;
+  find.onkeydown = e => { if (e.key === 'Escape' && find.value) { e.stopPropagation(); find.value = ''; run(); } };
+  // clear the search each time Settings opens
+  new MutationObserver(() => { if ($('#menu').hidden && find.value) { find.value = ''; run(); } }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
 }
 $('#helpBtn').onclick = () => { show('menu', false); show('help'); };
 

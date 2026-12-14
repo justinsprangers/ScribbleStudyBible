@@ -309,6 +309,54 @@ const go = k => { const [b, c] = IDX[base(k)], m = PART.exec(k); open(b, c, m ? 
 const chapRow = (k, checked, extra = '', since = '') => `<div class="srow"><input type="checkbox" class="rchk" data-k="${k}" data-since="${since}" ${checked ? 'checked' : ''} aria-label="Read ${label(k)}">
   <button class="sgo" data-go="${k}"><b>${label(k)}</b>${extra}</button></div>`;
 
+// Log an entry as read today; ticking the last part of a chapter also logs the chapter (so Progress counts it).
+function tick(k) {
+  const m = PART.exec(k), whole = m && +m[3] === verseLens(m[1]).at(-1)[0] ? [m[1]] : [];
+  return logRead([k, ...whole].filter(x => !readOn(x, today())));
+}
+
+// ---- "Read today": open the day's chapters one after another, with a bar to tick each and move on.
+// Covers missed days first, then today; if today is done, the next day ahead.
+let run = null;              // {pid, keys, i}
+function dueKeys(p) {
+  const ps = planState(p), out = [];
+  if (ps.idx < 0) return out;
+  const upTo = Math.min(ps.idx, p.days.length - 1);
+  for (let i = 0; i <= upTo; i++) p.days[i].forEach((k, j) => { if (!ps.got[i][j]) out.push(k); });
+  if (!out.length) { const n = ps.done.findIndex((d, i) => !d && i > ps.idx); if (n >= 0) p.days[n].forEach((k, j) => { if (!ps.got[n][j]) out.push(k); }); }
+  return out;
+}
+function startRun(pid) {
+  const p = plans.find(x => x.id === pid), keys = p && dueKeys(p);
+  if (!keys || !keys.length) { toast('Nothing left to read in this plan right now.'); return; }
+  run = { pid, keys, i: 0 }; go(keys[0]); drawRun();
+}
+function drawRun() {
+  let bar = $('#rtBar');
+  if (!run) { if (bar) bar.hidden = true; return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'rtBar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Reading plan');
+    document.body.appendChild(bar);
+    bar.onclick = async e => {
+      const b = e.target.closest('button'); if (!b || !run) return;
+      if (b.dataset.rt === 'x') { run = null; return drawRun(); }
+      if (b.dataset.rt === 'prev') { run.i = Math.max(0, run.i - 1); go(run.keys[run.i]); return drawRun(); }
+      if (b.dataset.rt === 'open') { go(run.keys[run.i]); return; }
+      const k = run.keys[run.i];
+      if (!readOn(k, today())) await tick(k);
+      if (run.i + 1 < run.keys.length) { run.i++; go(run.keys[run.i]); drawRun(); }
+      else { const p = plans.find(x => x.id === run.pid); run = null; drawRun(); toast(`Done for today${p ? `: ${p.name}` : ''}. Well done!`); }
+    };
+  }
+  const p = plans.find(x => x.id === run.pid), k = run.keys[run.i], last = run.i + 1 === run.keys.length, read = readOn(k, today());
+  bar.hidden = false;
+  bar.innerHTML = `<button class="rtx" data-rt="prev" ${run.i ? '' : 'disabled'} aria-label="Previous reading">‹</button>
+    <button class="rtinfo" data-rt="open" title="Go back to this reading"><span class="fine">${esc(p ? p.name : 'Plan')} · ${run.i + 1} of ${run.keys.length}</span><b>${label(k)}</b></button>
+    <button class="rtgo" data-rt="next">${read ? (last ? '✓ Finish' : 'Next ›') : (last ? '✓ Read, finish' : '✓ Read, next ›')}</button>
+    <button class="rtx" data-rt="x" aria-label="Stop">✕</button>`;
+}
+on('reading', () => { if (run) drawRun(); });
+
 function render() {
   document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === tab));
   const el = $('#rlistR');
@@ -316,9 +364,8 @@ function render() {
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   el.querySelectorAll('.rchk').forEach(c => c.onchange = () => {
     const k = c.dataset.k, m = PART.exec(k);
-    // Checking the last part of a chapter also logs the chapter (so Progress counts it).
     const whole = m && +m[3] === verseLens(m[1]).at(-1)[0] ? [m[1]] : [];
-    if (c.checked) return logRead([k, ...whole.filter(x => !readOn(x, today()))]);
+    if (c.checked) return tick(k);
     const d = (logs[k] || []).filter(x => x >= (c.dataset.since || today())).pop();
     if (d) unlogRead([k, ...whole], d);
     else if (m && (logs[m[1]] || []).some(x => x >= (c.dataset.since || today()))) toast(`The whole of ${label(m[1])} is logged as read. Untick it under Progress to undo.`);
@@ -340,6 +387,7 @@ function renderPlan(p) {
     <p class="fine">${esc(KINDS[p.kind] || 'Plan')} · ${nice(p.start)}${p.start.slice(0, 4) !== end.slice(0, 4) ? ', ' + p.start.slice(0, 4) : ''} to ${nice(end)}, ${end.slice(0, 4)}</p>
     <div class="kpis">${kpi(ps.idx < 0 ? 'Not yet' : `${dayNo}<small>/${n}</small>`, ps.idx < 0 ? `Starts ${nice(p.start)}` : 'Day')}${kpi(ps.pct + '%', `${doneN} of ${n} days done`)}${kpi(ps.behind, ps.behind === 1 ? 'Day behind' : 'Days behind')}${kpi(chLeft, `of ${total} left`)}</div>
     <div class="rbar"><i style="width:${ps.pct}%"></i></div>
+    ${ps.idx >= 0 && !ps.done.every(Boolean) ? `<button class="rtstart" data-prun="${p.id}">▶ ${ps.done[Math.min(ps.idx, n - 1)] && !ps.behind ? 'Read ahead' : ps.behind ? 'Read today (missed days first)' : 'Read today'}</button>` : ''}
     <div class="pacts">${ps.behind ? `<button class="mini" data-shift="${p.id}">Catch up: move the plan so the next unread day is today</button>` : ''}
       <button class="mini" data-pjump>Jump to today</button><button class="mini" data-pren>Rename</button>
       <label class="mini">Start <input type="date" data-pstart value="${p.start}"></label>
@@ -374,6 +422,7 @@ function renderToday() {
     h += `<h4><button class="popen" data-popen="${p.id}" title="See the whole plan: past and upcoming days">${esc(p.name)} <span class="fine">${ps.idx < 0 ? `starts ${nice(p.start)}` : `day ${Math.min(ps.idx + 1, p.days.length)} of ${p.days.length} · ${ps.pct}%`}</span> <span class="pmore">Whole plan ›</span></button></h4>`;
     if (ps.idx < 0) continue;
     if (ps.done.every(Boolean)) { h += '<p class="fine">Finished. Well done!</p>'; continue; }
+    h += `<button class="rtstart" data-prun="${p.id}">▶ ${ps.done[ps.idx] && !ps.behind ? 'Read ahead' : 'Read today'}</button>`;
     const dayRows = i => p.days[i].map((k, j) => chapRow(k, ps.got[i][j], p.why[k] ? ` <span class="fine">v${p.why[k]}</span>` : '', p.start)).join('');
     if (ps.behind) {
       const late = ps.done.slice(0, ps.idx).map((d, i) => d ? -1 : i).filter(i => i >= 0);
@@ -506,6 +555,7 @@ function wire(el) {
     openPlan = b.dataset.popen; openDays = new Set(); planFilter = 'all'; jumpToday = true;
     tab = 'plans'; localStorage.setItem('ib.readTab', tab); render();
   });
+  el.querySelectorAll('[data-prun]').forEach(b => b.onclick = () => startRun(b.dataset.prun));
   if (q('[data-pback]')) q('[data-pback]').onclick = () => { openPlan = null; render(); };
   if (q('[data-pjump]')) q('[data-pjump]').onclick = () => { planFilter = 'all'; jumpToday = true; render(); };
   el.querySelectorAll('[data-pfil]').forEach(b => b.onclick = () => { planFilter = b.dataset.pfil; render(); });
