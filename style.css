@@ -146,7 +146,7 @@ button.on { background: var(--c-fff); border-color: var(--line); box-shadow: 0 1
 body.fingerink #scrollRail { display: block; }
 body.fingerink:not(.readonly) #stage { right: 40px; }            /* the page makes room for the strip */
 body.fingerink.railleft:not(.readonly) #stage { right: 0; left: 40px; }
-body.fingerink.docked:not(.readonly) #stage { right: calc(min(420px, 100vw) + 40px); }
+body.fingerink.docked:not(.readonly) #stage { right: calc(var(--stW, min(420px, 100vw)) + 40px); }
 body.readonly #scrollRail, body.readonly #fingerBtn { display: none; }
 body.simple #fingerBtn, body.simple #searchBtn { display: inline-flex; }
 body.simple #backBtn, body.simple #zoom, body.simple #fs, body.simple #thumbErase,
@@ -323,11 +323,11 @@ body[data-tool=note] .sticky { cursor: grab; }
 .bm.ribbon { left: 1028px; }
 
 /* Study panel */
-#study { width: min(420px, 100vw); }
-body.docked #stage { right: min(420px, 100vw); }
+#study { width: var(--stW, min(420px, 100vw)); }
+body.docked #stage { right: var(--stW, min(420px, 100vw)); }
 body.docked #study { box-shadow: -1px 0 0 var(--line); }
-body.docked-bottom #stage { bottom: 45vh; }
-body.docked-bottom #study { top: auto; height: 45vh; width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
+body.docked-bottom #stage { bottom: var(--stH, 45vh); }
+body.docked-bottom #study { top: auto; height: var(--stH, 45vh); width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
 #studyBtn { font-weight: 600; font-size: 13px; }
 #studyBtn.on { color: var(--accent); }
 #study .dhead { flex-wrap: wrap; }
@@ -914,3 +914,63 @@ input.switch:checked::after { left: 21px; }
 #bar .nb:disabled span { opacity: .5; }
 .hitw .ctx { top: 4px; min-height: 32px; padding: 0 4px; }
 body.notedock #note { max-width: 55vw; }   /* beside the page: leave the page at least ~45% of the screen */
+
+/* ---- Layout options (layout.js, Settings → Layout) */
+body.onerow:not(.simple):not(.barwrap) #bar { flex-wrap: nowrap; }
+body.onerow:not(.simple):not(.barwrap) #bar > * { flex: none; }
+body.onerow:not(.simple):not(.barwrap) #searchForm { flex: 1 1 60px; min-width: 56px; }
+body.onerow:not(.simple) #bar .nb span { display: none; }
+body.onerow:not(.simple) #bar .nb { padding: 6px 7px; }
+body.onerow:not(.simple) #bar { gap: 2px; padding-left: 4px; padding-right: 4px; }
+body.onerow:not(.simple) #bar button, body.onerow:not(.simple) #bar .imgbtn { padding-left: 5px; padding-right: 5px; min-width: 32px; }
+body.onerow:not(.simple) #bar #zoomOut, body.onerow:not(.simple) #bar #zoomIn { display: none; }
+body.onerow:not(.simple) #bar #zoomPct { min-width: 40px; }
+body.onerow:not(.simple) #bar #swatches { gap: 2px; margin: 0 2px; }
+body.onerow:not(.simple) #bar .sw { width: 19px; height: 19px; }
+body.autohide:not(.simple) #stage { top: 0; }
+body.autohide:not(.simple) #sizer { margin-top: var(--barH, 52px); }
+body.autohide:not(.simple) #bar { transition: transform .2s ease; }
+body.autohide.barhid:not(.simple) #bar { transform: translateY(-100%); }
+body.autohide.barhid:not(.simple) .drawer:not(.full), body.autohide.barhid:not(.simple) #floatTools { top: 8px; }
+#barPeek { display: none; position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 5; }
+body.autohide.barhid:not(.simple) #barPeek { display: block; }
+body.stcompact #study .dhead { padding: 4px 8px; row-gap: 2px; gap: 4px; }
+body.stcompact #sttabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+body.stcompact #sttabs::-webkit-scrollbar { display: none; }
+body.stcompact #sttabs button { padding: 3px 8px; min-height: 30px; }
+body.stcompact #study .dhead .lbtn span { display: none; }
+body.stcompact #study .dhead .lbtn, body.stcompact #study .dhead > button { min-height: 30px; min-width: 30px; padding: 2px 6px; }
+#stGrip { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; cursor: ew-resize; touch-action: none; z-index: 2; display: none; }
+#stGrip::after { content: ''; position: absolute; top: 50%; left: 3px; width: 4px; height: 40px; margin-top: -20px; border-radius: 2px; background: var(--line); }
+body.docked #stGrip { display: block; }
+body.docked-bottom #stGrip { display: block; top: -5px; bottom: auto; left: 0; right: 0; width: auto; height: 10px; cursor: ns-resize; }
+body.docked-bottom #stGrip::after { top: 3px; left: 50%; width: 40px; height: 4px; margin: 0 0 0 -20px; }
+#study.full #stGrip { display: none !important; }
+#floatTools { position: fixed; top: calc(var(--barH, 52px) + 10px); z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--bar); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 10px var(--c-0003); padding: 4px;
+  max-height: calc(100dvh - var(--barH, 52px) - 24px); overflow-y: auto; scrollbar-width: none; }
+#floatTools[hidden] { display: none; }
+#floatTools.right { right: 8px; } #floatTools.left { left: 8px; }
+body.docked #floatTools.right { right: calc(var(--stW, min(420px, 100vw)) + 8px); }
+#floatTools #tools, #floatTools #swatches, #floatTools #widths { flex-direction: column; }
+#floatTools #swatches { margin: 4px 0; gap: 5px; }
+#floatTools .ftmin { min-height: 24px; padding: 0 6px; font-size: 16px; line-height: 1; }
+#floatTools.min #tools > :not(.on):not(#undo) { display: none; }
+.popmenu { position: fixed; z-index: 40; background: var(--c-fff); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px var(--c-0003); padding: 8px 10px; min-width: 200px; }
+.popmenu[hidden] { display: none; }
+.popmenu .fine { margin: 0 0 6px; }
+.popmenu #lpMore { margin-top: 8px; }
+.lpbox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lpchip { display: inline-flex; }
+.lpchip .lpdel { min-width: 24px; padding: 0 4px; color: var(--c-999); }
+[data-density="compact"] .pv { padding: 2px 4px 2px 26px; font-size: 14.5px; line-height: 1.35; }
+[data-density="compact"] .trbar { padding: 4px 0; }
+[data-density="compact"] .snip { padding: 1px 6px 1px 18px; font-size: 13.5px; line-height: 1.3; }
+[data-density="compact"] .schap { padding: 2px 0; }
+[data-density="compact"] .sgo { min-height: 30px; padding-top: 2px; padding-bottom: 2px; }
+[data-density="compact"] .hit { padding: 4px 4px; }
+[data-density="compact"] .hrow, [data-density="compact"] .srow { min-height: 30px; }
+[data-density="compact"] .cbar { padding: 3px 0; }
+[data-density="compact"] .cchip { min-height: 24px; padding: 1px 6px; }
+body.onerow:not(.simple):not(.barwrap) #searchForm:focus-within { flex-basis: 260px; }
+body.onerow:not(.simple):not(.barwrap) #bar:has(#searchForm:focus-within) #tools { display: none; }

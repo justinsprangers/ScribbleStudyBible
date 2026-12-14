@@ -55,7 +55,7 @@ const BUTTONS = [
   ['lasso', 'Lasso', '#tools [data-tool="lasso"]'], ['text', 'Text box', '#tools [data-tool="text"]'], ['note', 'Sticky note', '#tools [data-tool="note"]'],
   ['img', 'Picture', '#tools .imgbtn'], ['colors', 'Colors', '#swatches'], ['widths', 'Widths and straight line', '#widths, #toolExtra'],
   ['undo', 'Undo / redo', '#undo, #redo'], ['zoom', 'Zoom', '#zoom'], ['margin', 'Hide margin', '#marginBtn'], ['fs', 'Full screen', '#fs'],
-  ['read', 'Reading', '#readBtn'], ['stuff', 'My Stuff', '#stuffBtn'], ['study', 'Study', '#studyBtn'], ['labels', 'Button labels', '#bar .nb span'],
+  ['read', 'Reading', '#readBtn'], ['stuff', 'My Stuff', '#stuffBtn'], ['study', 'Study', '#studyBtn'], ['layout', 'Layout switch', '#layoutBtn'], ['labels', 'Button labels', '#bar .nb span'],
 ];
 {
   const box = $('#barPick'), style = document.createElement('style'), mode = $('#barMode');

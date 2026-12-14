@@ -36,6 +36,7 @@ import './print.js';
 import './backup.js';
 import './custom.js';
 import { setTool, applySide } from './ui.js';
+import './layout.js';
 
 setTool(document.body.classList.contains('simple') ? 'hl' : 'pen');   // the simple (phone) bar has no pen button
 applySide();

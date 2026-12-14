@@ -19,7 +19,9 @@ export function layout() {
   // the biggest normal scale, so a wide desktop doesn't get giant text.
   const hideM = marginHidden(), visW = hideM ? PAGE_W - 400 : PAGE_W;
   document.body.classList.toggle('nomargin', hideM);
-  const fit = Math.min(fitW / visW, MAX_W / PAGE_W), oldK = st.k, top = scroller.scrollTop;
+  // Settings → Layout → Fit text to width (ib.fitText): with the margin hidden, no size cap.
+  const cap = hideM && localStorage.getItem('ib.fitText') === '1' ? Infinity : MAX_W / PAGE_W;
+  const fit = Math.min(fitW / visW, cap), oldK = st.k, top = scroller.scrollTop;
   st.k = fit * (st.lock ? 1 : st.zoom);
   doc.style.transform = `scale(${st.k})`;
   doc.style.setProperty('--ico', Math.max(40, 30 / st.k) + 'px');   // sticky notes stay tappable when zoomed out
