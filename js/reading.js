@@ -103,6 +103,33 @@ const SCOPES = {
   wisdom: ['Psalms and Proverbs', () => [...bookKeys('PSA'), ...bookKeys('PRO')]],
   books: ['Books I pick…', null],
 };
+// Books for a custom plan, chosen in a grid (#bookPick).
+const picked = new Set();
+const GROUPS = [['Law', 'GEN', 'DEU'], ['History', 'JOS', 'EST'], ['Wisdom', 'JOB', 'SNG'], ['Prophets', 'ISA', 'MAL'],
+  ['Gospels', 'MAT', 'JHN'], ['Acts', 'ACT', 'ACT'], ["Paul's letters", 'ROM', 'PHM'], ['Other letters', 'HEB', 'JUD'], ['Revelation', 'REV', 'REV']];
+const bIdx = code => B.findIndex(b => b.code === code);
+function pickBooks(done) {
+  const body = $('#bpBody');
+  const draw = () => {
+    const ch = [...picked].reduce((s, b) => s + B[b].ch.length, 0);
+    const btn = i => `<button class="bpb${picked.has(i) ? ' on' : ''}" data-b="${i}">${esc(B[i].name)}<small>${B[i].ch.length}</small></button>`;
+    const grid = (lo, hi) => `<div class="bpgrid">${B.slice(lo, hi).map((_, j) => btn(lo + j)).join('')}</div>`;
+    body.innerHTML = `<div class="bpquick">${[['All OT', 0, NT_START], ['All NT', NT_START, B.length], ...GROUPS.map(([n, a, z]) => [n, bIdx(a), bIdx(z) + 1])]
+        .map(([n, lo, hi]) => `<button class="mini" data-lo="${lo}" data-hi="${hi}" title="Tap to add; tap again to remove">${esc(n)}</button>`).join('')}<button class="mini" data-clear>Clear</button></div>
+      <h4>Old Testament</h4>${grid(0, NT_START)}<h4>New Testament</h4>${grid(NT_START, B.length)}
+      <div class="bpfoot"><span class="fine"><b>${picked.size}</b> book${picked.size === 1 ? '' : 's'} · <b>${ch}</b> chapters</span><button id="bpDone">Done</button></div>`;
+    body.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const i = +b.dataset.b; picked.has(i) ? picked.delete(i) : picked.add(i); draw(); });
+    body.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => {
+      const r = []; for (let i = +b.dataset.lo; i < +b.dataset.hi; i++) r.push(i);
+      const all = r.every(i => picked.has(i)); r.forEach(i => all ? picked.delete(i) : picked.add(i)); draw();
+    });
+    body.querySelector('[data-clear]').onclick = () => { picked.clear(); draw(); };
+    $('#bpDone').onclick = () => show('bookPick', false);
+  };
+  draw(); show('bookPick');
+  const m = $('#bookPick'), mo = new MutationObserver(() => { if (m.hidden) { mo.disconnect(); done(); } });
+  mo.observe(m, { attributes: true, attributeFilter: ['hidden'] });
+}
 export const KINDS = {
   year: 'Bible in a year (Genesis to Revelation)',
   chrono: 'Chronological (in the order things happened)',
@@ -335,19 +362,22 @@ function renderPlans() {
       <button class="mini" data-pdel="${p.id}" title="Delete this plan (your reading log stays)">✕</button></div>
       <div class="rbar"><i style="width:${ps.pct}%"></i></div>`;
   }
-  const bookOpts = B.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join('');
   h += `<h4>New plan</h4><div class="rform">
     <label>Kind <select id="rpKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
     <label data-for="custom">Read <select id="rpScope">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
-    <label data-for="books">Books (Ctrl/Shift to pick several) <select id="rpBooks" multiple size="6">${bookOpts}</select></label>
+    <div data-for="books" class="rpbooks"><button class="mini" id="rpBooks">Choose books…</button> <span class="fine" id="rpBooksSum"></span></div>
     <label data-for="topic">Topic <input id="rpTopic" placeholder="prayer, God's faithfulness, forgiveness…"></label>
+    <div data-for="pace" class="rppace"><span class="fine">Set the pace by</span>
+      <label class="rpby"><input type="radio" name="rpBy" value="days" checked> Total days</label>
+      <label class="rpby"><input type="radio" name="rpBy" value="per"> Chapters a day</label></div>
     <label data-for="days">Days <input id="rpDays" type="number" min="1" max="2000" value="365"></label>
-    <label data-for="per">Chapters a day <input id="rpPer" type="number" min="0.1" max="50" step="any" placeholder="(or set days)"></label>
+    <label data-for="per">Chapters a day <input id="rpPer" type="number" min="0.05" max="50" step="any"></label>
+    <p class="fine rpcalc" data-for="pace" id="rpCalc"></p>
     <label>Start <input id="rpStart" type="date" value="${today()}"></label>
     <label>Name (optional) <input id="rpName"></label>
     <button id="rpGo">Start plan</button>
     <p class="fine" id="rdStatus"></p>
-    <p class="fine">Slower than a chapter a day: set <i>Chapters a day</i> under 1 (0.5 = half a chapter a day), or more days than there are chapters. Chapters are then split into parts at verse breaks.</p>
+    <p class="fine">Pick whether you set the total days or the chapters a day; the other is worked out for you. Slower than a chapter a day (under 1, e.g. 0.5 = half a chapter a day, or more days than chapters) splits chapters into parts at verse breaks.</p>
     <p class="fine">Topic plans use the Meaning search on this device (no internet AI): they pick the chapters that best match your words and put them in Bible order. The verse shown beside each chapter is the best match. Results are a starting point, not a curated study.</p></div>`;
   return h;
 }
@@ -441,17 +471,47 @@ function wire(el) {
     plans = plans.filter(x => x !== p); await savePlans(); render();
   });
   if (q('#rpKind')) {
+    // Pace: you set total days or chapters a day; the other is worked out from how many chapters the plan has.
+    const by = () => (el.querySelector('[name="rpBy"]:checked') || {}).value || 'days';
+    const total = () => {
+      const k = q('#rpKind').value, sc = q('#rpScope').value;
+      if (k === 'topic') return 0;
+      if (k !== 'custom') return ALL.length;
+      return sc === 'books' ? [...picked].reduce((s, b) => s + B[b].ch.length, 0) : SCOPES[sc][1]().length;
+    };
+    const calc = () => {
+      const k = q('#rpKind').value, T = total(), d = q('#rpDays'), p = q('#rpPer');
+      d.readOnly = p.readOnly = false;
+      if (k === 'topic' || !T) { q('#rpCalc').textContent = k === 'custom' && q('#rpScope').value === 'books' ? 'Choose some books first.' : ''; return; }
+      let days;
+      if (by() === 'days') { days = Math.max(1, Math.min(2000, Math.round(+d.value || 0))) || 365; p.value = +(T / days).toFixed(2); p.readOnly = true; }
+      else { const per = Math.max(0.05, +p.value || 1); days = Math.min(2000, Math.ceil(T / per)); d.value = days; d.readOnly = true; }
+      const end = addDays(q('#rpStart').value || today(), days - 1);
+      q('#rpCalc').innerHTML = `<b>${T.toLocaleString()}</b> chapters · <b>${days}</b> day${days === 1 ? '' : 's'} · about <b>${+(T / days).toFixed(2)}</b> a day · ends ${nice(end)}${dayNum(end) - dayNum(today()) > 300 ? ', ' + end.slice(0, 4) : ''}`;
+    };
     const sync = () => {
       const k = q('#rpKind').value, sc = q('#rpScope').value;
-      const showIf = { custom: k === 'custom', books: k === 'custom' && sc === 'books', topic: k === 'topic', days: true, per: k === 'custom' || k === 'topic' };
+      const pace = k !== 'topic';
+      // Topic plans keep both boxes (days, and chapters a day = how many it finds per day); the rest pick one.
+      const showIf = { custom: k === 'custom', books: k === 'custom' && sc === 'books', topic: k === 'topic', pace, days: true, per: true };
       el.querySelectorAll('[data-for]').forEach(l => l.hidden = !showIf[l.dataset.for]);
       if (k === 'topic' && q('#rpDays').value === '365') q('#rpDays').value = 30;
-      if (k !== 'topic' && k !== 'custom' && q('#rpDays').value === '30') q('#rpDays').value = 365;
+      if (k !== 'topic' && q('#rpDays').value === '30') q('#rpDays').value = 365;
+      calc();
     };
-    q('#rpKind').onchange = q('#rpScope').onchange = sync; sync();
+    const bookSum = () => {
+      const n = picked.size, ch = [...picked].reduce((s, b) => s + B[b].ch.length, 0);
+      q('#rpBooksSum').textContent = n ? `${n} book${n === 1 ? '' : 's'}, ${ch} chapters: ${[...picked].sort((a, b) => a - b).slice(0, 6).map(b => B[b].name).join(', ')}${n > 6 ? '…' : ''}` : 'None chosen yet';
+    };
+    q('#rpBooks').onclick = () => pickBooks(() => { bookSum(); calc(); });
+    q('#rpKind').onchange = q('#rpScope').onchange = sync;
+    el.querySelectorAll('[name="rpBy"]').forEach(r => r.onchange = calc);
+    q('#rpDays').oninput = q('#rpPer').oninput = q('#rpStart').onchange = calc;
+    bookSum(); sync();
     q('#rpGo').onclick = async () => {
-      const f = { kind: q('#rpKind').value, scope: q('#rpScope').value, books: [...q('#rpBooks').selectedOptions].map(o => +o.value),
-        topic: q('#rpTopic').value, days: q('#rpDays').value, per: q('#rpPer').value, start: q('#rpStart').value, name: q('#rpName').value };
+      const topic = q('#rpKind').value === 'topic';
+      const f = { kind: q('#rpKind').value, scope: q('#rpScope').value, books: [...picked].sort((a, b) => a - b),
+        topic: q('#rpTopic').value, days: q('#rpDays').value, per: topic || by() === 'per' ? q('#rpPer').value : '', start: q('#rpStart').value, name: q('#rpName').value };
       q('#rpGo').disabled = true;
       try {
         await ready;
