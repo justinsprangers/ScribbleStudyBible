@@ -19,7 +19,7 @@ import { parseCsv, plan, chapIdx } from './otparse.js';
 
 // Lines of BSB text from verse v0 through v1 on a rendered page, as [{y, x0, x1, bot}] in page units (bot = the
 // lowest glyph bottom on the line). With words = [w0, w1] (v0 === v1), only those words of the verse, counted
-// like pdf_marks.py does: runs of letters/digits (with ' or ’ inside), verse numbers and headings left out.
+// like the PDF marks tool (data/pdf-marks/) does: runs of letters/digits (with ' or ’ inside), verse numbers and headings left out.
 const WORD = /[\p{L}\p{N}]+(?:['\u2019][\p{L}\p{N}]+)*/gu;
 export function lineRuns(page, v0, v1, words) {
   const top = page.el.getBoundingClientRect().top, left = page.el.getBoundingClientRect().left, k = st.k;
