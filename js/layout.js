@@ -4,7 +4,8 @@
 //   ib.stCompact  '1' (default): Study header in two short rows (tabs scroll sideways, icon-only buttons)
 //   ib.stW, ib.stH  Study panel width (px, beside the page) / height (share of the screen, at the bottom),
 //                 set by dragging its edge (#stGrip); removed = default size
-//   ib.palette    'bar' (default) | 'left' | 'right': pen tools in the top bar or a floating strip (#floatTools)
+//   ib.palette    'bar' (default) | 'auto' | 'left' | 'right': pen tools in the top bar or a floating strip
+//                 (#floatTools); 'auto' = the side away from your writing hand (ib.hand), so your hand doesn't cover it
 //   ib.fitText    '1': with the margin hidden, the text column fills the width (no size cap; viewer.layout)
 //   ib.density    'comfortable' (default) | 'compact': tighter panel lists (html[data-density])
 //   ib.layouts    your saved presets {name: {key: value}}; PRESETS are the built-in ones. The top bar's
@@ -21,7 +22,7 @@ const simple = () => cl.contains('simple');
 export const PRESETS = {
   Read: { barRow: 'one', autoHide: '1', stCompact: '1', palette: 'bar', fitText: '1', density: 'comfortable', margin: 'hidden' },
   Study: { barRow: 'one', autoHide: '0', stCompact: '1', stW: '520', palette: 'bar', fitText: '0', density: 'compact', margin: 'shown' },
-  Write: { barRow: 'one', autoHide: '0', stCompact: '1', palette: 'right', fitText: '0', density: 'comfortable', margin: 'shown' },
+  Write: { barRow: 'one', autoHide: '0', stCompact: '1', palette: 'auto', fitText: '0', density: 'comfortable', margin: 'shown' },
 };
 const saved = () => { try { return JSON.parse(get('layouts')) || {}; } catch (e) { return {}; } };
 
@@ -58,7 +59,8 @@ document.body.append(ft);
 $('#ftMin').onclick = () => { ft.classList.toggle('min'); localStorage.setItem('ib.ftMin', ft.classList.contains('min') ? '1' : '0'); };
 ft.classList.toggle('min', get('ftMin') === '1');
 function placeTools() {
-  const tools = $('#tools'), side = get('palette'), float = (side === 'left' || side === 'right') && !simple();
+  const p = get('palette'), side = p === 'auto' ? (localStorage.getItem('ib.hand') === 'left' ? 'right' : 'left') : p;
+  const tools = $('#tools'), float = (side === 'left' || side === 'right') && !simple();
   ft.hidden = !float;
   ft.classList.toggle('left', side === 'left'); ft.classList.toggle('right', side !== 'left');
   if (float && tools.parentNode !== ft) ft.append(tools);
@@ -176,6 +178,7 @@ for (const [k, [sel]] of Object.entries(CTRL)) {
   const el = $(sel);
   el.onchange = () => { set(k, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value); apply(); };
 }
+$('#hand').addEventListener('change', () => placeTools());   // 'auto' follows your writing hand
 $('#lyResetSize').onclick = () => { set('stW'); set('stH'); apply(); toast('Study panel back to its default size'); };
 
 renderPresets();

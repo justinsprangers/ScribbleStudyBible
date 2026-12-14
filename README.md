@@ -53,7 +53,7 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
 
 Paper color (warm, white, gray, sepia; each has a dark version), margin ruling (lines, grid, dots or blank), highlighter strength and an *underline marker* style, red-letter color, left- or right-handed (moves the thumb eraser and scroll strip), which top-bar buttons show (Top bar → *Pick buttons…*), and whether Scribble opens where you left off or at today's reading. All of these are per device and none of them move your ink.
 
-**Layout** (Settings → Layout, and the top bar's *Layout* button): one-row top bar (labels hidden; wraps if it still doesn't fit), hide the top bar while you scroll down the page, pen tools in the top bar or a floating strip at either side (⋯ folds it), *fit text to width* when the margin is hidden, a compact Study header, drag the Study panel's edge to resize it (double-tap the edge for the default), and Comfortable/Compact density for panel lists. *Layouts* switch all of these (and the margin) in one tap: Read, Study, Write, or save your own.
+**Layout** (Settings → Layout, and the top bar's *Layout* button): one-row top bar (labels hidden; wraps if it still doesn't fit), hide the top bar while you scroll down the page, pen tools in the top bar or a floating strip (by default on the side away from your writing hand, from Settings → Writing → handedness) (⋯ folds it), *fit text to width* when the margin is hidden, a compact Study header, drag the Study panel's edge to resize it (double-tap the edge for the default), and Comfortable/Compact density for panel lists. *Layouts* switch all of these (and the margin) in one tap: Read, Study, Write, or save your own.
 
 ## On a phone
 
