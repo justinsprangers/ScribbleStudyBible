@@ -129,29 +129,30 @@ function thumb(strokes) {
   return `<svg class="ithumb" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" width="${Math.round(w * k)}" height="${Math.round(h * k)}">${paths}</svg>`;
 }
 
-// Verse text in your translation: the active notebook's by default, or the one picked in the list.
-// Live API translations (NIV, ...) can't be searched (they're never stored), so those use the BSB.
-const textTrs = () => translations().filter(t => !LIVE_SRC.includes(t.src));
-function previewTr() {
-  const pick = localStorage.getItem('ib.stuffTr') || 'auto';
-  const id = pick === 'auto' ? st.nbTr : pick;
-  return textTrs().some(t => t.id === id) ? id : 'bsb';
-}
+// Verse text beside your notes: each notebook's own translation by default ('auto'), or one of your
+// notebooks' translations picked in the list. Live translations (NIV, ...) are never stored, so a
+// notebook in one shows the BSB.
+const stored = id => { const t = translations().find(x => x.id === id); return !!t && !LIVE_SRC.includes(t.src); };
+const textOf = tr => stored(tr) ? tr : 'bsb';
+const pickTr = () => { const p = localStorage.getItem('ib.stuffTr') || 'auto'; return p === 'auto' || notebooks.some(n => n.tr === p) ? p : 'auto'; };
+const trFor = nb => { const p = pickTr(); return textOf(p === 'auto' ? nb.tr : p); };
 const strip = h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
-let trBooks = null, trId = 'bsb';
-const vtext = (b, c, v) => trId === 'bsb' ? verseText(b, c + 1, v) : strip(((trBooks.get(b) || [])[c] || [])[v - 1] || '');
+let trBooks = new Map();   // 'tr:b' -> book
+const vtext = (tr, b, c, v) => tr === 'bsb' ? verseText(b, c + 1, v) : strip(((trBooks.get(tr + ':' + b) || [])[c] || [])[v - 1] || '');
 
 async function renderNotes() {
   await saveAll();
   const all = await allRecords();
-  trId = previewTr();
-  if (trId !== 'bsb') {
-    const need = new Set();
-    for (const [key, r] of Object.entries(all)) if (key[0] !== '_' && (r.strokes || []).length) { const b = bookIndex[key.slice(key.indexOf('/') + 1).split('.')[0]]; if (b != null) need.add(b); }
-    trBooks = new Map();
-    try { await Promise.all([...need].map(async b => trBooks.set(b, await loadBook(trId, b)))); }
-    catch (e) { trId = 'bsb'; toast("Couldn't load that translation; showing the BSB"); }
+  const need = new Set();
+  for (const [key, r] of Object.entries(all)) {
+    if (key[0] === '_' || !(r.strokes || []).length) continue;
+    const slash = key.indexOf('/'), nb = nbById(slash < 0 ? 'main' : key.slice(0, slash)), b = bookIndex[key.slice(slash + 1).split('.')[0]];
+    if (nb && b != null && trFor(nb) !== 'bsb') need.add(trFor(nb) + ':' + b);
   }
+  trBooks = new Map();
+  const failed = new Set();
+  await Promise.all([...need].map(async k => { const [tr, b] = k.split(':'); try { trBooks.set(k, await loadBook(tr, +b)); } catch (e) { failed.add(tr); } }));
+  if (failed.size) toast(`Couldn't load ${[...failed].map(id => trById(id).name).join(', ')} (needs internet once per book); showing what's here`);
   const q = $('#sfilter').value.trim().toLowerCase();
   const rows = [], used = new Set();
   const nameHit = cs => q && [...cs].some(c => colorName(c).toLowerCase().includes(q));
@@ -161,7 +162,7 @@ async function renderNotes() {
     const [code, ch] = key.slice(slash + 1).split('.'), b = bookIndex[code];
     const nb = nbById(nbId);
     if (b == null || !nb) continue;
-    const c = +ch - 1, name = refName(b, c), nbName = `${trById(nb.tr).name} · ${nb.name}`;
+    const c = +ch - 1, name = refName(b, c), nbName = `${trById(nb.tr).name} · ${nb.name}`, tr = trFor(nb);
     // ink, grouped by the verse each stroke is anchored to
     const byVerse = new Map();
     for (const s of r.strokes || []) {
@@ -174,7 +175,7 @@ async function renderNotes() {
       used.add(s.c);
     }
     const items = [
-      ...[...byVerse].map(([v, strokes]) => ({ kind: 'ink', v, strokes, colors: new Set(strokes.map(s => s.c)), text: (v && vtext(b, c, v)) || '' })),
+      ...[...byVerse].map(([v, strokes]) => ({ kind: 'ink', v, strokes, colors: new Set(strokes.map(s => s.c)), text: (v && vtext(tr, b, c, v)) || '' })),
       ...(r.texts || []).map(t => { used.add(t.c); return { kind: 'text', v: t.a ? +t.a.v : 0, text: t.t, colors: new Set([t.c]) }; }),
       ...(r.notes || []).map(n => ({ kind: 'note', v: n.a ? +n.a.v : 0, text: n.t || (n.s.length ? '(handwritten)' : ''), id: n.id, colors: new Set() })),
     ].sort((x, y) => x.v - y.v || (x.kind === 'ink' ? -1 : 1));
@@ -202,10 +203,10 @@ async function renderNotes() {
   const chips = allColors(used).filter(c => used.has(c) || colorName(c) || namingColors).map(c =>
     `<button class="cchip${colorFilter === c ? ' on' : ''}" data-c="${c}" title="${esc(colorName(c) || 'Unnamed color')}"><span class="dot" style="background:${inkColor(c)}"></span>${esc(colorName(c))}</button>`).join('');
   let lastNb = null;
-  const pick = localStorage.getItem('ib.stuffTr') || 'auto', act = trById(st.nbTr);
-  const trSel = `<label class="fine trsel">Verse text <select id="stuffTr">
-      <option value="auto"${pick === 'auto' ? ' selected' : ''}>Active notebook (${esc(LIVE_SRC.includes(act.src) ? `BSB; ${act.name} is online only` : act.name)})</option>
-      ${textTrs().map(t => `<option value="${t.id}"${pick === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>`;
+  const pick = pickTr(), mine = [...new Set(notebooks.map(n => n.tr))].filter(stored);
+  const trSel = mine.length > 1 ? `<label class="fine trsel">Verse text <select id="stuffTr">
+      <option value="auto"${pick === 'auto' ? ' selected' : ''}>Each notebook's own</option>
+      ${mine.map(id => `<option value="${id}"${pick === id ? ' selected' : ''}>${esc(trById(id).name)}</option>`).join('')}</select></label>` : '';
   list.innerHTML = `<div class="cbar">${chips}<button class="mini" id="nameColors">${namingColors ? 'Done' : 'Name colors'}</button>${trSel}</div>
     ${namingColors ? '<p class="fine">Tap a color to name it (e.g. yellow = promises). Then search the name, or tap the color, to see everything you marked with it.</p>' : ''}` +
     (rows.length ? rows.map((r, i) => `${notebooks.length > 1 && r.nbId !== lastNb ? `<h4 class="nbhead">${esc((lastNb = r.nbId, r.nbName))}</h4>` : ''}<div class="schap">
@@ -214,7 +215,7 @@ async function renderNotes() {
     </div>`).join('')
     : `<p class="fine">${q || colorFilter ? 'Nothing matches. Searches look at your typed notes, the text of verses you marked, and your color names.' : 'No notes yet. Anything you write, type or stick on a chapter shows up here.'}</p>`);
   $('#nameColors').onclick = () => { namingColors = !namingColors; render(); };
-  $('#stuffTr').onchange = e => { localStorage.setItem('ib.stuffTr', e.target.value); render(); };
+  if ($('#stuffTr')) $('#stuffTr').onchange = e => { localStorage.setItem('ib.stuffTr', e.target.value); render(); };
   list.querySelectorAll('.cchip').forEach(el => el.onclick = async () => {
     const c = el.dataset.c;
     if (namingColors) {
