@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-14, v95, live on GitHub Pages)
+## Status (2026-12-14, v96, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,6 +16,7 @@
 - v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
 - v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
 - v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
+- v96 (2026-12-14): NET Bible offline (Study panel, notebooks, Words search) under its free non-commercial terms; text only, notice shown with it.
 - v95 (2026-12-14): PDF marks import removed from the public app (one-off; tool kept in gitignored data/pdf-marks/). v93 redeploy after GitHub Pages served empty files; v94 sw.js refuses empty files.
 - v92 (2026-12-13): PDF marks import (`pdf_marks.py` + Settings → Import PDF marks…) for a PDF Bible annotated in Samsung Notes: highlights/underlines/rings matched onto BSB words, handwriting as margin pictures.
 - v91 (2026-12-13): Olive Tree import (Settings → Import from Olive Tree…): highlights as strokes on the text lines, notes as sticky notes, tags, ribbons; re-import safe. Tested in the preview with a real export (~590 highlights, 425 notes, 3 s); not yet run on the real devices.

@@ -9,12 +9,17 @@
 import { B, NT_START, on, emit } from './core.js';
 import { fetchApiBible, fetchEsv, fetchYv, ESV_NOTICE } from './apibible.js';
 
+export const NET_NOTICE = 'Scripture quoted from the <a href="https://netbible.org" target="_blank" rel="noopener">NET</a> Bible® https://netbible.com copyright ©1996, 2019 used with permission from Biblical Studies Press, L.L.C. All rights reserved.';
 const BASE = [
   { id: 'bsb', name: 'BSB', full: 'Berean Standard Bible', src: 'builtin' },
   { id: 'blb', name: 'BLB', full: 'Berean Literal Bible', src: 'local' },
   { id: 'kjv', name: 'KJV', full: 'King James Version', src: 'local' },
   { id: 'web', name: 'WEB', full: 'World English Bible', src: 'local' },
   { id: 'ylt', name: 'YLT', full: "Young's Literal Translation", src: 'local' },
+  // NET Bible: Scripture text only (no notes), offline under its free non-commercial terms (netbible.com/copyright):
+  // the notice below must show with the text, "NET" linked to netbible.org. If Scribble ever charges or takes
+  // donations, this needs a license (HarperCollins Christian Publishing) or must go.
+  { id: 'net', name: 'NET', full: 'NET Bible®', src: 'local', notice: NET_NOTICE },
   // Original languages (build_original.py): one folder per testament, in BSB verse numbering.
   { id: 'heb', name: 'Hebrew/Greek', full: 'Original languages: Hebrew OT (Westminster Leningrad Codex) + Greek NT (Statistical Restoration)', src: 'local', dir: b => b < NT_START ? 'heb' : 'grknt', rtl: b => b < NT_START, lang: b => b < NT_START ? 'he' : 'grc' },
   { id: 'lxx', name: 'LXX/Greek', full: 'Greek Bible: Septuagint OT (Brenton\'s Greek text) + Greek NT (Statistical Restoration)', src: 'local', dir: b => b < NT_START ? 'lxx' : 'grknt', lang: () => 'grc' },
@@ -98,7 +103,7 @@ export async function chapterVerses(id, b, c) {
   if (t.src === 'local') {
     const arr = (await loadBook(t.dir ? t.dir(b) : t.id, b))[c] || [], verses = {};
     arr.forEach((h, i) => { if (h) verses[i + 1] = h; });
-    return { verses };
+    return { verses, notice: t.notice };   // notice: html a license requires shown with the text (NET)
   }
   const key = `${id}.${b}.${c}`;
   if (!live.has(key)) {

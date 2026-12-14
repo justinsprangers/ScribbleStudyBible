@@ -5,12 +5,13 @@ Writes, one file per book (loaded only when you open that book):
   texts/xref/<BOOK>.json   [{verse: [[target, votes], ...]} per chapter], most votes first
                            target = "b.c.v" or "b.c.v-b.c.v" (b = book index in bible.js order)
 
+NET (copyrighted, free non-commercial use; see USFM_DIRS for where to put its USFM): texts/net/.
 Sources (already downloaded for the other projects; nothing is fetched here):
   ../GospelParallels/data/  blb.txt, eng-kjv2006_usfm/, eng-web_usfm/, engylt_usfm/
                             (if missing: python ../GospelParallels/fetch_data.py)
   ../BiblePDF/data/cross_references.txt   (OpenBible.info, CC BY)
 
-All four translations are public domain. Run:  python build_texts.py
+BLB, KJV, WEB and YLT are public domain; the NET is used under its non-commercial terms. Run:  python build_texts.py
 """
 import html
 import json
@@ -31,7 +32,11 @@ OSIS = ("Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra
         "Eccl Song Isa Jer Lam Ezek Dan Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal Matt "
         "Mark Luke John Acts Rom 1Cor 2Cor Gal Eph Phil Col 1Thess 2Thess 1Tim 2Tim Titus Phlm Heb Jas "
         "1Pet 2Pet 1John 2John 3John Jude Rev").split()
-USFM_DIRS = {"kjv": "eng-kjv2006_usfm", "web": "eng-web_usfm", "ylt": "engylt_usfm"}
+USFM_DIRS = {"kjv": "eng-kjv2006_usfm", "web": "eng-web_usfm", "ylt": "engylt_usfm",
+             # NET Bible: Scripture text only (parse_usfm drops the few translators' notes, which are \f footnotes).
+             # Free non-commercial use is allowed with the (NET) notice (netbible.com/copyright). Download:
+             # https://ebible.org/Scriptures/engnet_usfm.zip, unzipped into data/net/usfm/ (gitignored).
+             "net": HERE / "data" / "net" / "usfm"}
 
 
 def chapter_counts():
@@ -47,8 +52,8 @@ def parse_usfm(path):
     raw = re.sub(r"\\f .*?\\f\*", "", raw, flags=re.S)                   # footnotes
     raw = re.sub(r"\\x .*?\\x\*", "", raw, flags=re.S)                   # cross-refs
     raw = re.sub(r"\\\+?w ([^|\\]*)\|[^\\]*\\\+?w\*", r"\1", raw)         # \w word|strong\w*
-    raw = re.sub(r"\\\+?(add|nd|tl|bk|it|em|qs|sc|pn) ", "", raw)
-    raw = re.sub(r"\\\+?(add|nd|tl|bk|it|em|qs|sc|pn)\*", "", raw)
+    raw = re.sub(r"\\\+?(add|nd|tl|bk|it|em|qs|sc|pn|qt|bd|bdit|sls|ord) ", "", raw)
+    raw = re.sub(r"\\\+?(add|nd|tl|bk|it|em|qs|sc|pn|qt|bd|bdit|sls|ord)\*", "", raw)
     raw = raw.replace("\\+wj", "\\wj")
     skip = {"id", "ide", "usfm", "h", "toc1", "toc2", "toc3", "mt", "mt1", "mt2", "mt3", "s", "s1", "s2",
             "s3", "ms", "ms1", "mr", "sp", "rem", "cl", "sr", "r", "d"}
@@ -88,6 +93,7 @@ def parse_usfm(path):
         s = "".join('<span class="wj">' + html.escape(t, quote=False) + "</span>" if w else html.escape(t, quote=False)
                     for t, w in parts)
         s = re.sub(r"\s+", " ", s).replace("\u00b6", "").strip()
+        s = re.sub(r"([\u201c\u2018]) ", r"\1", s)     # no space after an opening quote (left by removed markers)
         s = s.replace('</span><span class="wj">', "").replace('</span> <span class="wj">', " ")
         out[key] = s.replace('<span class="wj"> ', '<span class="wj">')
     return out
@@ -159,9 +165,9 @@ def build_xrefs(counts):
 def main():
     counts = chapter_counts()
     for tr, folder in USFM_DIRS.items():
-        src = GP / folder
+        src = folder if isinstance(folder, Path) else GP / folder
         if not src.exists():
-            sys.exit(f"Missing {src}. Run: python ../GospelParallels/fetch_data.py")
+            sys.exit(f"Missing {src}. " + ("Download and unzip it (see USFM_DIRS)." if isinstance(folder, Path) else "Run: python ../GospelParallels/fetch_data.py"))
         total = 0
         for b, code in enumerate(CODES):
             hits = sorted(src.glob(f"*-{code}*.usfm"))
