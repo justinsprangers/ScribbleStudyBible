@@ -297,9 +297,10 @@ setInterval(() => {
 
 // ---- panel
 let tab = localStorage.getItem('ib.readTab') || 'today', openBook = null, logDate = null;
+let openPlan = null, openDays = new Set(), planFilter = 'all', jumpToday = false;   // the plan page (Plans tab)
 $('#readBtn').onclick = () => { const on = $('#reading').hidden; show('reading', on); if (on) { show('stuff', false); render(); } };
 $('#stuffBtn').addEventListener('click', () => show('reading', false));   // both are left-side drawers
-document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.onclick = () => { tab = b.dataset.rt; localStorage.setItem('ib.readTab', tab); openBook = null; render(); });
+document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.onclick = () => { tab = b.dataset.rt; localStorage.setItem('ib.readTab', tab); openBook = null; openPlan = null; render(); });
 on('reading', () => { if (!$('#reading').hidden) render(); });
 on('synced', keys => { if (keys.some(k => k === '_plans' || k.startsWith('_reads/'))) loadReading(); });
 
@@ -324,6 +325,44 @@ function render() {
     else render();
   });
   wire(el);
+  if (jumpToday) { jumpToday = false; const t = el.querySelector('.pday.today') || el.querySelector('.pday.late'); if (t) t.scrollIntoView({ block: 'center' }); }
+}
+
+// ---- one plan, day by day: look back (done / missed) and ahead
+const kpi = (n, l) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`;
+const longDay = d => new Date(d + 'T12:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+function renderPlan(p) {
+  const ps = planState(p), n = p.days.length, end = addDays(p.start, n - 1);
+  const chLeft = p.days.flat().filter((_, j) => !ps.got.flat()[j]).length, total = p.days.flat().length;
+  const doneN = ps.done.filter(Boolean).length;
+  const dayNo = ps.idx < 0 ? 0 : Math.min(ps.idx + 1, n);
+  let h = `<h4 class="phead"><button class="mini" data-pback>‹ All plans</button> <span>${esc(p.name)}</span></h4>
+    <p class="fine">${esc(KINDS[p.kind] || 'Plan')} · ${nice(p.start)}${p.start.slice(0, 4) !== end.slice(0, 4) ? ', ' + p.start.slice(0, 4) : ''} to ${nice(end)}, ${end.slice(0, 4)}</p>
+    <div class="kpis">${kpi(ps.idx < 0 ? 'Not yet' : `${dayNo}<small>/${n}</small>`, ps.idx < 0 ? `Starts ${nice(p.start)}` : 'Day')}${kpi(ps.pct + '%', `${doneN} of ${n} days done`)}${kpi(ps.behind, ps.behind === 1 ? 'Day behind' : 'Days behind')}${kpi(chLeft, `of ${total} left`)}</div>
+    <div class="rbar"><i style="width:${ps.pct}%"></i></div>
+    <div class="pacts">${ps.behind ? `<button class="mini" data-shift="${p.id}">Catch up: move the plan so the next unread day is today</button>` : ''}
+      <button class="mini" data-pjump>Jump to today</button><button class="mini" data-pren>Rename</button>
+      <label class="mini">Start <input type="date" data-pstart value="${p.start}"></label>
+      <button class="mini" data-pdel="${p.id}">Delete plan</button></div>
+    <div class="pfil" role="group" aria-label="Show days">${[['all', 'All days'], ['left', 'Not done'], ['late', 'Missed'], ['ahead', 'Coming up'], ['done', 'Done']]
+      .map(([k, v]) => `<button class="kchip${planFilter === k ? ' on' : ''}" data-pfil="${k}">${v}</button>`).join('')}</div>`;
+  let month = '', shown = 0;
+  for (let i = 0; i < n; i++) {
+    const d = addDays(p.start, i), done = ps.done[i], isToday = i === ps.idx, late = !done && i < ps.idx, ahead = i > ps.idx;
+    if (planFilter === 'left' && done || planFilter === 'late' && !late || planFilter === 'ahead' && !ahead || planFilter === 'done' && !done) continue;
+    const m = d.slice(0, 7);
+    if (m !== month) { month = m; h += `<div class="pmonth">${new Date(d + 'T12:00').toLocaleDateString([], { month: 'long', year: 'numeric' })}</div>`; }
+    const st = done ? ['✓', 'Done'] : isToday ? ['●', 'Today'] : late ? ['!', 'Missed'] : ['○', 'Coming up'];
+    const part = ps.got[i].filter(Boolean).length;
+    const open = openDays.has(i) || (isToday && !openDays.has(-1 - i));
+    h += `<details class="pday${done ? ' done' : ''}${isToday ? ' today' : ''}${late ? ' late' : ''}" data-day="${i}"${open ? ' open' : ''}>
+      <summary><span class="pst" title="${st[1]}">${st[0]}</span><span class="pdn">Day ${i + 1}</span><span class="pdd">${isToday ? 'Today' : longDay(d)}</span>
+      <span class="pdc">${p.days[i].map(label).join(', ')}</span>${!done && part ? `<span class="fine">${part}/${p.days[i].length}</span>` : ''}</summary>
+      ${p.days[i].map((k, j) => chapRow(k, ps.got[i][j], p.why[k] ? ` <span class="fine">v${p.why[k]}</span>` : '', p.start)).join('')}</details>`;
+    shown++;
+  }
+  if (!shown) h += '<p class="fine">No days here.</p>';
+  return h;
 }
 
 function renderToday() {
@@ -332,7 +371,7 @@ function renderToday() {
   if (!plans.length) h += `<p class="fine">No reading plan yet. <button class="mini" data-newplan>Start a plan</button></p>`;
   for (const p of plans) {
     const ps = planState(p);
-    h += `<h4>${esc(p.name)} <span class="fine">${ps.idx < 0 ? `starts ${nice(p.start)}` : `day ${Math.min(ps.idx + 1, p.days.length)} of ${p.days.length} · ${ps.pct}%`}</span></h4>`;
+    h += `<h4><button class="popen" data-popen="${p.id}" title="See the whole plan: past and upcoming days">${esc(p.name)} <span class="fine">${ps.idx < 0 ? `starts ${nice(p.start)}` : `day ${Math.min(ps.idx + 1, p.days.length)} of ${p.days.length} · ${ps.pct}%`}</span> <span class="pmore">Whole plan ›</span></button></h4>`;
     if (ps.idx < 0) continue;
     if (ps.done.every(Boolean)) { h += '<p class="fine">Finished. Well done!</p>'; continue; }
     const dayRows = i => p.days[i].map((k, j) => chapRow(k, ps.got[i][j], p.why[k] ? ` <span class="fine">v${p.why[k]}</span>` : '', p.start)).join('');
@@ -355,14 +394,17 @@ function renderToday() {
 }
 
 function renderPlans() {
-  let h = '';
+  const cur = plans.find(x => x.id === openPlan);
+  if (cur) return renderPlan(cur);
+  let h = plans.length ? '<h4>Your plans</h4>' : '';
   for (const p of plans) {
-    const ps = planState(p);
-    h += `<div class="srow"><button class="sgo" data-today><b>${esc(p.name)}</b> <span class="fine">${p.days.length} days from ${nice(p.start)} · ${ps.pct}%</span></button>
-      <button class="mini" data-pdel="${p.id}" title="Delete this plan (your reading log stays)">✕</button></div>
-      <div class="rbar"><i style="width:${ps.pct}%"></i></div>`;
+    const ps = planState(p), end = addDays(p.start, p.days.length - 1);
+    const now = ps.idx < 0 ? `Starts ${nice(p.start)}` : ps.done.every(Boolean) ? 'Finished' : `Day ${Math.min(ps.idx + 1, p.days.length)} of ${p.days.length}`;
+    h += `<button class="pcard" data-popen="${p.id}"><span class="pcn">${esc(p.name)}</span><span class="pcm">›</span>
+      <span class="fine">${now} · ${ps.pct}% done${ps.behind ? ` · <b class="pbehind">${ps.behind} behind</b>` : ''} · ends ${nice(end)}, ${end.slice(0, 4)}</span>
+      <span class="rbar"><i style="width:${ps.pct}%"></i></span></button>`;
   }
-  h += `<h4>New plan</h4><div class="rform">
+  h += `${plans.length ? '<details class="pnew"><summary>+ New plan</summary>' : '<h4>New plan</h4>'}<div class="rform">
     <label>Kind <select id="rpKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
     <label data-for="custom">Read <select id="rpScope">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
     <div data-for="books" class="rpbooks"><button class="mini" id="rpBooks">Choose books…</button> <span class="fine" id="rpBooksSum"></span></div>
@@ -378,7 +420,7 @@ function renderPlans() {
     <button id="rpGo">Start plan</button>
     <p class="fine" id="rdStatus"></p>
     <p class="fine">Pick whether you set the total days or the chapters a day; the other is worked out for you. Slower than a chapter a day (under 1, e.g. 0.5 = half a chapter a day, or more days than chapters) splits chapters into parts at verse breaks.</p>
-    <p class="fine">Topic plans use the Meaning search on this device (no internet AI): they pick the chapters that best match your words and put them in Bible order. The verse shown beside each chapter is the best match. Results are a starting point, not a curated study.</p></div>`;
+    <p class="fine">Topic plans use the Meaning search on this device (no internet AI): they pick the chapters that best match your words and put them in Bible order. The verse shown beside each chapter is the best match. Results are a starting point, not a curated study.</p></div>${plans.length ? '</details>' : ''}`;
   return h;
 }
 
@@ -415,7 +457,6 @@ function renderStats() {
   const since = n => dates.filter(d => dayNum(t) - dayNum(d) < n).length;
   const last30 = since(30), pace = last30 / 30, year = dates.filter(d => d.slice(0, 4) === t.slice(0, 4)).length;
   const days30 = allDays.filter(d => dayNum(t) - dayNum(d) < 30).length;
-  const kpi = (n, l) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`;
   let h = `<div class="kpis">${kpi(streak(), 'Day streak')}${kpi(best, 'Best streak')}${kpi(dates.length.toLocaleString(), 'Chapters logged')}${kpi(year, 'This year')}${kpi(days30 + '/30', 'Days read (30 days)')}${kpi(pace >= 0.95 ? pace.toFixed(1) : pace.toFixed(2), 'Chapters a day (30 days)')}</div>`;
 
   // Read-throughs: OT / NT / whole Bible for read 1, 2, 3...
@@ -460,6 +501,27 @@ function wire(el) {
   el.querySelectorAll('[data-sbook]').forEach(b => b.onclick = () => { tab = 'progress'; openBook = +b.dataset.sbook; render(); });
   const q = s => el.querySelector(s);
   el.querySelectorAll('[data-newplan],[data-today]').forEach(b => b.onclick = () => { tab = b.hasAttribute('data-today') ? 'today' : 'plans'; render(); });
+  // plan page
+  el.querySelectorAll('[data-popen]').forEach(b => b.onclick = () => {
+    openPlan = b.dataset.popen; openDays = new Set(); planFilter = 'all'; jumpToday = true;
+    tab = 'plans'; localStorage.setItem('ib.readTab', tab); render();
+  });
+  if (q('[data-pback]')) q('[data-pback]').onclick = () => { openPlan = null; render(); };
+  if (q('[data-pjump]')) q('[data-pjump]').onclick = () => { planFilter = 'all'; jumpToday = true; render(); };
+  el.querySelectorAll('[data-pfil]').forEach(b => b.onclick = () => { planFilter = b.dataset.pfil; render(); });
+  el.querySelectorAll('details.pday').forEach(d => d.ontoggle = () => {
+    const i = +d.dataset.day;   // today's day starts open; remember closing it as -1 - i
+    if (d.open) { openDays.add(i); openDays.delete(-1 - i); } else { openDays.delete(i); if (d.classList.contains('today')) openDays.add(-1 - i); }
+  });
+  if (q('[data-pren]')) q('[data-pren]').onclick = async () => {
+    const p = plans.find(x => x.id === openPlan), n = await ask('Plan name:', { input: p.name });
+    if (n && n.trim()) { p.name = n.trim(); await savePlans(); render(); }
+  };
+  if (q('[data-pstart]')) q('[data-pstart]').onchange = async e => {
+    const p = plans.find(x => x.id === openPlan);
+    if (!e.target.value) return;
+    p.start = e.target.value; await savePlans(); render();
+  };
   el.querySelectorAll('[data-shift]').forEach(b => b.onclick = async () => {
     const p = plans.find(x => x.id === b.dataset.shift), ps = planState(p), first = ps.done.findIndex(d => !d);
     p.start = addDays(today(), -first); await savePlans(); render();
@@ -468,7 +530,7 @@ function wire(el) {
     const p = plans.find(x => x.id === b.dataset.pdel);
     if (!(await ask(`Delete the plan "${p.name}"? Your reading log stays, and the plan can be restored from My Stuff → Trash for 30 days.`, { ok: 'Delete' }))) return;
     await toTrash('plan', `Reading plan: ${p.name}`, {}, { plan: p });
-    plans = plans.filter(x => x !== p); await savePlans(); render();
+    plans = plans.filter(x => x !== p); if (openPlan === p.id) openPlan = null; await savePlans(); render();
   });
   if (q('#rpKind')) {
     // Pace: you set total days or chapters a day; the other is worked out from how many chapters the plan has.
