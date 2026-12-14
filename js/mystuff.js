@@ -3,7 +3,7 @@
 import { $, B, st, on, esc, show, refName, toast, ask, f1, PEN_COLORS, HL_COLORS, inkColor, closesOnGo } from './core.js';
 import { strokeD } from './geometry.js';
 import { verseText } from './search.js';
-import { allRecords } from './store.js';
+import { allRecords, getMeta } from './store.js';
 import { marks, saveMarks, loadMarks, RIBBON_COLORS, BOOKMARK_COLOR } from './marks.js';
 import { open, here, back, canBack, pageFor, saveAll } from './viewer.js';
 import { openNote } from './notes.js';
@@ -112,6 +112,12 @@ function renderMarks() {
 // ---- Notes: everything you've added, verse by verse. Ink can't be read as words, so a marked verse
 // is found by its own text (search "faith" -> verses you marked that say faith) or by its color's name.
 let colorFilter = null, namingColors = false;
+// Kinds to list (ib.stuffKinds, all on by default): highlights, pen marks on the text (underlines, circles),
+// margin writing (and handwriting pictures), text boxes, sticky notes.
+const KINDS = [['write', '✎ Writing'], ['note', '▤ Sticky notes'], ['text', 'T Text boxes'], ['mark', '⎁ Underlines'], ['hl', '▬ Highlights']];
+const kindsOn = () => { try { const k = JSON.parse(localStorage.getItem('ib.stuffKinds')); if (Array.isArray(k) && k.length) return new Set(k); } catch (e) { } return new Set(KINDS.map(k => k[0])); };
+const inMargin = s => (s.z || ((s.bb[0] + s.bb[2]) / 2 < 340 ? 'm' : 't')) === 'm';
+const strokeKind = s => s.t === 'hl' ? 'hl' : inMargin(s) ? 'write' : 'mark';
 const allColors = used => [...new Set([...PEN_COLORS, ...HL_COLORS, ...used])];   // your palette, then any other color your ink uses
 const colorName = c => marks.colors[c] || '';
 
@@ -145,7 +151,7 @@ async function renderNotes() {
   const all = await allRecords();
   const need = new Set();
   for (const [key, r] of Object.entries(all)) {
-    if (key[0] === '_' || !(r.strokes || []).length) continue;
+    if (key[0] === '_' || !((r.strokes || []).length || (r.imgs || []).length)) continue;
     const slash = key.indexOf('/'), nb = nbById(slash < 0 ? 'main' : key.slice(0, slash)), b = bookIndex[key.slice(slash + 1).split('.')[0]];
     if (nb && b != null && trFor(nb) !== 'bsb') need.add(trFor(nb) + ':' + b);
   }
@@ -153,7 +159,7 @@ async function renderNotes() {
   const failed = new Set();
   await Promise.all([...need].map(async k => { const [tr, b] = k.split(':'); try { trBooks.set(k, await loadBook(tr, +b)); } catch (e) { failed.add(tr); } }));
   if (failed.size) toast(`Couldn't load ${[...failed].map(id => trById(id).name).join(', ')} (needs internet once per book); showing what's here`);
-  const q = $('#sfilter').value.trim().toLowerCase();
+  const q = $('#sfilter').value.trim().toLowerCase(), kinds = kindsOn();
   const rows = [], used = new Set();
   const nameHit = cs => q && [...cs].some(c => colorName(c).toLowerCase().includes(q));
   for (const [key, r] of Object.entries(all)) {
@@ -166,6 +172,7 @@ async function renderNotes() {
     // ink, grouped by the verse each stroke is anchored to
     const byVerse = new Map();
     for (const s of r.strokes || []) {
+      if (!kinds.has(strokeKind(s))) continue;
       // every verse the stroke covers (older strokes not re-saved since: just their anchor verse)
       const [v1, v2] = s.vs || [s.a ? +s.a.v : 0, s.a ? +s.a.v : 0];
       for (let v = v1; v <= Math.min(v2, v1 + 40); v++) {
@@ -176,8 +183,9 @@ async function renderNotes() {
     }
     const items = [
       ...[...byVerse].map(([v, strokes]) => ({ kind: 'ink', v, strokes, colors: new Set(strokes.map(s => s.c)), text: (v && vtext(tr, b, c, v)) || '' })),
-      ...(r.texts || []).map(t => { used.add(t.c); return { kind: 'text', v: t.a ? +t.a.v : 0, text: t.t, colors: new Set([t.c]) }; }),
-      ...(r.notes || []).map(n => ({ kind: 'note', v: n.a ? +n.a.v : 0, text: n.t || (n.s.length ? '(handwritten)' : ''), id: n.id, colors: new Set() })),
+      ...(kinds.has('write') ? r.imgs || [] : []).filter(im => im.ink).map(im => ({ kind: 'img', v: im.a ? +im.a.v : 0, id: im.id, text: (im.a && vtext(tr, b, c, +im.a.v)) || '', colors: new Set() })),
+      ...(kinds.has('text') ? r.texts || [] : []).map(t => { used.add(t.c); return { kind: 'text', v: t.a ? +t.a.v : 0, text: t.t, colors: new Set([t.c]) }; }),
+      ...(kinds.has('note') ? r.notes || [] : []).map(n => ({ kind: 'note', v: n.a ? +n.a.v : 0, text: n.t || (n.s.length ? '(handwritten)' : ''), id: n.id, colors: new Set() })),
     ].sort((x, y) => x.v - y.v || (x.kind === 'ink' ? -1 : 1));
     const nameMatch = q && name.toLowerCase().includes(q);
     const hits = items.filter(i => (!colorFilter || i.colors.has(colorFilter)) &&
@@ -190,9 +198,9 @@ async function renderNotes() {
   const hl = s => q ? esc(s).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`) : esc(s);
   const cut = s => s.length > 160 ? s.slice(0, 160) + '…' : s;
   const entry = it => {
+    if (it.kind === 'img') return `<img class="ithumb ipic" data-img="${it.id}" alt="handwriting"><span class="fine">${it.v ? 'v' + it.v : ''}</span> <span class="vt">${hl(cut(it.text))}</span>`;
     if (it.kind !== 'ink') return `${it.kind === 'note' ? '<span class="nico">▤</span>' : ''}<span class="fine">${it.v ? 'v' + it.v : ''}</span> ${hl(cut(it.text))}`;
     // margin ink (handwriting) as a picture; ink on the words as highlight/underline on the verse text
-    const inMargin = s => (s.z || ((s.bb[0] + s.bb[2]) / 2 < 340 ? 'm' : 't')) === 'm';
     const margin = it.strokes.filter(inMargin), onText = it.strokes.filter(s => !inMargin(s));
     const hlc = (onText.find(s => s.t === 'hl') || {}).c, penc = (onText.find(s => s.t === 'pen') || {}).c;
     const style = [hlc ? `background:${inkColor(hlc, true)}` : '', penc ? `text-decoration:underline ${inkColor(penc)} 2px` : ''].filter(Boolean).join(';');
@@ -207,13 +215,21 @@ async function renderNotes() {
   const trSel = mine.length > 1 ? `<label class="fine trsel">Verse text <select id="stuffTr">
       <option value="auto"${pick === 'auto' ? ' selected' : ''}>Each notebook's own</option>
       ${mine.map(id => `<option value="${id}"${pick === id ? ' selected' : ''}>${esc(trById(id).name)}</option>`).join('')}</select></label>` : '';
-  list.innerHTML = `<div class="cbar">${chips}<button class="mini" id="nameColors">${namingColors ? 'Done' : 'Name colors'}</button>${trSel}</div>
+  const kbar = `<div class="cbar kbar">${KINDS.map(([k, n]) => `<button class="cchip kchip${kinds.has(k) ? ' on' : ''}" data-k="${k}" title="Show or hide ${n.slice(2).toLowerCase()} (double-tap: only this)">${n}</button>`).join('')}<button class="mini" data-kp="write,note,text" title="Only what you wrote: writing, sticky notes, text boxes">Takeaways</button><button class="mini" data-kp="${KINDS.map(k => k[0])}">All</button></div>`;
+  list.innerHTML = kbar + `<div class="cbar">${chips}<button class="mini" id="nameColors">${namingColors ? 'Done' : 'Name colors'}</button>${trSel}</div>
     ${namingColors ? '<p class="fine">Tap a color to name it (e.g. yellow = promises). Then search the name, or tap the color, to see everything you marked with it.</p>' : ''}` +
     (rows.length ? rows.map((r, i) => `${notebooks.length > 1 && r.nbId !== lastNb ? `<h4 class="nbhead">${esc((lastNb = r.nbId, r.nbName))}</h4>` : ''}<div class="schap">
-      <button class="sgo" data-i="${i}"><b>${r.name}</b> <span class="fine">${[count(r.items.filter(x => x.kind === 'ink').length, 'marked verse'), count(r.items.filter(x => x.kind === 'text').length, 'text box'), count(r.items.filter(x => x.kind === 'note').length, 'sticky note')].filter(Boolean).join(' · ')}</span></button>
+      <button class="sgo" data-i="${i}"><b>${r.name}</b> <span class="fine">${[count(r.items.filter(x => x.kind === 'ink').length, 'marked verse'), count(r.items.filter(x => x.kind === 'img').length, 'handwriting picture'), count(r.items.filter(x => x.kind === 'text').length, 'text box'), count(r.items.filter(x => x.kind === 'note').length, 'sticky note')].filter(Boolean).join(' · ')}</span></button>
       ${r.hits.map((it, j) => `<button class="snip${it.kind === 'ink' ? ' ink' : ''}" data-i="${i}" data-j="${j}">${entry(it)}</button>`).join('')}
     </div>`).join('')
     : `<p class="fine">${q || colorFilter ? 'Nothing matches. Searches look at your typed notes, the text of verses you marked, and your color names.' : 'No notes yet. Anything you write, type or stick on a chapter shows up here.'}</p>`);
+  list.querySelectorAll('.kchip').forEach(el => {
+    const set = ks => { localStorage.setItem('ib.stuffKinds', JSON.stringify([...ks])); render(); };
+    el.onclick = () => { const ks = kindsOn(), k = el.dataset.k; if (ks.has(k)) { if (ks.size > 1) ks.delete(k); } else ks.add(k); set(ks); };
+    el.ondblclick = () => set(new Set([el.dataset.k]));
+  });
+  list.querySelectorAll('[data-kp]').forEach(el => el.onclick = () => { localStorage.setItem('ib.stuffKinds', JSON.stringify(el.dataset.kp.split(','))); render(); });
+  list.querySelectorAll('img[data-img]').forEach(async el => { const r = await getMeta('_img/' + el.dataset.img).catch(() => null); if (r && r.data) el.src = r.data; else el.remove(); });
   $('#nameColors').onclick = () => { namingColors = !namingColors; render(); };
   if ($('#stuffTr')) $('#stuffTr').onchange = e => { localStorage.setItem('ib.stuffTr', e.target.value); render(); };
   list.querySelectorAll('.cchip').forEach(el => el.onclick = async () => {
