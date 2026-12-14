@@ -926,7 +926,9 @@ body.onerow:not(.simple) #bar button, body.onerow:not(.simple) #bar .imgbtn { pa
 body.onerow:not(.simple) #bar #zoomOut, body.onerow:not(.simple) #bar #zoomIn { display: none; }
 body.onerow:not(.simple) #bar #zoomPct { min-width: 40px; }
 body.onerow:not(.simple) #bar #swatches { gap: 2px; margin: 0 2px; }
-body.onerow:not(.simple) #bar .sw { width: 19px; height: 19px; }
+body.onerow:not(.simple) #bar .sw { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; flex: none; }
+body.onerow:not(.simple) #bar #widths button { min-width: 28px; padding-left: 3px; padding-right: 3px; }
+body.onerow:not(.simple) #bar #toolExtra > [style*="hidden"] { display: none; }   /* no empty slot when Straight / text size are off */
 body.autohide:not(.simple) #stage { top: 0; }
 body.autohide:not(.simple) #sizer { margin-top: var(--barH, 52px); }
 body.autohide:not(.simple) #bar { transition: transform .2s ease; }

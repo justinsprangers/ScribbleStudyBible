@@ -181,3 +181,6 @@ $('#lyResetSize').onclick = () => { set('stW'); set('stH'); apply(); toast('Stud
 renderPresets();
 apply();
 requestAnimationFrame(fitBar);
+// Re-check whenever the tools change width (tool switch shows Straight / text size, palette edits, fonts loading).
+{ let raf = 0; new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitBar); }).observe($('#tools')); }
+if (document.fonts) document.fonts.ready.then(fitBar);
