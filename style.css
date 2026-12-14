@@ -974,3 +974,9 @@ body.docked #floatTools.right { right: calc(var(--stW, min(420px, 100vw)) + 8px)
 [data-density="compact"] .cchip { min-height: 24px; padding: 1px 6px; }
 body.onerow:not(.simple):not(.barwrap) #searchForm:focus-within { flex-basis: 260px; }
 body.onerow:not(.simple):not(.barwrap) #bar:has(#searchForm:focus-within) #tools { display: none; }
+
+/* Gospels tab: columns side by side, wrapping only when the panel is too narrow */
+.gpauto { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; overflow: visible; margin: 6px 0; }
+.gpauto .gpcol.here { box-shadow: 0 0 0 2px var(--accent); }
+.gpauto .gptext { padding: 0 8px 8px; font-size: 14px; line-height: 1.4; }
+.gpauto .gpcol .cref { padding: 5px 8px; font-size: 13px; flex-wrap: wrap; }

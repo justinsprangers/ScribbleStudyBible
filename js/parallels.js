@@ -4,8 +4,9 @@
 //   Text      your notebook's translation by default; any other, or the Greek (texts/words, from the
 //             Berean tables: matched by Strong's number, so different forms of a word still match)
 //   Highlight Shared (in every column / in some) or Unique (only one Gospel); tap a word to trace it
-// The Study panel's Gospels tab shows the passage you're reading, stacked; "Synopsis" opens the full
-// view in columns, where you can move through all 248 passages or search for one.
+// The Study panel's Gospels tab shows the passage you're reading in columns side by side (they wrap to
+// 2×2 or a stack only when the panel is too narrow); "All passages" opens the synopsis window, always in
+// its full layout (passage list + columns); its Full screen button only hides the rest of the screen.
 import { $, B, st, esc, show, on, emit } from './core.js';
 import { chapterVerses, translations, trById, langOf } from './translations.js';
 import { verseWords, parsing } from './words.js';
@@ -169,7 +170,7 @@ const hitsFor = (all, b, c, v) => all.map((p, i) => [p, i]).filter(([p]) => p.r[
 
 // ---- Study panel tab (stacked; follows the verse you're reading)
 export async function renderGospels(el, f, idx, nav) {
-  if (!isGospel(f.b)) { el.innerHTML = '<p class="fine">Gospel parallels are for Matthew, Mark, Luke and John. Open one of the Gospels, or open the <button class="mini" id="gpOpen">Synopsis</button> to browse every passage.</p>'; el.querySelector('#gpOpen').onclick = () => openSynopsis(0); return; }
+  if (!isGospel(f.b)) { el.innerHTML = '<p class="fine">Gospel parallels are for Matthew, Mark, Luke and John. Open one of the Gospels, or open <button class="mini" id="gpOpen">All passages ⤢</button> to browse every passage side by side.</p>'; el.querySelector('#gpOpen').onclick = () => openSynopsis(0); return; }
   el.innerHTML = '<p class="fine">Loading…</p>';
   const all = await load(), g = f.b - MT;
   const hits = hitsFor(all, f.b, f.c, f.v);
@@ -185,9 +186,9 @@ export async function renderGospels(el, f, idx, nav) {
       <button class="mini" id="gpNext" title="Next passage">›</button></div>
     ${hits.length > 1 ? `<p class="fine">This verse is in ${hits.length} passages: ${hits.map(([h], j) => `<button class="mini gpalt${j === (idx || 0) ? ' on' : ''}" data-j="${j}">${esc(h.t)}</button>`).join(' ')}</p>` : ''}
     ${p.n ? `<p class="fine">${esc(p.n)}</p>` : ''}
-    <div class="gpctl">${controls()}<button class="mini" id="gpOpen">Synopsis ⤢</button></div>
+    <div class="gpctl">${controls()}<button class="mini" id="gpOpen" title="Browse and search all 248 passages, side by side">All passages ⤢</button></div>
     <p class="fine gplegend"></p>
-    <div class="gpstack">${accs.map(a => `<div class="gpacc${a.g === g ? ' here' : ''}"><button class="cref" data-g="${a.g}">${NAMES[a.g]} ${refs(a.rs)}</button><div class="gptext${greek ? ' greek' : ''}" lang="${greek ? 'grc' : langOf(id, GOSPELS[a.g])}">${a.html}</div></div>`).join('')}</div>
+    <div class="gpstack gpcols gpauto">${accs.map(a => `<section class="gpcol g${a.g}${a.g === g ? ' here' : ''}"><button class="cref" data-g="${a.g}" title="Go there in the Bible">${NAMES[a.g]} <small>${refs(a.rs)}</small></button><div class="gptext${greek ? ' greek' : ''}" lang="${greek ? 'grc' : langOf(id, GOSPELS[a.g])}">${a.html}</div></section>`).join('')}</div>
     <p class="fine">${accs.length > 1 ? '' : `Only in ${NAMES[g]}. `}${esc(textName(id))}${[...new Set(accs.flatMap(a => [...a.copy]))].map(t => ' · ' + esc(t)).join('')}.</p>`;
   const stack = el.querySelector('.gpstack');
   el.querySelector('.gplegend').innerHTML = legend(highlight(stack, greek), greek);
@@ -206,7 +207,8 @@ let cur = 0, navGo = null;
 export function setSynopsisNav(go) { navGo = go; }
 export async function openSynopsis(i) {
   cur = i; show('gpWide');
-  if (localStorage.getItem('ib.gpFull') === '1' && !$('#gpWide').classList.contains('full')) return setFull(true);   // reopen the way you left it
+  wide.classList.add('full');                     // always the full layout: passage list + columns
+  if (innerWidth <= 900) wide.classList.add('noside');
   await drawSynopsis();
 }
 async function drawSynopsis() {
@@ -233,7 +235,7 @@ async function drawSynopsis() {
   catch (e) { body.querySelector('.gpcols').innerHTML = `<p class="fine">${esc(e.message || "Couldn't load this text.")}</p>`; return; }
   if (all[cur] !== p) return;
   const cols = body.querySelector('.gpcols');
-  cols.style.gridTemplateColumns = `repeat(${accs.length}, minmax(${$('#gpWide').classList.contains('full') ? 200 : 240}px, 1fr))`;
+  cols.style.gridTemplateColumns = `repeat(${accs.length}, minmax(200px, 1fr))`;
   cols.innerHTML = accs.map(a => `<section class="gpcol g${a.g}"><button class="cref" data-g="${a.g}" title="Go there in the Bible">${NAMES[a.g]} <small>${refs(a.rs)}</small></button><div class="gptext${greek ? ' greek' : ''}" lang="${greek ? 'grc' : langOf(id, GOSPELS[a.g])}">${a.html}</div></section>`).join('');
   body.querySelector('.gplegend').innerHTML = legend(highlight(cols, greek), greek) +
     ` <span>${esc(textName(id))}${[...new Set(accs.flatMap(a => [...a.copy]))].map(t => ' · ' + esc(t)).join('')}</span>`;
@@ -257,26 +259,19 @@ function drawList(all) {
   L.querySelectorAll('.it').forEach(b => b.onclick = () => { cur = +b.dataset.i; if (innerWidth <= 900) wide.classList.add('noside'); drawSynopsis(); });
   const on = L.querySelector('.it.on'); if (on) requestAnimationFrame(() => on.scrollIntoView({ block: 'nearest' }));
 }
-function setFull(f) {
-  wide.classList.toggle('full', f);
-  $('#gwFull').textContent = f ? '✕ Exit full screen' : '⛶ Full screen';
-  if (f && innerWidth <= 900) wide.classList.add('noside'); else wide.classList.remove('noside');
-  localStorage.setItem('ib.gpFull', f ? '1' : '0');
-  try {
-    if (f && !document.fullscreenElement && wide.requestFullscreen) wide.requestFullscreen().catch(() => { });
-    if (!f && document.fullscreenElement === wide) document.exitFullscreen().catch(() => { });
-  } catch (e) { }
-  drawSynopsis();
-}
-$('#gwFull').onclick = () => setFull(!wide.classList.contains('full'));
+// Full screen = the browser's full screen only (hides the app's bars and the device's); the layout is the same.
+const fsLabel = () => { $('#gwFull').textContent = document.fullscreenElement === wide ? '✕ Exit full screen' : '⛶ Full screen'; };
+$('#gwFull').onclick = () => {
+  try { document.fullscreenElement === wide ? document.exitFullscreen().catch(() => { }) : wide.requestFullscreen && wide.requestFullscreen().catch(() => { }); } catch (e) { }
+};
+document.addEventListener('fullscreenchange', fsLabel);
 $('#gwSide').onclick = () => { wide.classList.toggle('noside'); const on = $('#gwList .it.on'); if (on) on.scrollIntoView({ block: 'center' }); };
 const fs = () => +(localStorage.getItem('ib.gpfs') || 14.5);
 const setFs = v => { v = Math.min(26, Math.max(11, v)); localStorage.setItem('ib.gpfs', v); $('#gpWideBody').style.setProperty('--gpfs', v + 'px'); };
 $('#gwSmaller').onclick = () => setFs(fs() - 1.5);
 $('#gwBigger').onclick = () => setFs(fs() + 1.5);
 setFs(fs());
-// Leaving the browser's full screen (Esc / back) leaves the app's full view too; closing the window exits both.
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && wide.classList.contains('full')) setFull(false); });
+// Closing the window leaves the browser's full screen too.
 new MutationObserver(() => { if (wide.hidden && document.fullscreenElement === wide) document.exitFullscreen().catch(() => { }); })
   .observe(wide, { attributes: true, attributeFilter: ['hidden'] });
 
