@@ -60,15 +60,65 @@ export async function renderVerseWords(el, f, sel, on) {
   }
   const heb = !lxx && isHeb(words[0]);
   const ordered = words.map((w, i) => [w, i]).sort((a, b) => a[0][1] - b[0][1]);
-  el.innerHTML = sw + `<p class="fine">${lxx ? 'The Septuagint\'s Greek, in its own word order, with a short English gloss for each word.' : heb ? 'Hebrew, read right to left, with the BSB\'s English.' : 'Greek with the BSB\'s English.'} Tap a word for its meaning and where else it's used.</p>
+  el.innerHTML = sw + `<p class="fine">${lxx ? 'The Septuagint\'s Greek, in its own word order, with a short English gloss for each word.' : heb ? 'Hebrew, read right to left, with the BSB\'s English.' : 'Greek with the BSB\'s English.'} The middle line is how to say it${heb ? '' : ' (stressed syllable in capitals)'}. Tap a word for its meaning, Strong's number and where else it's used.</p>
     <div class="ilin${heb ? ' rtl' : ''}">${ordered.map(([w, i]) => `<button class="iw${i === sel ? ' on' : ''}" data-i="${i}">
-      <span class="io" lang="${heb ? 'he' : 'grc'}">${esc(w[2])}</span><span class="it">${esc(w[3])}</span>
-      <span class="ie">${esc(w[0] || '–')}</span><span class="is">${esc(w[5])}</span></button>`).join('')}</div>
+      <span class="io" lang="${heb ? 'he' : 'grc'}">${esc(w[2])}</span><span class="it" title="How to say it${heb ? '' : ' (capitals = the stressed syllable)'}">${heb ? esc(w[3]) : sayGreek(w[2], w[3])}</span>
+      <span class="ie">${esc(w[0] || '–')}</span></button>`).join('')}</div>
     <div class="wdetail"></div>`;
   if (lxx) el.insertAdjacentHTML('beforeend', `<p class="fine lcredit">${LXX_CREDIT}</p>`);
   wire();
   el.querySelectorAll('.iw').forEach(b => b.onclick = () => on.select(+b.dataset.i));
   if (sel != null && words[sel]) await renderWord(el.querySelector('.wdetail'), words[sel], f, on, lxx);
+}
+
+// How to say a Greek word: its transliteration split into syllables, the accented one in capitals
+// ("ἠγάπησεν", "ēgapēsen" -> ē·GA·pē·sen). The accent mark on the Greek says which syllable; the
+// transliteration has the same vowel groups, so the n-th from the end lines up. Falls back to the plain
+// transliteration when the counts don't match. Nothing stored: worked out from data the tab already has.
+const GV = 'αεηιουω';
+const DIPH = ['αι', 'ει', 'οι', 'υι', 'αυ', 'ευ', 'ου', 'ηυ'], TDIPH = ['ai', 'ei', 'oi', 'ui', 'yi', 'au', 'eu', 'ou', 'ēu', 'ay', 'ey', 'oy'];
+function greekStress(word) {
+  // vowel groups of the Greek word and which one carries the accent (acute, grave or circumflex)
+  const chars = [...word.normalize('NFD')], groups = [];
+  let cur = null, prev = null;
+  for (const ch of chars) {
+    const base = ch.toLowerCase().replace('ς', 'σ');
+    if (GV.includes(base)) {
+      if (cur && prev && DIPH.includes(prev + base)) { cur.s += base; prev = null; continue; }
+      cur = { s: base, acc: false }; groups.push(cur); prev = base; continue;
+    }
+    if (/[\u0300\u0301\u0342]/.test(ch)) { if (cur) cur.acc = true; continue; }
+    if (ch === '\u0308') { prev = null; continue; }          // diaeresis: the next vowel starts a new group
+    if (/[\u0300-\u036f]/.test(ch)) continue;              // breathings, iota subscript
+    cur = null; prev = null;
+  }
+  const a = groups.findIndex(g => g.acc);
+  return a < 0 ? null : { n: groups.length, fromEnd: groups.length - 1 - a };
+}
+function sayGreek(greek, tr) {
+  const st = greekStress(greek), t = (tr || '').normalize('NFC');
+  if (!st || !t) return esc(t);
+  // vowel groups in the transliteration (ē, ō count as vowels)
+  const isV = c => 'aeiouyēōāīū'.includes(c.toLowerCase());
+  const cs = [...t], vg = [];
+  for (let i = 0; i < cs.length; i++) {
+    if (!isV(cs[i])) continue;
+    const last = vg[vg.length - 1];
+    if (last && last.end === i && TDIPH.includes((cs[i - 1] + cs[i]).toLowerCase())) { last.end = i + 1; continue; }
+    vg.push({ start: i, end: i + 1 });
+  }
+  if (vg.length !== st.n || vg.length < 2) return esc(t);
+  // syllable breaks: one consonant goes with the next vowel; in a cluster the first stays behind
+  const cuts = [];
+  for (let k = 1; k < vg.length; k++) {
+    // consonants between the vowels, with th/ph/ch/ps/rh counted as one sound
+    const units = cs.slice(vg[k - 1].end, vg[k].start).join('').match(/th|ph|ch|ps|rh|./gi) || [];
+    cuts.push(units.length <= 1 ? vg[k - 1].end : vg[k - 1].end + units[0].length);
+  }
+  const syl = []; let s0 = 0;
+  for (const c of [...cuts, cs.length]) { syl.push(cs.slice(s0, c).join('')); s0 = c; }
+  const hit = syl.length - 1 - st.fromEnd;
+  return syl.map((x, k) => k === hit ? `<b>${esc(x.toUpperCase())}</b>` : esc(x.toLowerCase())).join('·');
 }
 
 async function renderWord(el, w, f, on, lxx = false) {

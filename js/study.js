@@ -250,9 +250,9 @@ async function renderParallel(key) {
   const vs = Object.keys(verseCount(b, c)).map(Number);
   const get = (id, v) => (data[id] || {})[v] || '';
   const one = trs.length === 1;
-  body.querySelector('.par').innerHTML = `<h3>${refName(b, c)}</h3>` + vs.map(v => `<div class="pv" data-v="${v}"><button class="pvn" data-v="${v}" title="Focus this verse">${v}</button>` +
-    trs.map(id => { const t = get(id, v); return t ? `<div class="pl" ${textAttrs(id, b)}>${one ? '' : `<span class="trl">${(translations().find(x => x.id === id) || {}).name || id}</span>`}${t}</div>` : ''; }).join('') +
-    (fn[v] || []).map(h => `<div class="pfn"><span class="trl">BSB note</span>${h}</div>`).join('') + '</div>').join('') + notes.join('');
+  body.querySelector('.par').innerHTML = `<h3>${refName(b, c)}</h3>` + vs.map(v => `<div class="pv${one ? ' one' : ''}" data-v="${v}"><button class="pvn" data-v="${v}" title="Focus this verse">${refName(b, c)}:${v}</button>` +
+    trs.map((id, j) => { const t = get(id, v); return t ? `<div class="pl" ${textAttrs(id, b)}>${one ? '' : `<span class="trl trc${j % 4}">${(translations().find(x => x.id === id) || {}).name || id}</span>`}<span class="pt">${t}</span></div>` : ''; }).join('') +
+    (fn[v] || []).map(h => `<div class="pfn"><span class="trl">BSB note</span><span class="pt">${h}</span></div>`).join('') + '</div>').join('') + notes.join('');
   body.querySelectorAll('.pfn .lref').forEach(a => a.onclick = () => {   // "Cited in Matthew 19:4"
     const [b2, c2, v2] = a.dataset.r.split('.').map(Number);
     if (B[b2] && c2 >= 1 && c2 <= B[b2].ch.length) open(b2, c2 - 1, v2);
@@ -298,7 +298,7 @@ async function renderXref(key) {
   if (shown !== key) return;
   const LIMIT = 25, rows = xrefShowAll ? list : list.slice(0, LIMIT);
   body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${esc(bsbVerse(b, c, v) || '')}</p>` +
-    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<div class="xrrow"><button class="xr" data-i="${i}"><b>${targetLabel(r)}</b>${targetText(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(b, c)}:${v}">⇆ Compare</button></div>`; }).join('')
+    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<div class="xrrow"><div class="xrh"><button class="xr xrref" data-i="${i}">${targetLabel(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(b, c)}:${v}">⇆ Compare</button></div><button class="xr xrbody" data-i="${i}">${targetText(r)}</button></div>`; }).join('')
       : '<p class="fine">No cross-references for this verse.</p>') +
     (list.length > LIMIT && !xrefShowAll ? `<button class="add" id="xrAll">Show all ${list.length}</button>` : '') +
     '<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes. Tap one to go there; ⮌ comes back.</p>';

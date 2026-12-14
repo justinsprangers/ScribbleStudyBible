@@ -999,3 +999,38 @@ body.onerow:not(.simple):not(.barwrap) #bar:has(#searchForm:focus-within) #tools
 .rform .rpby { flex-direction: row; align-items: center; gap: 4px; font-size: 14px; }
 .rform input[readonly] { background: var(--c-f0ece3); color: var(--c-666); }
 .bpquick .mini { border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; }
+
+/* ---- Parallel: verse cards (header with the reference; one row per translation, label column) */
+.pv { padding: 0; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pv.on { background: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pvn { position: static; display: block; width: 100%; text-align: left; min-height: 0; padding: 4px 10px; border-radius: 0;
+  background: var(--c-f0ece3); border-bottom: 1px solid var(--line); font: 600 12.5px system-ui, sans-serif; color: var(--ink); }
+.pv.on .pvn { background: var(--c-fdf3dc); color: var(--accent); }
+.pv .pl, .pv .pfn { display: grid; grid-template-columns: 40px 1fr; gap: 6px; padding: 5px 10px; margin: 0; }
+.pv.one .pl { grid-template-columns: 1fr; }
+.pv .pl + .pl, .pv .pfn { border-top: 1px solid var(--c-eee); }
+.pv .trl { margin: 3px 0 0; font-size: 10.5px; }
+.pl[dir="rtl"] .trl { float: none; margin: 3px 0 0; }
+.trl.trc0 { color: var(--c-2b6a9e); } .trl.trc1 { color: var(--c-b06a12); } .trl.trc2 { color: var(--c-2f7d4f); } .trl.trc3 { color: var(--c-6b47b8); }
+.pv .pfn { font-size: 13px; }
+[data-density="compact"] .pv { margin: 5px 0; padding: 0; }
+[data-density="compact"] .pv .pl, [data-density="compact"] .pv .pfn { padding: 2px 8px; }
+[data-density="compact"] .pvn { padding: 2px 8px; }
+/* ---- Words: interlinear (original / how to say it / English), thin rules between words */
+.ilin { gap: 8px 0; }
+.iw { border: 0; border-right: 1px solid var(--line); border-radius: 0; background: none; padding: 2px 9px; min-width: 0; gap: 1px; }
+.ilin.rtl .iw { border-right: 0; border-left: 1px solid var(--line); }
+.iw.on { background: var(--c-fdf3dc); border-radius: 6px; border-color: transparent; }
+.iw .it { font: 11.5px system-ui, sans-serif; color: var(--c-777); letter-spacing: .01em; }
+.iw .it b { font-weight: 700; color: var(--ink); }
+.iw .ie { font: 600 12.5px system-ui, sans-serif; }
+.iw .is { display: none; }
+/* ---- Cross-refs: cards with the reference in a header bar */
+.xrrow { display: block; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.xrh { display: flex; align-items: center; background: var(--c-f0ece3); border-bottom: 1px solid var(--line); }
+.xrh .xrref { flex: 1; padding: 4px 10px; border: 0; font: 600 13px system-ui, sans-serif; color: var(--accent); min-height: 0; }
+.xrh .xrcmp { font-size: 12px; min-height: 28px; padding: 2px 8px; }
+.xrrow .xrbody { padding: 6px 10px; border: 0; }
+.xrrow .xr.here { background: var(--c-fdf3dc); }
+[data-density="compact"] .xrrow { margin: 5px 0; }
+[data-density="compact"] .xrrow .xrbody { padding: 3px 8px; }
