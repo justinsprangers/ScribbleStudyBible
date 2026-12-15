@@ -16,7 +16,7 @@
 - v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
 - v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
 - v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
-- v110 (2026-12-15): color-key schemes (Simple with context, Inductive, SOAP, Topical, Literary); writing space in 5/10 lines, ½/1 page + trim, full width below the text (zone x); margin long-press menu; undo/redo jumps to off-screen change + back button; hold-to-straighten tolerates pen wobble; gap highlights go to the text. Phone eraser not reproduced (works with mouse at phone size).
+- v110 (2026-12-15): color-key schemes (Simple with context, Inductive, SOAP, Topical, Literary); writing space in 5/10 lines, ½/1 page + trim, full width below the text (zone x); margin long-press menu; undo/redo jumps to off-screen change + back button; hold-to-straighten tolerates pen wobble; gap highlights go to the text. Phone eraser: user confirmed working after v110 (cause not pinned down; if it recurs, check whether erased ink comes back via sync union merge).
 - v109 (2026-12-15): Color key: "Use the suggested key" button; "Colors in your notes that aren't in your key" scan with recolor (restore point first) or keep.
 - v108 (2026-12-15): Color key in Settings → Writing (meaning per color pair, toast on pick); settings search also matches sub-headings; dark-mode pen no longer pale blue.
 - v107 (2026-12-14): settings search box; "▶ Read today" on plans opens the due chapters in turn (missed first) with a bottom bar to tick and move on.
