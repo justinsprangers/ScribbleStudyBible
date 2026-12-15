@@ -416,6 +416,7 @@ function renderKey() {
     h += `<div class="keyrow">${p ? `<span class="keysw pen" style="background:${inkColor(p)}" title="Pen"></span>` : '<span class="keysw"></span>'}${q ? `<span class="keysw" style="background:${inkColor(q, true)}" title="Highlighter"></span>` : '<span class="keysw"></span>'}
       <input data-ki="${i}" value="${esc(name)}" placeholder="What this color means" maxlength="60"></div>`;
   }
+  h += `<div class="keyacts"><button class="add" id="keySuggest">Use the suggested key</button></div>`;
   box.innerHTML = h + `<label class="set-row keytoast"><span><b>Say the meaning when I pick a color</b><small>A short note at the bottom, e.g. "Questions"</small></span><input id="keyToast" type="checkbox" class="switch"${localStorage.getItem('ib.keyToast') === '0' ? '' : ' checked'}></label>
     <p class="fine">Each name covers the pen and highlighter color in that row. Names sync with your notes, show on the toolbar swatches, and let you filter My Stuff by meaning (tap a color there).</p>`;
   box.querySelectorAll('input[data-ki]').forEach(inp => inp.onchange = () => {
@@ -424,6 +425,79 @@ function renderKey() {
     saveMarks(); renderSwatches();
   });
   $('#keyToast').onchange = e => localStorage.setItem('ib.keyToast', e.target.checked ? '1' : '0');
+  $('#keySuggest').onclick = suggestKey;
+  box.insertAdjacentHTML('beforeend', `<h4 class="keyh">Colors in your notes that aren't in your key</h4><div id="keyOther"><button class="add" id="keyScan">Check my notes</button>
+    <p class="fine">Finds ink in other colors (e.g. from an import or a color you removed) so you can change it to one of your key's colors.</p></div>`);
+  $('#keyScan').onclick = scanColors;
+}
+
+// The suggested key: white/black + yellow = notes & comprehension, blue = questions, green = themes,
+// pink = application; red is taken out of the palette (red ink you drew stays red; recolor it below).
+const SUGGEST = [[0, 'Notes & comprehension'], [2, 'Questions'], [3, 'Themes'], [4, 'Application']];
+async function suggestKey() {
+  if (!(await ask('Use the suggested color key?\n\n• Black/white pen + yellow: Notes & comprehension\n• Blue: Questions\n• Green: Themes\n• Pink: Application\n• Red: removed from the palette\n\nPeople and places don\'t get a color: Study → People & places finds them for you. Ink you already drew keeps its color.', { ok: 'Use it' }))) return;
+  for (const [i, name] of SUGGEST) for (const c of [DEFAULT_PEN[i], DEFAULT_HL[i]]) marks.colors[c] = name;
+  const pen = PEN_COLORS.filter(c => c !== DEFAULT_PEN[1]), hl = HL_COLORS.filter(c => c !== DEFAULT_HL[1]);
+  for (const k of ['pen', 'hl']) if (st.color[k] === (k === 'hl' ? DEFAULT_HL[1] : DEFAULT_PEN[1])) st.color[k] = (k === 'hl' ? hl : pen)[0];
+  prefs();
+  savePalette(pen, hl);                          // saves marks too
+  renderSwatches(); renderKey();
+  toast('Color key set');
+}
+
+// Every chapter record's ink colors (pen and highlighter strokes, sticky-note drawings, text boxes) that
+// aren't in the current palette, with how many marks use each. Recoloring rewrites those records
+// (after a restore point), so it syncs like any edit.
+const isChapter = k => !k.startsWith('_');
+function eachColored(rec, fn) {
+  for (const s of rec.strokes || []) fn(s, s.t === 'hl' ? 'hl' : 'pen');
+  for (const t of rec.texts || []) fn(t, 'pen');
+  for (const n of rec.notes || []) for (const s of n.s || []) fn(s, s.t === 'hl' ? 'hl' : 'pen');
+}
+async function scanColors() {
+  const out = $('#keyOther'); out.innerHTML = '<p class="fine">Looking through your notes…</p>';
+  await saveAll();
+  const recs = await allRecords(), found = new Map();
+  const inKey = (c, kind) => (kind === 'hl' ? HL_COLORS : PEN_COLORS).some(x => x.toLowerCase() === c);
+  for (const [k, rec] of Object.entries(recs)) {
+    if (!isChapter(k) || !rec) continue;
+    eachColored(rec, (it, kind) => {
+      const c = (it.c || '').toLowerCase(); if (!c.startsWith('#') || inKey(c, kind)) return;
+      const id = kind + c, f = found.get(id) || { kind, c, n: 0, ch: new Set() };
+      f.n++; f.ch.add(k.replace(/^.*\//, '')); found.set(id, f);
+    });
+  }
+  const list = [...found.values()].sort((a, b) => b.n - a.n);
+  if (!list.length) { out.innerHTML = '<p class="fine">Every mark in your notes uses a color in your palette.</p><button class="add" id="keyScan">Check again</button>'; $('#keyScan').onclick = scanColors; return; }
+  const opts = kind => (kind === 'hl' ? HL_COLORS : PEN_COLORS).map((c, i) => `<option value="${i}">${esc(marks.colors[c] || `Color ${i + 1}`)}</option>`).join('');
+  out.innerHTML = list.map((f, j) => `<div class="keyrow okrow"><span class="keysw${f.kind === 'pen' ? ' pen' : ''}" style="background:${inkColor(f.c, f.kind === 'hl')}"></span>
+      <span class="okinfo"><b>${esc(marks.colors[f.c] || (f.kind === 'hl' ? 'Highlighter' : 'Pen'))}</b><small>${f.n} mark${f.n === 1 ? '' : 's'} in ${f.ch.size} chapter${f.ch.size === 1 ? '' : 's'}</small></span>
+      <select data-j="${j}"><option value="">Change to…</option>${opts(f.kind)}<option value="add">Keep: add it to my palette</option></select></div>`).join('') +
+    '<p class="fine">Changing a color saves a restore point first (Settings → Backups), so you can undo it.</p>';
+  out.querySelectorAll('select[data-j]').forEach(sel => sel.onchange = async () => {
+    const f = list[+sel.dataset.j], v = sel.value; if (!v) return;
+    if (v === 'add') { addColor(f.kind, f.c); return scanColors(); }
+    const to = (f.kind === 'hl' ? HL_COLORS : PEN_COLORS)[+v], what = f.kind === 'hl' ? 'highlight' : 'pen mark';
+    if (!(await ask(`Change ${f.n} ${what}${f.n === 1 ? '' : 's'} to ${marks.colors[to] || 'this color'}? A restore point is saved first.`, { ok: 'Change' }))) { sel.value = ''; return; }
+    await recolor(f.kind, f.c, to);
+    scanColors();
+  });
+}
+async function recolor(kind, from, to) {
+  const { beforeImport } = await import('./olivetree.js');
+  await beforeImport('changing a color');
+  const recs = await allRecords(), changed = {};
+  for (const [k, rec] of Object.entries(recs)) {
+    if (!isChapter(k) || !rec) continue;
+    let hit = false;
+    eachColored(rec, (it, kd) => { if (kd === kind && (it.c || '').toLowerCase() === from) { it.c = to; hit = true; } });
+    if (hit) changed[k] = rec;
+  }
+  await putRecords(changed);
+  if (marks.colors[from] && !marks.colors[to]) marks.colors[to] = marks.colors[from];
+  delete marks.colors[from]; saveMarks();
+  setMode(st.mode);                              // reload the chapters on screen from storage
+  toast(`Changed in ${Object.keys(changed).length} chapter${Object.keys(changed).length === 1 ? '' : 's'}`);
 }
 on('marks', renderKey);
 new MutationObserver(() => { if (!$('#menu').hidden) renderKey(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });

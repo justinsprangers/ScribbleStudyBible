@@ -1095,3 +1095,10 @@ body.fingerink #rtBar { bottom: 14px; }
 .keysw.pen { width: 14px; height: 14px; margin: 0 4px; }
 .keyrow input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--c-fff); color: var(--ink); font-size: 14px; }
 #keyBox .keytoast { padding: 10px 0 4px; }
+
+.keyacts { padding: 8px 0 2px; }
+#keyBox .keyh { margin: 16px 0 6px; font-size: 13px; }
+.okrow .okinfo { flex: 1; display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; }
+.okrow .okinfo small { color: var(--c-777); }
+.okrow select { max-width: 48%; }
+#dlgMsg { white-space: pre-line; }

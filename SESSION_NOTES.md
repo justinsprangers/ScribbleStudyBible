@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-15, v108, live on GitHub Pages)
+## Status (2026-12-15, v109, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,6 +16,7 @@
 - v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
 - v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
 - v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
+- v109 (2026-12-15): Color key: "Use the suggested key" button; "Colors in your notes that aren't in your key" scan with recolor (restore point first) or keep.
 - v108 (2026-12-15): Color key in Settings → Writing (meaning per color pair, toast on pick); settings search also matches sub-headings; dark-mode pen no longer pale blue.
 - v107 (2026-12-14): settings search box; "▶ Read today" on plans opens the due chapters in turn (missed first) with a bottom bar to tick and move on.
 - v106 (2026-12-14): plan page: open a plan (Plans tab card or Today heading) for stats, every day past and ahead by month, filters (missed/coming up/done), rename, change start, catch up.

@@ -6,7 +6,7 @@
 // An empty app file from the server (a bad GitHub Pages deploy once served some files as 0 bytes, which blanked
 // the app) is never cached and never used: the cached copy is served instead, and an update with an empty file
 // doesn't install, so the last good version keeps running.
-const VERSION = 'scribble-v108';
+const VERSION = 'scribble-v109';
 const LIB = 'scribble-lib';
 const COMM = 'scribble-comm';      // commentary chapters loaded online (public domain), kept across app updates
 const FILES = ['./', 'index.html', 'style.css', 'fonts/NotoSerif-latin.woff2', 'fonts/NotoSerif-latin-ext.woff2', 'fonts/NotoSerif-Italic-latin.woff2', 'fonts/NotoSerif-Italic-latin-ext.woff2', 'fonts/Roboto-Bold-latin.woff2', 'fonts/Roboto-Bold-latin-ext.woff2', 'js/core.js', 'js/store.js', 'js/geometry.js', 'js/page.js', 'js/textboxes.js', 'js/notes.js', 'js/marks.js', 'js/sermons.js', 'js/mystuff.js', 'js/viewer.js', 'js/lasso.js', 'js/ink.js', 'js/search.js', 'js/apibible.js', 'js/translations.js', 'js/notebooks.js', 'js/words.js', 'js/commentary.js', 'js/parallels.js', 'js/theme.js', 'js/study.js', 'js/sync.js', 'js/merge.js', 'js/trash.js', 'js/compare.js', 'js/print.js', 'js/handwriting.js', 'js/hwworker.js', 'js/backup.js', 'js/tags.js', 'js/dict.js', 'js/images.js', 'js/custom.js', 'js/olivetree.js', 'js/layout.js', 'js/otparse.js', 'test.html', 'js/selftest.js', 'js/reading.js', 'js/firebase-config.js', 'js/ui.js', 'js/main.js', 'bible.js', 'topics.js', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
