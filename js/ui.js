@@ -30,7 +30,11 @@ function renderSwatches() {
     b.className = 'sw' + (st.color[kind] === c ? ' on' : '');
     b.style.background = inkColor(c, kind === 'hl'); b.title = marks.colors[c] || 'Color';
     b.onpointerdown = e => e.preventDefault();             // keep a text box focused
-    b.onclick = () => { st.color[kind] = c; prefs(); renderSwatches(); editActive(t => t.c = c); };
+    b.onclick = () => {
+      const was = st.color[kind];
+      st.color[kind] = c; prefs(); renderSwatches(); editActive(t => t.c = c);
+      if (was !== c && marks.colors[c] && localStorage.getItem('ib.keyToast') !== '0') toast(marks.colors[c]);   // the color key: what this color means
+    };
     box.append(b);
   }
   // + : add a color to this tool's palette (the device's color picker), and use it.
@@ -250,8 +254,9 @@ for (const b of document.querySelectorAll('[data-full]')) {
       let any = false;
       for (const card of s.querySelectorAll('.set-card')) {
         let n = 0;
+        const pv = card.previousElementSibling, sub = pv && pv.tagName === 'H3' ? FOLD(pv.textContent) : '';   // its sub-heading counts too
         for (const u of card.children) {
-          if (hit(title + ' ' + textOf(u))) { n++; if (u.tagName === 'DETAILS' && !u.open) { u.open = true; u.dataset.sfopen = '1'; } }
+          if (hit(title + ' ' + sub + ' ' + textOf(u))) { n++; if (u.tagName === 'DETAILS' && !u.open) { u.open = true; u.dataset.sfopen = '1'; } }
           else u.classList.add('sfhide');
         }
         if (!n) card.classList.add('sfhide'); else any = true;
@@ -399,5 +404,28 @@ function renderPalette() {
     prefs(); saveMarks(); renderPalette();
   };
 }
+// Color key: one meaning per pen/highlighter pair, stored as the color names (_marks.colors, synced),
+// shown on the toolbar swatches, when you pick a color, and in My Stuff's color filter.
+function renderKey() {
+  const box = $('#keyBox'); if (!box) return;
+  if (box.contains(document.activeElement)) return;          // don't redraw under the cursor
+  const n = Math.max(PEN_COLORS.length, HL_COLORS.length);
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const p = PEN_COLORS[i], q = HL_COLORS[i], name = (p && marks.colors[p]) || (q && marks.colors[q]) || '';
+    h += `<div class="keyrow">${p ? `<span class="keysw pen" style="background:${inkColor(p)}" title="Pen"></span>` : '<span class="keysw"></span>'}${q ? `<span class="keysw" style="background:${inkColor(q, true)}" title="Highlighter"></span>` : '<span class="keysw"></span>'}
+      <input data-ki="${i}" value="${esc(name)}" placeholder="What this color means" maxlength="60"></div>`;
+  }
+  box.innerHTML = h + `<label class="set-row keytoast"><span><b>Say the meaning when I pick a color</b><small>A short note at the bottom, e.g. "Questions"</small></span><input id="keyToast" type="checkbox" class="switch"${localStorage.getItem('ib.keyToast') === '0' ? '' : ' checked'}></label>
+    <p class="fine">Each name covers the pen and highlighter color in that row. Names sync with your notes, show on the toolbar swatches, and let you filter My Stuff by meaning (tap a color there).</p>`;
+  box.querySelectorAll('input[data-ki]').forEach(inp => inp.onchange = () => {
+    const i = +inp.dataset.ki, v = inp.value.trim();
+    for (const c of [PEN_COLORS[i], HL_COLORS[i]]) if (c) { if (v) marks.colors[c] = v; else delete marks.colors[c]; }
+    saveMarks(); renderSwatches();
+  });
+  $('#keyToast').onchange = e => localStorage.setItem('ib.keyToast', e.target.checked ? '1' : '0');
+}
+on('marks', renderKey);
+new MutationObserver(() => { if (!$('#menu').hidden) renderKey(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
 on('marks', renderPalette);
 new MutationObserver(() => { if (!$('#menu').hidden) renderPalette(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });

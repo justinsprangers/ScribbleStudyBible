@@ -152,7 +152,9 @@ export function inkColor(c, hl) {
     darkCache.set(key, out);
     return out;
   }
-  const L = (0.12 + 0.8 * (1 - l)) * (hl ? 0.62 : 1), C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs((hu % 2 + 2) % 2 - 1)), m = L - C / 2;
+  // Near-black pens (the standard one is navy #1f2a44) turn near-white, not pale blue: their tint fades out below 35% lightness.
+  const s2 = hl ? s : s * Math.min(1, Math.max(0, (l - 0.2) / 0.15));
+  const L = (0.12 + 0.8 * (1 - l)) * (hl ? 0.62 : 1), C = (1 - Math.abs(2 * L - 1)) * s2, X = C * (1 - Math.abs((hu % 2 + 2) % 2 - 1)), m = L - C / 2;
   const [r1, g1, b1] = hu < 1 ? [C, X, 0] : hu < 2 ? [X, C, 0] : hu < 3 ? [0, C, X] : hu < 4 ? [0, X, C] : hu < 5 ? [X, 0, C] : [C, 0, X];
   const out = '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
   darkCache.set(key, out);
