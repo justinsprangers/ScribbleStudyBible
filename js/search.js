@@ -502,7 +502,7 @@ async function renderHw(q) {
   const status = s.err ? `<p class="fine">Couldn't read handwriting (${esc(s.err)}). The first time needs an internet connection. <button class="add" id="hwRetry">Try again</button></p>`
     : s.download != null ? `<p class="fine">Downloading the handwriting model… ${s.download}% (first time only)</p>`
     : s.running ? `<p class="fine">Reading your handwriting… ${s.done} of ${s.total} lines. Results fill in as it goes.</p>` : '';
-  const where = h => h.sermon ? 'sermon' : h.item.src === 'note' ? 'sticky note' : h.item.z === 'm' ? 'margin' : 'on the text';
+  const where = h => h.sermon ? 'sermon' : h.item.src === 'note' ? 'sticky note' : h.item.z === 'm' ? 'margin' : h.item.z === 'x' ? 'below the chapter' : 'on the text';
   const title = h => {
     if (h.sermon) { const sm = SERMONS().find(x => x.id === h.sermon); return esc(sm ? sm.title || 'Sermon' : 'Sermon'); }
     const nb = h.nb !== 'main' ? NB(h.nb) : null;

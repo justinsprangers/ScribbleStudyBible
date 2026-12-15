@@ -35,8 +35,8 @@ export const SPLIT = 340;
 // notes stay put across settings and devices. The margin was widened from 320 to 400 (Dec 2026): the page
 // grew by 80, the text column moved right by 80 on screen, and the margin's saved range grew to 0-400.
 // SPLIT stays 340 for old items saved without a zone (they were all drawn in the 320-wide margin).
-export const ZONE = { m: [3, 397], t: [343, 997] };
-const LEFT_DX = { m: 0, t: 80 }, RIGHT_DX = { m: 680, t: -320 };
+export const ZONE = { m: [3, 397], t: [343, 997], x: [3, 1077] };   // x = below the chapter's text: the whole page width
+const LEFT_DX = { m: 0, t: 80, x: 0 }, RIGHT_DX = { m: 680, t: -320, x: 0 };
 
 // ---- state (one place, so modules share it)
 export const st = {
@@ -86,6 +86,8 @@ export function neighbor(b, c, d) {
 // ---- columns
 export const offX = z => (st.side === 'right' ? RIGHT_DX : LEFT_DX)[z];
 export const zoneAtScreen = x => st.side === 'right' ? (x >= 660 ? 'm' : 't') : (x < 420 ? 'm' : 't');
+// The column at a page point: below the chapter's text there are no columns ('x', full width, never shifts).
+export const zoneAt = (page, x, y) => page && page.textEnd && y > page.textEnd ? 'x' : zoneAtScreen(x);
 export const zoneOf = o => o.z || ((o.bb ? (o.bb[0] + o.bb[2]) / 2 : o.x + o.w / 2) < SPLIT ? 'm' : 't');
 export const clampX = (x, z) => st.contain ? Math.min(ZONE[z][1], Math.max(ZONE[z][0], x)) : x;
 

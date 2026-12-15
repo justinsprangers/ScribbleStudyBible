@@ -1,7 +1,7 @@
 // Sticky notes: a small icon on the page that opens a side panel with typed text and a handwriting area.
 // A note: {id, x, y, z, a (verse anchor), t (typed text), s (strokes, in note units), h (drawing height)}.
 // The drawing area is NOTE_W units wide and scaled to the panel, so it looks the same on any screen.
-import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
+import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneAt, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
 import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode } from './geometry.js';
 import { toTrash } from './trash.js';
 
@@ -15,7 +15,7 @@ const ICON_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 4h32v2
 
 // Note tool: tap the page to put a note there, then it opens.
 export function noteTap(page, x, y) {
-  const z = zoneAtScreen(x), lim = st.contain ? ZONE[z] : [0, PAGE_W];
+  const z = zoneAt(page, x, y), lim = st.contain ? ZONE[z] : [0, PAGE_W];
   const nx = Math.min(Math.max(x - offX(z) - ICON / 2, lim[0]), lim[1] - ICON);
   const n = { id: Date.now().toString(36), z, x: r1(nx), y: r1(y - ICON / 2), t: '', s: [], h: 700 };
   n.a = page.anchorAt(n.y + ICON / 2);
@@ -52,7 +52,7 @@ export function addNoteEl(page, n) {
       el.style.transform = '';
       if (!moved) return openNote(page, n);
       const sxp = n.x + offX(zoneOf(n)) + dx, top = n.y + page.dyOf(n) + dy;
-      const z = st.contain ? n.z : zoneAtScreen(sxp + ICON / 2), lim = st.contain ? ZONE[z] : [0, PAGE_W];
+      const zb = zoneAt(page, sxp + ICON / 2, top + ICON / 2), z = zb === 'x' || n.z === 'x' || !st.contain ? zb : n.z, lim = st.contain ? ZONE[z] : [0, PAGE_W];
       n.z = z; n.x = r1(Math.min(Math.max(sxp - offX(z), lim[0]), lim[1] - ICON));
       n.y = r1(Math.max(0, top)); n.a = page.anchorAt(n.y + ICON / 2);   // re-anchor where it was dropped
       placeNote(page, n); page.changed(); page.fit();

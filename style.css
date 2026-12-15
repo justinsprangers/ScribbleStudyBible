@@ -1102,3 +1102,8 @@ body.fingerink #rtBar { bottom: 14px; }
 .okrow .okinfo small { color: var(--c-777); }
 .okrow select { max-width: 48%; }
 #dlgMsg { white-space: pre-line; }
+.addmenu { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px; }
+.addmenu button { text-align: left; padding: 9px 14px; border-radius: 8px; font-size: 15px; }
+#undoBack { position: fixed; left: 50%; top: calc(var(--barH, 52px) + 10px); transform: translateX(-50%); z-index: 9; padding: 9px 16px; border-radius: 20px;
+  background: var(--accent); border-color: var(--accent); color: var(--c-fff); font-weight: 600; box-shadow: 0 4px 14px #0003; }
+#undoBack[hidden] { display: none; }

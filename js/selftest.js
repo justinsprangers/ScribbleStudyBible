@@ -1,7 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, inkColor, lstar, clearInkColors, DEFAULT_HL } from './core.js';
+import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL } from './core.js';
 import { hasScribble, segDist, bbox, pathLength } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
@@ -23,6 +23,7 @@ t('Page layout', 'both columns fit on the page as shown', () => ZONE.m[1] <= 400
 t('Page layout', 'left margin: text column shown 80 to the right', () => { const s = st.side; st.side = 'left'; const r = offX('m') === 0 && offX('t') === 80; st.side = s; return r; });
 t('Page layout', 'right margin: margin shown at the right edge', () => { const s = st.side; st.side = 'right'; const r = offX('m') === 680 && offX('t') === -320; st.side = s; return r; });
 t('Page layout', 'old items without a column get one from their middle', () => zoneOf({ bb: [10, 0, 100, 5] }) === 'm' && zoneOf({ bb: [400, 0, 600, 5] }) === 't' && zoneOf({ x: 380, w: 100 }) === 't');
+t('Page layout', 'below the text is one full-width area that never shifts', () => { const s = st.side, pg = { textEnd: 500 }; let ok = zoneAt(pg, 50, 600) === 'x' && zoneAt(pg, 50, 400) !== 'x' && ZONE.x[1] <= PAGE_W; for (const sd of ['left', 'right']) { st.side = sd; ok = ok && offX('x') === 0; } st.side = s; return ok; });
 t('Page layout', 'the column split on screen sits between margin and text', () => { const s = st.side; st.side = 'left'; const r = zoneAtScreen(410) === 'm' && zoneAtScreen(430) === 't'; st.side = s; return r; });
 
 // ---- dark mode colors keep their hue (pink used to turn orange)

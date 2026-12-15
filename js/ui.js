@@ -1,11 +1,11 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
 import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc } from './core.js';
-import { styleText, editActive } from './textboxes.js';
+import { styleText, editActive, textTap } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
-import { open, step, setZoom, setLock, setMode, pages, saveAll, back } from './viewer.js';
+import { open, step, setZoom, setLock, setMode, pages, saveAll, back, pageAtPoint, scroller } from './viewer.js';
 import { loadMarks, marks, saveMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
-import { closeNote } from './notes.js';
+import { closeNote, noteTap } from './notes.js';
 import { undo, redo } from './ink.js';
 import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
@@ -387,7 +387,11 @@ function renderPalette() {
   box.querySelectorAll('input[type=color]').forEach(inp => inp.onchange = () => {
     const pen = [...PEN_COLORS], hl = [...HL_COLORS], list = inp.dataset.k === 'hl' ? hl : pen, kind = inp.dataset.k;
     if (inp.dataset.i === 'new') { if (!list.includes(inp.value)) list.push(inp.value); }
-    else { const old = list[+inp.dataset.i]; list[+inp.dataset.i] = inp.value; if (st.color[kind] === old) { st.color[kind] = inp.value; prefs(); } }
+    else {
+      const old = list[+inp.dataset.i]; list[+inp.dataset.i] = inp.value;
+      if (st.color[kind] === old) { st.color[kind] = inp.value; prefs(); }
+      if (marks.colors[old] && !marks.colors[inp.value]) { marks.colors[inp.value] = marks.colors[old]; }   // the key's meaning follows the color (old ink keeps it too)
+    }
     savePalette(pen, hl);
   });
   box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
@@ -416,7 +420,7 @@ function renderKey() {
     h += `<div class="keyrow">${p ? `<span class="keysw pen" style="background:${inkColor(p)}" title="Pen"></span>` : '<span class="keysw"></span>'}${q ? `<span class="keysw" style="background:${inkColor(q, true)}" title="Highlighter"></span>` : '<span class="keysw"></span>'}
       <input data-ki="${i}" value="${esc(name)}" placeholder="What this color means" maxlength="60"></div>`;
   }
-  h += `<div class="keyacts"><button class="add" id="keySuggest">Use the suggested key</button></div>`;
+  h += `<div class="keyacts"><label class="fine">Start from a scheme <select id="keyScheme"><option value="">Choose…</option>${SCHEMES.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('')}</select></label></div><p class="fine" id="keyAbout"></p>`;
   box.innerHTML = h + `<label class="set-row keytoast"><span><b>Say the meaning when I pick a color</b><small>A short note at the bottom, e.g. "Questions"</small></span><input id="keyToast" type="checkbox" class="switch"${localStorage.getItem('ib.keyToast') === '0' ? '' : ' checked'}></label>
     <p class="fine">Each name covers the pen and highlighter color in that row. Names sync with your notes, show on the toolbar swatches, and let you filter My Stuff by meaning (tap a color there).</p>`;
   box.querySelectorAll('input[data-ki]').forEach(inp => inp.onchange = () => {
@@ -425,24 +429,42 @@ function renderKey() {
     saveMarks(); renderSwatches();
   });
   $('#keyToast').onchange = e => localStorage.setItem('ib.keyToast', e.target.checked ? '1' : '0');
-  $('#keySuggest').onclick = suggestKey;
+  $('#keyScheme').onchange = e => { const s = SCHEMES[+e.target.value]; if (e.target.value === '') return; useScheme(s); };
   box.insertAdjacentHTML('beforeend', `<h4 class="keyh">Colors in your notes that aren't in your key</h4><div id="keyOther"><button class="add" id="keyScan">Check my notes</button>
     <p class="fine">Finds ink in other colors (e.g. from an import or a color you removed) so you can change it to one of your key's colors.</p></div>`);
   $('#keyScan').onclick = scanColors;
 }
 
-// The suggested key: white/black + yellow = notes & comprehension, blue = questions, green = themes,
-// pink = application; red is taken out of the palette (red ink you drew stays red; recolor it below).
-const SUGGEST = [[0, 'Notes & comprehension'], [2, 'Questions'], [3, 'Themes'], [4, 'Application']];
-async function suggestKey() {
-  if (!(await ask('Use the suggested color key?\n\n• Black/white pen + yellow: Notes & comprehension\n• Blue: Questions\n• Green: Themes\n• Pink: Application\n• Red: removed from the palette\n\nPeople and places don\'t get a color: Study → People & places finds them for you. Ink you already drew keeps its color.', { ok: 'Use it' }))) return;
-  for (const [i, name] of SUGGEST) for (const c of [DEFAULT_PEN[i], DEFAULT_HL[i]]) marks.colors[c] = name;
-  const pen = PEN_COLORS.filter(c => c !== DEFAULT_PEN[1]), hl = HL_COLORS.filter(c => c !== DEFAULT_HL[1]);
-  for (const k of ['pen', 'hl']) if (st.color[k] === (k === 'hl' ? DEFAULT_HL[1] : DEFAULT_PEN[1])) st.color[k] = (k === 'hl' ? hl : pen)[0];
+// Color-key schemes, by the standard color slots (0 black/yellow, 1 red, 2 blue, 3 green, 4 pink).
+// A slot left out of `k` is taken out of the palette (ink already drawn keeps its color; recolor it below).
+// Common ways people mark a Bible, kept general: none is the "right" one.
+const SCHEMES = [
+  { name: 'Simple study', about: 'One color for everyday notes, plus questions, themes, what to do about it, and context: notes about people, places, customs and history (Study → People & places can fill in the details).',
+    k: { 0: 'Notes & comprehension', 1: 'Context: people, places, customs', 2: 'Questions', 3: 'Themes', 4: 'Application' } },
+  { name: 'Inductive: Observe, Interpret, Apply', about: 'The inductive method: first see what the text says, then work out what it means, then how to live it. Red marks key and repeated words.',
+    k: { 0: 'Observation (what it says)', 1: 'Key & repeated words', 2: 'Interpretation (what it means)', 3: 'Application (how to live it)', 4: 'Cross-references & connections' } },
+  { name: 'SOAP journaling', about: 'Scripture, Observation, Application, Prayer: highlight the verse that stands out, then write what you see, what to do, and a prayer.',
+    k: { 0: 'Scripture that stands out', 2: 'Observation', 3: 'Application', 4: 'Prayer' } },
+  { name: 'Topical: what the text shows', about: 'Mark by subject, the way many color-coded Bibles do. Good for seeing a theme run through a book.',
+    k: { 0: 'God: who he is and what he does', 1: 'Sin, judgment & salvation', 2: 'Promises', 3: 'Commands & growth', 4: 'Prayer & worship' } },
+  { name: 'Literary: how the text works', about: 'For close reading: the shape of the passage rather than its subject.',
+    k: { 0: 'Main point', 1: 'Contrasts & warnings', 2: 'Questions', 3: 'Repeated words & ideas', 4: 'Connections & quotations' } },
+];
+async function useScheme(s) {
+  const slots = [0, 1, 2, 3, 4], gone = slots.filter(i => !(i in s.k));
+  const lines = slots.filter(i => i in s.k).map(i => `• ${['Black/white + yellow', 'Red', 'Blue', 'Green', 'Pink'][i]}: ${s.k[i]}`).join('\n');
+  const msg = `Use "${s.name}"?\n\n${lines}${gone.length ? `\n• ${gone.map(i => ['Black/white + yellow', 'Red', 'Blue', 'Green', 'Pink'][i]).join(', ')}: taken out of the palette` : ''}\n\n${s.about}\n\nThis replaces the names for these colors. Ink you already drew keeps its color.`;
+  if (!(await ask(msg, { ok: 'Use it' }))) { renderKey(); return; }
+  for (const i of slots) for (const c of [DEFAULT_PEN[i], DEFAULT_HL[i]]) { if (i in s.k) marks.colors[c] = s.k[i]; else delete marks.colors[c]; }
+  // the palette: the standard colors this scheme uses (in order), then any extra colors you added yourself
+  const keep = slots.filter(i => i in s.k);
+  const pen = [...keep.map(i => DEFAULT_PEN[i]), ...PEN_COLORS.filter(c => !DEFAULT_PEN.includes(c))];
+  const hl = [...keep.map(i => DEFAULT_HL[i]), ...HL_COLORS.filter(c => !DEFAULT_HL.includes(c))];
+  for (const k of ['pen', 'hl']) if (!(k === 'hl' ? hl : pen).includes(st.color[k])) st.color[k] = (k === 'hl' ? hl : pen)[0];
   prefs();
   savePalette(pen, hl);                          // saves marks too
   renderSwatches(); renderKey();
-  toast('Color key set');
+  toast(`Color key: ${s.name}`);
 }
 
 // Every chapter record's ink colors (pen and highlighter strokes, sticky-note drawings, text boxes) that
@@ -503,3 +525,33 @@ on('marks', renderKey);
 new MutationObserver(() => { if (!$('#menu').hidden) renderKey(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
 on('marks', renderPalette);
 new MutationObserver(() => { if (!$('#menu').hidden) renderPalette(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
+
+// ---- Long-press (finger that scrolls) or right-click on the margin or below the text: add a text box or a
+// sticky note right there. Phones hide those tools, so this is the quick way to write in the margin.
+// (Long-press on the Bible text itself still searches the word: search.js.)
+{
+  const menu = document.createElement('div'); menu.className = 'popmenu addmenu'; menu.hidden = true;
+  menu.innerHTML = '<button data-add="text">T&nbsp; Text here</button><button data-add="note">▤&nbsp; Sticky note here</button>';
+  document.body.append(menu);
+  let at = null;
+  const close = () => { menu.hidden = true; at = null; };
+  scroller.addEventListener('contextmenu', e => {
+    const finger = e.pointerType === 'touch' && !document.body.classList.contains('fingerink');
+    if (!(finger || e.pointerType === 'mouse') || st.readOnly) return;
+    if (e.target.closest('.text, .tb, .sticky, .xadd, .smark, .lsel')) return;
+    const page = pageAtPoint(e.clientY); if (!page) return;
+    const [x, y] = page.toPage(e);
+    at = { page, x, y };
+    menu.hidden = false;
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - w / 2)) + 'px';
+    menu.style.top = Math.min(innerHeight - h - 8, e.clientY + 12) + 'px';
+  });
+  menu.onclick = e => {
+    const b = e.target.closest('[data-add]'); if (!b || !at) return;
+    const { page, x, y } = at; close();
+    if (b.dataset.add === 'text') textTap(page, x, y); else noteTap(page, x, y);
+  };
+  addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) close(); }, true);
+  scroller.addEventListener('scroll', () => { if (!menu.hidden) close(); }, { passive: true });
+}

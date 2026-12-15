@@ -13,6 +13,8 @@ import { marksIn } from './marks.js';
 import { addImgEls, placeImg, imgsBottom } from './images.js';
 
 const XPAGE = 1200;          // one "page" of added writing space, in page units
+const XLINE = 33.6;          // one ruled line (matches the .xspace background)
+const XSTEPS = [[XLINE * 5, '5 lines'], [XLINE * 10, '10 lines'], [XPAGE / 2, '½ page'], [XPAGE, '1 page']];
 
 export class ChapterPage {
   constructor(b, c) {
@@ -206,13 +208,13 @@ export class ChapterPage {
     const at = (x, y) => {
       let best = vs[0];
       for (const v of vs) {
-        const vy = this.vy[v], before = vy < y - lh * 0.75 || (vy <= y + 2 && (z === 'm' || this.vx[v] <= x));
+        const vy = this.vy[v], before = vy < y - lh * 0.75 || (vy <= y + 2 && (z !== 't' || this.vx[v] <= x));
         if (before && v > best) best = v;
       }
       return best;
     };
     let lo = Infinity, hi = -Infinity;
-    if (z === 'm') { lo = at(0, s.bb[1] + dy + 4); hi = at(0, s.bb[3] + dy - 4); if (hi < lo) hi = lo; }
+    if (z !== 't') { lo = at(0, s.bb[1] + dy + 4); hi = at(0, s.bb[3] + dy - 4); if (hi < lo) hi = lo; }
     else {
       const step = Math.max(3, Math.floor(s.p.length / 3 / 40) * 3);
       for (let i = 0; i < s.p.length; i += step) { const v = at(s.p[i] + offX(z), s.p[i + 1] + dy); lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -242,14 +244,24 @@ export class ChapterPage {
     let bar = this.el.querySelector('.xadd');
     if (!bar) {
       bar = document.createElement('div'); bar.className = 'xadd';
-      bar.innerHTML = '<button class="xmore" title="Add a page of lined writing space below this chapter">+ Writing space</button><button class="xless" title="Remove the last page of writing space (only when nothing is written there)">− Remove</button>';
-      bar.querySelector('.xmore').onclick = () => this.setExtra(this.extra + XPAGE);
-      bar.querySelector('.xless').onclick = () => this.setExtra(Math.max(0, this.extra - XPAGE));
+      // "+ Writing space" opens the amounts; "Trim" removes empty space at the end (never below your writing).
+      bar.innerHTML = '<button class="xmore" title="Add lined writing space below this chapter">+ Writing space</button>' +
+        XSTEPS.map(([n, l]) => `<button class="xamt" data-n="${n}" hidden>+ ${l}</button>`).join('') +
+        '<button class="xless" title="Remove the empty writing space at the end (anything you wrote stays)">Trim empty space</button>';
+      bar.querySelector('.xmore').onclick = () => { bar.classList.add('pick'); bar.querySelectorAll('.xamt').forEach(b => b.hidden = false); bar.querySelector('.xmore').hidden = true; };
+      bar.querySelectorAll('.xamt').forEach(b => b.onclick = () => {
+        this.setExtra(Math.round(this.extra + +b.dataset.n));
+        bar.classList.remove('pick'); bar.querySelectorAll('.xamt').forEach(x => x.hidden = true); bar.querySelector('.xmore').hidden = false;
+      });
+      bar.querySelector('.xless').onclick = () => {
+        const used = this.inkBottom > this.textEnd ? Math.ceil((this.inkBottom - this.textEnd + 12) / XLINE) * XLINE : 0;
+        this.setExtra(Math.max(0, Math.min(this.extra, Math.round(used))));
+      };
       bar.addEventListener('pointerdown', e => e.stopPropagation());   // a tap here isn't ink
       this.el.append(bar);
     }
     bar.style.top = (this.textEnd + this.extra + 8) + 'px';
-    bar.querySelector('.xless').hidden = !this.extra || this.inkBottom > this.textEnd + this.extra - XPAGE;
+    bar.querySelector('.xless').hidden = !this.extra || this.inkBottom > this.textEnd + this.extra - XLINE * 2;   // only when 2+ empty lines are left
   }
   setExtra(x) {
     this.extra = x; this.changed(); this.fit();

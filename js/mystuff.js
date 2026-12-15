@@ -117,7 +117,7 @@ let colorFilter = null, namingColors = false;
 const KINDS = [['write', '✎ Writing'], ['note', '▤ Sticky notes'], ['text', 'T Text boxes'], ['mark', '⎁ Underlines'], ['hl', '▬ Highlights']];
 const kindsOn = () => { try { const k = JSON.parse(localStorage.getItem('ib.stuffKinds')); if (Array.isArray(k) && k.length) return new Set(k); } catch (e) { } return new Set(KINDS.map(k => k[0])); };
 const inMargin = s => (s.z || ((s.bb[0] + s.bb[2]) / 2 < 340 ? 'm' : 't')) === 'm';
-const strokeKind = s => s.t === 'hl' ? 'hl' : inMargin(s) ? 'write' : 'mark';
+const strokeKind = s => s.t === 'hl' ? 'hl' : s.z === 'x' || inMargin(s) ? 'write' : 'mark';   // x = writing space below the chapter
 const allColors = used => [...new Set([...PEN_COLORS, ...HL_COLORS, ...used])];   // your palette, then any other color your ink uses
 const colorName = c => marks.colors[c] || '';
 

@@ -1,7 +1,7 @@
 // Input on the pages: pen/mouse draws, highlights, erases; fingers scroll, pan and pinch-zoom
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
-import { $, st, r1, r2, offX, zoneAtScreen, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
+import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
 import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
@@ -38,7 +38,11 @@ scroller.addEventListener('pointerdown', e => {
   if (st.tool === 'text') return textTap(page, x, y);
   if (st.tool === 'note') return noteTap(page, x, y);
   if (st.tool === 'lasso') { cur = { lasso: true }; return lassoDown(page, x, y); }
-  const t = st.tool, z = zoneAtScreen(x);
+  const t = st.tool;
+  let z = zoneAt(page, x, y);
+  // A highlighter started in the gap between margin and text is aimed at the text: without this the whole
+  // stroke was squeezed onto the margin's edge as an invisible dot (easy to do with a finger on a phone).
+  if (t === 'hl' && z === 'm' && (x - offX('m') > ZONE.m[1] || x - offX('m') < ZONE.m[0])) z = 't';
   // Straight highlighter on the Bible text: locked to the middle of the nearest line (length stays free).
   let snapY = t === 'hl' && st.hlStraight && z === 't' && localStorage.getItem('ib.hlSnap') !== '0' ? page.lineMidAt(y) : null;
   // "Underline marker" style: a thin band just under the words instead of the whole line.
@@ -95,7 +99,15 @@ scroller.addEventListener('pointermove', e => {
     if (ex.length) cur._pred = ex;
   }
   // Hold still for a moment and the stroke becomes a straight line (keep moving to place the end).
-  if (moved) { clearTimeout(holdT); holdT = setTimeout(straighten, HOLD_MS); }
+  // "Still" allows a few screen pixels of wobble: a pen held on glass never stops reporting tiny moves,
+  // and restarting the timer on each of those meant the line never straightened on tablets.
+  if (moved) {
+    const p = cur.p, n = p.length, h = cur._hold;
+    if (!h || Math.hypot(p[n - 3] - h[0], p[n - 2] - h[1]) * st.k > 5) {
+      cur._hold = [p[n - 3], p[n - 2]];
+      clearTimeout(holdT); holdT = setTimeout(straighten, HOLD_MS);
+    }
+  }
   if (!liveRq) liveRq = requestAnimationFrame(drawLive);
 });
 
@@ -144,7 +156,7 @@ function endPointer(e) {
   cur = null;
 }
 function commitStroke(s, page = s._page) {
-  delete s._page; delete s._tap; delete s.straight; delete s._pred; delete s.snapY;
+  delete s._page; delete s._tap; delete s.straight; delete s._pred; delete s.snapY; delete s._hold;
   page.busy = false;
   els.get(s).setAttribute('d', strokeD(s));
   s.bb = bbox(s.p);
@@ -227,6 +239,7 @@ export function undo() {
   else if (op.edit) applyEdit(op, 'before');
   else for (const { page, s } of op.del) { page.strokes.push(s); page.addStrokeEl(s); page.changed(); }
   redoStack.push(op);
+  reveal(op);
 }
 export function redo() {
   emit('lassoClear');
@@ -236,7 +249,33 @@ export function redo() {
   else if (op.edit) applyEdit(op, 'after');
   else for (const { page, s } of op.del) { page.strokes.splice(page.strokes.indexOf(s), 1); els.get(s).remove(); page.changed(); }
   undoStack.push(op);
+  reveal(op);
 }
+
+// Undo/redo of something that isn't on screen: scroll to it, and offer a button back to where you were.
+let back = null, backT = 0;
+function reveal(op) {
+  const items = op.add ? [{ page: op.page, s: op.add }] : op.adds ? op.adds.map(s => ({ page: op.page, s }))
+    : op.edit ? op.edit.map(e => ({ page: op.page, s: e.s })) : op.del || [];
+  const hits = items.filter(it => !it.page.page && it.page.el && it.s.bb);   // sticky-note drawings are on screen already
+  if (!hits.length) return;
+  let top = Infinity, bot = -Infinity;
+  for (const { page, s } of hits) { const dy = page.dyOf(s), y0 = page.el.offsetTop + s.bb[1] + dy, y1 = page.el.offsetTop + s.bb[3] + dy; top = Math.min(top, y0); bot = Math.max(bot, y1); }
+  top *= st.k; bot *= st.k;
+  const vt = scroller.scrollTop, vh = scroller.clientHeight;
+  if (bot > vt + 20 && top < vt + vh - 20) return;                     // already (partly) in view
+  if (!back) back = { y: vt, x: scroller.scrollLeft };
+  scroller.scrollTo({ top: Math.max(0, (top + bot) / 2 - vh / 2), behavior: 'smooth' });
+  let b = $('#undoBack');
+  if (!b) {
+    b = document.createElement('button'); b.id = 'undoBack'; b.textContent = '↩ Back to where I was reading';
+    b.onclick = () => { if (back) scroller.scrollTo({ top: back.y, left: back.x, behavior: 'smooth' }); hideBack(); };
+    document.body.append(b);
+  }
+  b.hidden = false;
+  clearTimeout(backT); backT = setTimeout(hideBack, 20000);
+}
+function hideBack() { back = null; clearTimeout(backT); const b = $('#undoBack'); if (b) b.hidden = true; }
 
 // ---- fingers: 1 = scroll/pan, 2 = pinch zoom + pan
 const touches = new Map();
