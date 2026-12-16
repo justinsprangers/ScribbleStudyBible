@@ -55,6 +55,8 @@ Paper color (warm, white, gray, sepia; each has a dark version), margin ruling (
 
 **Layout** (Settings → Layout, and the top bar's *Layout* button): one-row top bar (labels hidden; wraps if it still doesn't fit), hide the top bar while you scroll down the page, pen tools in the top bar or a floating strip (by default on the side away from your writing hand, from Settings → Writing → handedness) (⋯ folds it), *fit text to width* when the margin is hidden, a compact Study header, drag the Study panel's edge to resize it (double-tap the edge for the default), and Comfortable/Compact density for panel lists. *Layouts* switch all of these (and the margin) in one tap: Read, Study, Write, or save your own.
 
+**Intro tour:** a new device gets a short step-through tour of these options the first time Scribble opens (it spotlights each button or setting; Layout presets can be tried right on the card). Replay it any time from Settings → Help & about → *Replay tour*.
+
 ## On a phone
 
 The top bar is simpler on phones (Settings → *Top bar*: simple on phones, always simple, or everything). The **hand** button switches your finger between *Scroll* and *Highlight*. While it highlights, the highlighter, eraser, colors and undo show, and you scroll by dragging the strip at the side of the page (Settings → *Scroll strip* picks the side).

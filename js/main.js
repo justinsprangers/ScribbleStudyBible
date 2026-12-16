@@ -20,6 +20,8 @@
 //   reading.js   reading plans, daily reading log, streak, progress, auto check-off
 //   sync.js      Google sign-in + Firebase sync across devices (firebase-config.js)
 //   ui.js        toolbar, menu, picker, keys, backup
+//   layout.js    screen layout options and presets
+//   tour.js      intro tour of the customization options (first run + Settings → Help & about)
 import { st } from './core.js';
 import { layout, open } from './viewer.js';
 import './lasso.js';
@@ -37,6 +39,7 @@ import './backup.js';
 import './custom.js';
 import { setTool, applySide } from './ui.js';
 import './layout.js';
+import './tour.js';
 
 setTool(document.body.classList.contains('simple') ? 'hl' : 'pen');   // the simple (phone) bar has no pen button
 applySide();

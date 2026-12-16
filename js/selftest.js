@@ -102,6 +102,13 @@ const asyncTests = [
     const g = lineGroups(strokes);
     return g.length === 2 && g[0].strokes.length + g[1].strokes.length === 18;
   }],
+  ['Intro tour', 'every tour step points at something in the app (index.html)', async () => {
+    const { STEPS } = await import('./tour.js');
+    const doc = new DOMParser().parseFromString(await (await fetch('index.html', { cache: 'no-store' })).text(), 'text/html');
+    const miss = STEPS.flatMap(s => s.sel || []).filter(sel => !doc.querySelector(sel));
+    if (miss.length) throw new Error('missing: ' + miss.join(', '));
+    return STEPS[0].first && STEPS.at(-1).last;
+  }],
   ['Start-up', 'the app starts and shows a chapter (no errors)', () => new Promise((res, rej) => {
     const f = document.createElement('iframe'), errs = [];
     const hook = () => { try { f.contentWindow.addEventListener('error', e => errs.push(e.message)); f.contentWindow.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); } catch {} };

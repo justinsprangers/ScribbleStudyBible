@@ -14,6 +14,7 @@
   --c-0000000d: #0000000d;
   --c-0003: #0003;
   --c-0004: #0004;
+  --c-0009: #0009;
   --c-222: #222;
   --c-333: #333;
   --c-555: #555;
@@ -116,6 +117,7 @@
   /* hand-tuned */
   --c-0003: #0006;
   --c-0004: #0008;
+  --c-0009: #000b;
   color-scheme: dark;
 }
 :root { --bar: var(--c-f6f3ec); --line: var(--c-ddd6c8); --ink: var(--c-222); --accent: var(--c-8a5a2b); --wj: var(--c-b22222); }
@@ -260,7 +262,7 @@ mark { background: var(--c-ffe58a); }
 .grid button.nt { background: var(--c-f3f6fa); }
 .helptext { padding: 4px 18px 16px; overflow-y: auto; line-height: 1.5; font-size: 15px; }
 #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--c-333); color: var(--c-fff);
-  padding: 8px 16px; border-radius: 20px; z-index: 20; font-size: 14px; }
+  padding: 8px 16px; border-radius: 20px; z-index: 50; font-size: 14px; }
 
 
 /* Search tabs, topics, meaning */
@@ -1107,3 +1109,27 @@ body.fingerink #rtBar { bottom: 14px; }
 #undoBack { position: fixed; left: 50%; top: calc(var(--barH, 52px) + 10px); transform: translateX(-50%); z-index: 9; padding: 9px 16px; border-radius: 20px;
   background: var(--accent); border-color: var(--accent); color: var(--c-fff); font-weight: 600; box-shadow: 0 4px 14px #0003; }
 #undoBack[hidden] { display: none; }
+
+/* Intro tour (tour.js): the hole's shadow dims the screen; blockers around it take the taps; card on top.
+   Above Settings (10) and drawers, below the ask() dialog (30) and pop-up menus (40), so those still work. */
+#tour { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+#tour .tourBlk { position: fixed; pointer-events: auto; }
+#tour .tourHole { position: fixed; border-radius: 10px; box-shadow: 0 0 0 200vmax var(--c-0009), 0 0 0 3px var(--accent); pointer-events: none; transition: left .2s, top .2s, width .2s, height .2s; }
+#tour .tourCard { position: fixed; pointer-events: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box;
+  background: var(--c-fff); color: var(--ink); border-radius: 14px; box-shadow: 0 6px 24px var(--c-0004); padding: 12px 16px 0; font: 15px/1.45 system-ui, sans-serif; }
+#tour .tcTop { display: flex; align-items: center; justify-content: space-between; min-height: 22px; }
+#tour .tcStep { font-size: 12px; color: var(--c-666); }
+#tour .tcX { padding: 2px 8px; color: var(--c-666); }
+#tour h3 { margin: 2px 0 6px; font-size: 17px; }
+#tour .tcBody small { color: var(--c-666); }
+#tour .tcExtra .lpbox { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#tour .tcExtra .mini { border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; font-size: 14px; color: inherit; }
+#tour .tcExtra .mini.on { background: var(--accent); color: var(--c-fff); border-color: var(--accent); }
+#tour .tcBtns { display: flex; align-items: center; gap: 6px; margin: 12px 0 10px; }
+#tour .tcGap { flex: 1; }
+#tour .tcSkip { color: var(--c-666); padding-left: 0; }
+#tour .tcBtns .primary { background: var(--accent); color: var(--c-fff); border-color: var(--accent); min-height: 40px; padding: 6px 16px; }
+#tour .tcBack { border-color: var(--line); min-height: 40px; }
+#tour .tcBar { height: 3px; margin: 0 -16px; background: var(--line); }
+#tour .tcBar i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+@media (prefers-reduced-motion: reduce) { #tour .tourHole, #tour .tcBar i { transition: none; } }
