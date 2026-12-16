@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-15, v110, live on GitHub Pages)
+## Status (2026-12-16, v110, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -8,14 +8,20 @@
   - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
   - **Sync and safety:** Firebase sync with conflict merge; Trash with Restore; automatic daily backups.
   - **Look and devices:** full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); phone mode (simple bar, hand button Scroll/Highlight, scroll strip); dark mode, print/PDF, side by side, hide margin.
-- Self-test page (`test.html`, Settings → Help & about → Run self-test): 29 checks, all passing.
-- **Not yet verified on the real tablet/phone:** most of v76–v79 (phone mode, plan parts, highlight snap was confirmed "works great"), pen feel, real printing, ink search on real handwriting.
+- Self-test page (`test.html`, Settings → Help & about → Run self-test): 34 checks, all passing.
+- User tested v95–v106 on the tablet (all good) and confirmed the phone eraser works after v110.
+- **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
-## Recent work (2026-12-12)
-- v75: API.Bible Starter slots swapped to CSB, NLT, NKJV (NIV/NASB now via YouVersion; their API.Bible fallback needs a user's own key). Worker deployed (d16250f7).
-- v76: plans slower than a chapter a day (`JHN.3:1-18` part keys; 0.5 = halves); fixed days-only plans capping at 1 chapter/day. Phone mode.
-- v77: straight highlighter locks to the line middle (`lineMidAt`); underlines left free (user's choice). User confirmed it works.
-- v78: Settings rebuilt as a full screen (sections, switches, sidebar / chips). All control ids kept.
+## Next steps
+- Intro tutorial through the customization options (layouts, handedness, pen tools, color key, Study tabs).
+- Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
+- If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
+
+## Decisions
+- Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
+
+## Log
+- 2026-12-16: wrap-up; status, next steps and the annotation-scheme decision recorded.
 - v110 (2026-12-15): color-key schemes (Simple with context, Inductive, SOAP, Topical, Literary); writing space in 5/10 lines, ½/1 page + trim, full width below the text (zone x); margin long-press menu; undo/redo jumps to off-screen change + back button; hold-to-straighten tolerates pen wobble; gap highlights go to the text. Phone eraser: user confirmed working after v110 (cause not pinned down; if it recurs, check whether erased ink comes back via sync union merge).
 - v109 (2026-12-15): Color key: "Use the suggested key" button; "Colors in your notes that aren't in your key" scan with recolor (restore point first) or keep.
 - v108 (2026-12-15): Color key in Settings → Writing (meaning per color pair, toast on pick); settings search also matches sub-headings; dark-mode pen no longer pale blue.
