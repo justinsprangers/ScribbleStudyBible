@@ -9,7 +9,7 @@ import { open, here, back, canBack, pageFor, saveAll } from './viewer.js';
 import { openNote } from './notes.js';
 import { notebooks, nbById, switchTo } from './notebooks.js';
 import { trById, translations, loadBook, LIVE_SRC } from './translations.js';
-import { sermonList, openItem, newSermon, passageLabels, isLinked, setLink, syncLinked, importSermons } from './sermons.js';
+import { sermonList, openItem, newSermon, passageLabels, importSermons } from './sermons.js';
 import { trashList, restore, emptyTrash } from './trash.js';
 import { collect as collectTags } from './tags.js';
 import { sermons, openSermon } from './sermons.js';
@@ -277,20 +277,15 @@ function renderHistory() {
 loadMarks();
 on('notebook', () => { if (!$('#stuff').hidden && tab === 'notes') render(); });
 
-// ---- Sermons: your sermon pages and (if linked) your BibleNotes sermons
+// ---- Sermons: your sermon pages
 function renderSermons() {
   const items = sermonList($('#sfilter').value);
   list.innerHTML = `<div class="srowbtns"><button class="add" id="newSermon">+ New sermon</button>
       <button class="add" id="impSermons" title="Add sermons from a .json file (skips ones you already have)">Import…</button>
       <input type="file" id="impSermonsFile" accept=".json,application/json" hidden></div>` +
-    (items.map((it, i) => `<div class="srow"><span class="dot${it.mine ? '' : ' bn'}" title="${it.mine ? 'Written here' : 'From BibleNotes'}"></span>
+    (items.map((it, i) => `<div class="srow"><span class="dot"></span>
       <button class="sgo" data-i="${i}"><b>${esc(it.s.title || 'Untitled')}</b> <span class="fine">${esc([it.s.date, it.s.speaker].filter(Boolean).join(' · '))}</span><br>
-      <span class="fine">${esc(passageLabels(it.s))}</span></button></div>`).join('') || '<p class="fine">No sermons yet. Each one is marked beside its passages in your Bible.</p>') +
-    `<details class="bnlink"><summary>BibleNotes link${isLinked() ? ' (on)' : ''}</summary>
-      <p class="fine">Show the sermons from your BibleNotes app here and beside their passages (read only). Use the same sync address and token as in BibleNotes' Settings. They stay on this device.</p>
-      <input id="bnUrl" placeholder="Sync address (https://script.google.com/…/exec)" value="${esc(localStorage.getItem('ib.bnUrl') || '')}">
-      <input id="bnToken" placeholder="Token" type="password" value="${esc(localStorage.getItem('ib.bnToken') || '')}">
-      <div class="dlgbtns"><button id="bnSave" class="primary">${isLinked() ? 'Save and refresh' : 'Link'}</button>${isLinked() ? '<button id="bnSync">Refresh</button><button id="bnOff">Unlink</button>' : ''}</div></details>`;
+      <span class="fine">${esc(passageLabels(it.s))}</span></button></div>`).join('') || '<p class="fine">No sermons yet. Each one is marked beside its passages in your Bible.</p>');
   $('#newSermon').onclick = newSermon;
   $('#impSermons').onclick = () => $('#impSermonsFile').click();
   $('#impSermonsFile').onchange = async e => {
@@ -302,9 +297,6 @@ function renderSermons() {
     } catch (err) { toast(`Couldn't import: ${err.message}`); }
   };
   list.querySelectorAll('.sgo[data-i]').forEach(el => el.onclick = () => openItem(items[+el.dataset.i]));
-  $('#bnSave').onclick = async () => { const u = $('#bnUrl').value.trim(); if (!u) return toast('Enter the sync address'); await setLink(u, $('#bnToken').value); render(); };
-  if ($('#bnSync')) $('#bnSync').onclick = () => syncLinked(true);
-  if ($('#bnOff')) $('#bnOff').onclick = async () => { if (await ask('Unlink BibleNotes? Its sermons disappear from Scribble (nothing changes in BibleNotes).', { ok: 'Unlink' })) { await setLink(''); render(); } };
 }
 
 // ---- Tags (tags.js): every tag with a count; tap one for what's under it.

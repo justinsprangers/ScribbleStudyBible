@@ -440,7 +440,6 @@ async function mineSearch(q) {
     for (const n of rec.notes || []) { const sc = match(n.t); if (sc) out.notes.push({ sc, kind: 'note', b, c, v: n.a ? n.a.v : null, nb, id: n.id, snippet: snip(n.t) }); }
     for (const x of rec.texts || []) { const sc = match(x.t); if (sc) out.notes.push({ sc, kind: 'text', b, c, v: x.a ? x.a.v : null, nb, snippet: snip(x.t) }); }
   }
-  try { const { linked } = await import('./sermons.js'); for (const s of linked) { const sc = match([s.title, s.speaker, s.church, s.series, (s.passages || []).join(' '), s.notes].join(' ')); if (sc) out.sermons.push({ sc, kind: 'linked', id: s.id, label: s.title || 'Sermon', sub: [s.date, s.speaker, 'BibleNotes'].filter(Boolean).join(' · '), snippet: snip(s.notes || s.title) }); } } catch { }
   for (const [k, list] of Object.entries(all._tags || {})) {
     const hit = list.filter(t => has(t.replace(/-/g, ' ')) || has(t)); if (!hit.length) continue;
     const [code, c, v] = k.split('.'), b = bookIx[code];
@@ -474,7 +473,7 @@ async function renderMine(q) {
     const it = items[+el.dataset.i];
     if (innerWidth < 900) show('results', false);
     if (it.kind === 'dict') { emit('openDict', it.key); return; }
-    if (it.kind === 'sermon' || it.kind === 'linked') { const S = await import('./sermons.js'); const s = (it.kind === 'sermon' ? S.sermons : S.linked).find(x => x.id === it.id); if (s) S.openItem({ s, mine: it.kind === 'sermon' }); return; }
+    if (it.kind === 'sermon') { const S = await import('./sermons.js'); const s = S.sermons.find(x => x.id === it.id); if (s) S.openItem({ s, mine: true }); return; }
     if (it.nb && it.nb !== st.nb) { const N = await import('./notebooks.js'); if (N.nbById(it.nb)) await N.switchTo(it.nb); }
     await open(it.b, it.c, it.v || null);
     if (it.kind === 'note') { const p = pageFor(it.b, it.c), n = p && p.notes.find(x => x.id === it.id); if (n) (await import('./notes.js')).openNote(p, n); }

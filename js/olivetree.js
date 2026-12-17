@@ -3,7 +3,7 @@
 //     like hand-drawn ones (erase, lasso, sync). A highlight you gave your own title also gets a sticky note.
 //   Notes, devotionals, questions, conversations -> sticky notes in the margin beside their first verse.
 //   Tags -> verse tags (_tags). Book ribbons -> ribbons (_marks).
-//   Skipped: reading logs (BibleTracker's job), church services (they come in through the BibleNotes link),
+//   Skipped: reading logs (BibleTracker's job), church services (sermons come in through My Stuff → Sermons → Import…),
 //     notes with no Bible reference.
 // Parsing lives in otparse.js. Every item gets an id from its contents ("ot…", on strokes as s.ot and as the note id), so importing the
 // same file again only adds what's new. A restore point is saved first (Settings → Restore).

@@ -377,7 +377,7 @@ $('#otFile').onchange = async e => {
     if (!r) return;
     const sk = r.skipped, notes = [];
     if (sk.log) notes.push(`${sk.log} reading log entries (not imported)`);
-    if (sk.sermon) notes.push(`${sk.sermon} church services (they come through the BibleNotes link)`);
+    if (sk.sermon) notes.push(`${sk.sermon} church services (bring sermons in with My Stuff → Sermons → Import…)`);
     if (sk.noref) notes.push(`${sk.noref} notes with no Bible reference`);
     if (sk.badref.length) notes.push(`unreadable references: ${sk.badref.join(', ')}`);
     if (r.miss.length) notes.push(`highlights whose verses weren't found: ${r.miss.join(', ')}`);

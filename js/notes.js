@@ -153,16 +153,6 @@ export function closeNote() {
   if (opt && opt.onClose) opt.onClose();
   else if (n && isEmpty(n)) removeNote(page, n);
 }
-// A read-only page in the same panel (BibleNotes sermons).
-export function showPanel(title, html) {
-  closeNote();
-  $('#noteTitle').textContent = title;
-  panel.classList.add('sermon'); $('#noteDel').hidden = true;
-  body.innerHTML = html;
-  open = { readOnly: true };
-  show('note');
-  return body;
-}
 export const openNoteId = () => open && open.n.id;
 $('#noteClose').onclick = closeNote;
 $('#noteDel').onclick = async () => {

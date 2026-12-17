@@ -1,8 +1,8 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-17, v115, live on GitHub Pages)
+## Status (2026-12-17, v116, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
-  - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
+  - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
   - **Search:** Words, Topics, Meaning (on-device AI), Ink (your handwriting), Greek/Hebrew/Strong's.
   - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- Sermons take over from BibleNotes (decided 2026-12-17): import the photo backlog (file kept outside the repo, private), BibleNotes' 8 Sermon notes are ready as an import file in BibleNotes (user imports via Sermons → Import…); then drop the BibleNotes link + its Sermon type. Optional later: photo attach + Extract with the user's own API key.
+- User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
 - Maybe later (user's idea): word snap on tablet/computer too.
 - Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
@@ -27,6 +27,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v116 (2026-12-17): BibleNotes link removed (list, markers, Mine search, read-only panel); leftovers cleared on load. Olive Tree import message points to Sermons → Import…. Self-test 38/38.
 - v115 (2026-12-17): sermon pages get Text (marked in the Bible) vs Related verses (links), a Series field, and My Stuff → Sermons → Import… (JSON, skips duplicates).
 - v114 (2026-12-17): chapter/verse picker in the book's genre color; key chips look like the tiles; hover (tap on touch) a key to fade the other genres.
 - v113 (2026-12-17): Books screen redesigned (user picked mockup C of 4): genre-colored compact tiles with abbreviations and chapter counts, legend, current book outlined. Whole Bible fits on a tablet screen; on a phone 4 per row (scrolls a little).

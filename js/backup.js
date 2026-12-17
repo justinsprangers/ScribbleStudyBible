@@ -6,7 +6,7 @@
 //  2. Backup files: on browsers that allow it (desktop Chrome/Edge), pick a folder once and a dated file is written
 //     there every day (the newest 14 kept). Elsewhere (phones/tablets), a reminder offers a backup file download
 //     when the last one is over 14 days old. Files are the same format as Export, so Import restores them.
-// Device-only keys (handwriting index, trash, sync bookmarks, BibleNotes copy) are left out of both.
+// Device-only keys (handwriting index, trash, sync bookmarks, old BibleNotes copy) are left out of both.
 import { $, ask, toast, esc } from './core.js';
 import { allRecords, putRecords, deleteKeys } from './store.js';
 

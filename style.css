@@ -594,7 +594,6 @@ body.nored .wj { color: inherit !important; }
 /* Sermons */
 .smark { position: absolute; width: 28px; height: 28px; padding: 4px; border-radius: 50%; z-index: 6; cursor: pointer; touch-action: none;
   background: var(--accent); border: 2px solid var(--c-fff); box-shadow: 0 1px 3px var(--c-0003); }
-.smark.linked { background: var(--c-5a7d9a); }
 .smark svg { width: 100%; height: 100%; display: block; fill: none; stroke: var(--c-fff); stroke-width: 2.2; stroke-linecap: round; }
 #note.sermon { width: min(820px, 100vw); }
 body.notedock #stage { right: var(--noteW, min(720px, 100vw)); }
@@ -610,10 +609,7 @@ body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; rig
 .shead .spass { display: flex; flex-wrap: wrap; gap: 4px; }
 .shead.ro h3 { margin: 0; font: 600 19px Georgia, serif; }
 .snotes { font: 15px/1.55 Georgia, serif; white-space: normal; margin-bottom: 14px; }
-#stuff .dot.bn { background: var(--c-5a7d9a); }
 #stuff .dot:not([style]):not(.bn) { background: var(--accent); }
-.bnlink { margin-top: 18px; font-size: 14px; }
-.bnlink input { width: 100%; margin: 4px 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--c-fff); color: var(--ink); }
 @media (max-width: 560px) { .shead .srow2 { grid-template-columns: 1fr; } }
 
 /* toolbar icons: yellow marker tip; labeled nav buttons (My stuff, Study, Settings) */
