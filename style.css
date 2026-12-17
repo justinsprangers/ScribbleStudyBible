@@ -137,10 +137,10 @@ button.on { background: var(--c-fff); border-color: var(--line); box-shadow: 0 1
 #q { width: 100%; padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--c-fff); }
 #tools { display: flex; align-items: center; gap: 2px; }
 #swatches { display: flex; gap: 3px; margin: 0 4px; }
-/* Phone: hand button (finger scrolls / highlights), scroll strip, simple top bar */
-#searchBtn, #fingerBtn { display: none; }
-@media (any-pointer: coarse) { #fingerBtn { display: inline-flex; } }
-#fingerBtn.on { color: var(--accent); }
+/* Device modes (ui.js): body.tablet = everything; body.computer and body.simple (phone) have no pen.
+   Phone: the finger highlights (body.fingerink: scroll strip), a two-row bar, right-hand buttons under ⋯ More. */
+#searchBtn, #bar #moreBtn { display: none; }
+body.computer #tools [data-tool="pen"], body.simple #tools [data-tool="pen"] { display: none; }
 #scrollRail { display: none; position: absolute; top: 0; bottom: 0; right: -40px; width: 40px; z-index: 6; touch-action: none;
   background: var(--bar); border-left: 1px solid var(--line); opacity: .92; user-select: none; -webkit-user-select: none; }
 #scrollRail.left { right: auto; left: -40px; border-left: 0; border-right: 1px solid var(--line); }
@@ -149,14 +149,20 @@ body.fingerink #scrollRail { display: block; }
 body.fingerink:not(.readonly) #stage { right: 40px; }            /* the page makes room for the strip */
 body.fingerink.railleft:not(.readonly) #stage { right: 0; left: 40px; }
 body.fingerink.docked:not(.readonly) #stage { right: calc(var(--stW, min(420px, 100vw)) + 40px); }
-body.readonly #scrollRail, body.readonly #fingerBtn { display: none; }
-body.simple #fingerBtn, body.simple #searchBtn { display: inline-flex; }
-body.simple #backBtn, body.simple #zoom, body.simple #fs, body.simple #thumbErase,
-body.simple #tools [data-tool="pen"], body.simple #tools [data-tool="lasso"], body.simple #tools [data-tool="text"],
-body.simple #tools [data-tool="note"], body.simple #tools .imgbtn, body.simple #widths, body.simple #toolExtra { display: none; }
+body.readonly #scrollRail { display: none; }
+body.simple #searchBtn, body.simple #bar #moreBtn { display: inline-flex; }
+body.simple #moreBtn { margin-left: auto; font-size: 18px; }
+body.simple #zoom, body.simple #thumbErase, body.simple #marginBtn, body.simple #fs, body.simple #readBtn,
+body.simple #stuffBtn, body.simple #studyBtn, body.simple #layoutBtn, body.simple #menuBtn { display: none; }
 body.simple #bar .nb { padding: 6px 8px; }
-body.simple:not(.fingerink) #tools { display: none; }
-body.simple #tools { flex-basis: 100%; justify-content: center; }
+body.simple #tools { order: 2; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+body.simple #tools > * { flex: none; }
+#moreMenu { min-width: 180px; padding: 6px; }
+#moreMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; font-size: 15px; }
+#moreMenu button i { display: inline-flex; width: 22px; justify-content: center; font-style: normal; }
+#moreMenu button.on { color: var(--accent); }
+#layoutMenu .qrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; }
+#layoutMenu .qrow select { max-width: 170px; }
 body.simple:not(.searching) #searchForm { display: none; }
 body.simple.searching #searchForm { flex-basis: 100%; order: 9; }
 #thumbErase { position: absolute; left: 14px; bottom: 18px; z-index: 6; width: 64px; height: 64px; border-radius: 50%;
@@ -965,9 +971,6 @@ body.docked #floatTools.right { right: calc(var(--stW, min(420px, 100vw)) + 8px)
 .popmenu[hidden] { display: none; }
 .popmenu .fine { margin: 0 0 6px; }
 .popmenu #lpMore { margin-top: 8px; }
-.lpbox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.lpchip { display: inline-flex; }
-.lpchip .lpdel { min-width: 24px; padding: 0 4px; color: var(--c-999); }
 [data-density="compact"] .pv { padding: 2px 4px 2px 26px; font-size: 14.5px; line-height: 1.35; }
 [data-density="compact"] .trbar { padding: 4px 0; }
 [data-density="compact"] .snip { padding: 1px 6px 1px 18px; font-size: 13.5px; line-height: 1.3; }
@@ -1122,9 +1125,6 @@ body.fingerink #rtBar { bottom: 14px; }
 #tour .tcX { padding: 2px 8px; color: var(--c-666); }
 #tour h3 { margin: 2px 0 6px; font-size: 17px; }
 #tour .tcBody small { color: var(--c-666); }
-#tour .tcExtra .lpbox { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-#tour .tcExtra .mini { border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; font-size: 14px; color: inherit; }
-#tour .tcExtra .mini.on { background: var(--accent); color: var(--c-fff); border-color: var(--accent); }
 #tour .tcBtns { display: flex; align-items: center; gap: 6px; margin: 12px 0 10px; }
 #tour .tcGap { flex: 1; }
 #tour .tcSkip { color: var(--c-666); padding-left: 0; }

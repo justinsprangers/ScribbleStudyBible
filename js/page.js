@@ -177,6 +177,28 @@ export class ChapterPage {
     }
     return best;
   }
+  // Left and right edges (page units) of each word on the text line whose middle is y (from lineMidAt), for
+  // the phone's word snap. Verse numbers and footnote marks (sup) aren't words.
+  wordEdgesAt(y) {
+    const top = this.el.getBoundingClientRect().top, left = this.el.getBoundingClientRect().left, k = st.k, lh = this.lineH || 30;
+    const out = [], rg = document.createRange();
+    for (const blk of this.text.children) {
+      const br = blk.getBoundingClientRect();
+      if (y < (br.top - top) / k - lh || y > (br.bottom - top) / k + lh) continue;
+      const tw = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (n.parentElement.closest('sup')) continue;
+        for (const m of n.data.matchAll(/[^\s\u2014]+/g)) {
+          rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+          for (const r of rg.getClientRects()) {
+            if (r.width < 1 || Math.abs(((r.top + r.bottom) / 2 - top) / k - y) > lh * 0.5) continue;
+            out.push([Math.round((r.left - left) / k * 10) / 10, Math.round((r.right - left) / k * 10) / 10]);
+          }
+        }
+      }
+    }
+    return out.sort((a, b) => a[0] - b[0]);
+  }
   toPage(e) {
     const r = this.el.getBoundingClientRect();
     return [(e.clientX - r.left) / st.k, (e.clientY - r.top) / st.k];

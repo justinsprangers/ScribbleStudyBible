@@ -59,6 +59,24 @@ if (!(st.b >= 0 && st.b < B.length)) st.b = 42;
 if (!(st.c >= 0 && st.c < B[st.b].ch.length)) st.c = 0;
 export const prefs = () => localStorage.setItem('ib.prefs', JSON.stringify(Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]))));
 
+// ---- Device mode (ui.js applies it; Settings #device, ib.device = auto | tablet | phone | computer).
+// Automatic: a mouse/touchpad as the main pointer (fine + hover) = computer; a touch screen whose short side is
+// under 600 CSS px = phone (stays a phone when turned sideways); anything else (tablets, pen) = tablet.
+export function pickDevice({ short, fine, hover }) {
+  if (fine && hover) return 'computer';
+  return short < 600 ? 'phone' : 'tablet';
+}
+export const device = () => document.body.dataset.device || 'tablet';
+export const DEVICE_NAMES = { tablet: 'Tablet', phone: 'Phone', computer: 'Computer' };
+// v112 replaced the Read/Study/Write layouts, saved layouts, the finger/pen switch and the top-bar mode with
+// device modes. Once per device, those settings go back to their defaults (the user's choice); the button
+// picker only stays if it was in use. Runs here, before any module reads them.
+if (typeof document !== 'undefined' && document.getElementById('bar') && !localStorage.getItem('ib.devMig')) {
+  if (localStorage.getItem('ib.bar') !== 'custom') localStorage.removeItem('ib.barHide');
+  for (const k of ['layouts', 'barRow', 'autoHide', 'stCompact', 'stW', 'stH', 'palette', 'fitText', 'density', 'ftMin', 'finger', 'bar']) localStorage.removeItem('ib.' + k);
+  localStorage.setItem('ib.devMig', '1');
+}
+
 // Stroke / text box / note -> its DOM element (kept out of storage).
 export const els = new WeakMap();
 

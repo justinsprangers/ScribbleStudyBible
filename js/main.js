@@ -20,15 +20,15 @@
 //   reading.js   reading plans, daily reading log, streak, progress, auto check-off
 //   sync.js      Google sign-in + Firebase sync across devices (firebase-config.js)
 //   ui.js        toolbar, menu, picker, keys, backup
-//   layout.js    screen layout options and presets
+//   layout.js    screen layout options (Settings → Layout, top bar Layout menu)
 //   tour.js      intro tour of the customization options (first run + Settings → Help & about)
-import { st } from './core.js';
+import { st, device } from './core.js';
 import { layout, open } from './viewer.js';
 import './lasso.js';
 import './ink.js';
 import './search.js';
 import './theme.js';
-import './study.js';
+import { openStudy } from './study.js';
 import { loadNotebooks } from './notebooks.js';
 import './sermons.js';
 import './mystuff.js';
@@ -41,10 +41,13 @@ import { setTool, applySide } from './ui.js';
 import './layout.js';
 import './tour.js';
 
-setTool(document.body.classList.contains('simple') ? 'hl' : 'pen');   // the simple (phone) bar has no pen button
+setTool(device() === 'tablet' ? 'pen' : 'hl');   // phone and computer have no pen
 applySide();
 layout();
 // Page fonts must be loaded before the first page measures its verse positions (fonts load only when asked).
 const pageFonts = document.fonts ? Promise.all(['21px "Scribble Serif"', 'italic 21px "Scribble Serif"', '600 34px "Scribble Serif"', '700 12px "Scribble Sans"'].map(f => document.fonts.load(f, 'Aa'))).catch(() => {}) : null;
-Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(([, , t]) => t ? open(t.b, t.c, t.v) : open(st.b, st.c));
+Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(async ([, , t]) => {
+  await (t ? open(t.b, t.c, t.v) : open(st.b, st.c));
+  if (device() === 'computer' && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer: Study beside the page
+});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

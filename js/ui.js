@@ -1,5 +1,5 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc } from './core.js';
+import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc, pickDevice, DEVICE_NAMES } from './core.js';
 import { styleText, editActive, textTap } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back, pageAtPoint, scroller } from './viewer.js';
@@ -11,6 +11,7 @@ import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools
 export function setTool(t) {
+  if (t === 'pen' && !document.body.classList.contains('tablet')) t = 'hl';   // phone and computer have no pen
   st.tool = t;
   document.body.dataset.tool = t;
   for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
@@ -106,40 +107,53 @@ $('#lockZoom').checked = st.lock;
 $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
 $('#scrollMode').checked = st.mode === 'scroll';
 $('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
-$('#fingerDraw').checked = localStorage.getItem('ib.finger') === '1';
-// ---- phone: simple top bar, the hand button (finger scrolls or highlights) and the scroll strip
+// ---- device mode: tablet, phone or computer (Settings #device, ib.device; core.js pickDevice)
+// body.tablet / body.simple (phone; the old name, used all over style.css) / body.computer, and data-device.
+// Phone: the finger highlights (body.fingerink: scroll strip, two-finger scroll in ink.js), no pen, the
+// right-hand bar buttons move into ⋯ More. Computer: no pen. Tablet: everything, finger scrolls.
 {
-  const body = document.body, fd = $('#fingerDraw'), fb = $('#fingerBtn'), barSel = $('#barMode'), railSel = $('#railSide');
-  const phone = matchMedia('(max-width: 700px)');
-  const HIDDEN = ['pen', 'lasso', 'text', 'note'];          // tools the simple bar doesn't show
-  const applyBar = () => {
-    const v = localStorage.getItem('ib.bar') || 'auto';
-    barSel.value = v;
-    body.classList.toggle('simple', v === 'simple' || (v === 'auto' && phone.matches));
-    if (body.classList.contains('simple') && HIDDEN.includes(st.tool)) setTool('hl');
+  const body = document.body, sel = $('#device'), railSel = $('#railSide');
+  const detect = () => pickDevice({ short: Math.min(screen.width, screen.height), fine: matchMedia('(pointer: fine)').matches, hover: matchMedia('(hover: hover)').matches });
+  const applyDevice = () => {
+    const pref = localStorage.getItem('ib.device') || 'auto', d = pref === 'auto' ? detect() : pref, was = body.dataset.device;
+    sel.value = pref; sel.options[0].textContent = `Automatic (${DEVICE_NAMES[detect()]})`;
+    body.dataset.device = d;
+    body.classList.toggle('tablet', d === 'tablet');
+    body.classList.toggle('simple', d === 'phone');
+    body.classList.toggle('computer', d === 'computer');
+    body.classList.toggle('fingerink', d === 'phone');
+    if (d !== 'tablet' && st.tool === 'pen') setTool('hl');
+    if (was && was !== d) { dispatchEvent(new Event('resize')); emit('device', d); }
   };
-  barSel.onchange = () => { localStorage.setItem('ib.bar', barSel.value); applyBar(); };
-  phone.addEventListener('change', applyBar);
-  const applyFinger = () => {
-    const on = fd.checked;
-    body.classList.toggle('fingerink', on);
-    fb.classList.toggle('on', on); fb.setAttribute('aria-pressed', on);
-    fb.querySelector('span').textContent = on ? 'Highlight' : 'Scroll';
-    dispatchEvent(new Event('resize'));                       // the page refits beside the strip
-  };
-  const setFinger = on => {
-    fd.checked = on; localStorage.setItem('ib.finger', on ? '1' : '0');
-    if (on && body.classList.contains('simple') && st.tool !== 'hl' && st.tool !== 'erase') setTool('hl');
-    applyFinger();
-  };
-  fd.onchange = () => setFinger(fd.checked);
-  fb.onclick = () => { setFinger(!fd.checked); toast(fd.checked ? 'Your finger highlights now. Scroll with the strip at the side.' : 'Your finger scrolls now.'); };
+  sel.onchange = () => { localStorage.setItem('ib.device', sel.value); applyDevice(); toast(`Set up for: ${DEVICE_NAMES[body.dataset.device]}`); };
+  for (const q of ['(pointer: fine)', '(hover: hover)']) matchMedia(q).addEventListener('change', applyDevice);
   const applyRail = () => { const v = localStorage.getItem('ib.rail') || 'right'; railSel.value = v; $('#scrollRail').classList.toggle('left', v === 'left'); body.classList.toggle('railleft', v === 'left'); dispatchEvent(new Event('resize')); };
   railSel.onchange = () => { localStorage.setItem('ib.rail', railSel.value); applyRail(); };
   $('#searchBtn').onclick = () => { const on = body.classList.toggle('searching'); if (on) $('#q').focus(); };
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value) body.classList.remove('searching'); }, 200));
   $('#searchForm').addEventListener('submit', () => setTimeout(() => { $('#q').blur(); body.classList.remove('searching'); }, 0));
-  applyBar(); applyFinger(); applyRail();
+  applyDevice(); applyRail();
+
+  // Phone: ⋯ More holds the buttons from the right end of the bar (they stay in the DOM, hidden by CSS;
+  // the menu items just click them, so every handler keeps working).
+  const MORE = ['studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'layoutBtn', 'menuBtn'];
+  const menu = document.createElement('div');
+  menu.id = 'moreMenu'; menu.className = 'popmenu'; menu.hidden = true; menu.setAttribute('role', 'menu');
+  document.body.append(menu);
+  $('#moreBtn').onclick = e => {
+    e.stopPropagation();
+    if (!menu.hidden) { menu.hidden = true; return; }
+    menu.innerHTML = MORE.map(id => {
+      const b = $('#' + id), icon = b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc(b.firstChild.textContent.trim());
+      const label = (b.querySelector('span') || b).textContent.trim() || b.title;
+      return `<button role="menuitem" data-more="${id}"${b.classList.contains('on') ? ' class="on"' : ''}><i>${icon}</i>${esc(id === 'menuBtn' ? 'Settings' : id === 'fs' ? 'Full screen' : label)}</button>`;
+    }).join('');
+    const r = $('#moreBtn').getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.top = r.bottom + 4 + 'px'; menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
+  };
+  menu.onclick = e => { const b = e.target.closest('[data-more]'); if (!b) return; menu.hidden = true; $('#' + b.dataset.more).click(); };
+  document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#moreBtn')) menu.hidden = true; });
 }
 // Thumb eraser. Toggle mode (default): each press switches the eraser on or off. Hold mode: the pen erases
 // while a finger holds the button. Touch is read from touch events (they keep coming with a palm on the
@@ -185,7 +199,7 @@ addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (e.ctrlKey || e.metaKey || e.altKey) return;
-  else if (e.key === 'p') setTool('pen');
+  else if (e.key === 'p') { if (document.body.classList.contains('tablet')) setTool('pen'); }
   else if (e.key === 'h') setTool('hl');
   else if (e.key === 'e') setTool('erase');
   else if (e.key === 't') setTool('text');

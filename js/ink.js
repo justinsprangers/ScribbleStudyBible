@@ -2,7 +2,7 @@
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
 import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
-import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode } from './geometry.js';
+import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, snapSpan } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
@@ -11,7 +11,7 @@ import { scroller, setZoom, pageAtPoint } from './viewer.js';
 let cur = null, liveRq = 0, holdT = 0;
 const undoStack = [], redoStack = [];
 const pressureOf = e => e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
-const fingerDraws = () => $('#fingerDraw').checked;
+const fingerDraws = () => document.body.classList.contains('fingerink');   // phone mode (ui.js)
 
 // Forget undo steps for chapters that were scrolled away and unloaded.
 // An undo step's target is a page or a sticky note's drawing (which has .page); both have
@@ -27,6 +27,16 @@ scroller.addEventListener('pointerdown', e => {
   if (e.target.closest('.tb, .sticky, .lsel, .smark')) return;            // text boxes and sticky notes handle themselves
   if (st.readOnly) { if (e.pointerType === 'touch') fingerDown(e); return; }   // "Just read": nothing to write on
   if (e.pointerType === 'touch' && !fingerDraws()) return fingerDown(e);
+  // Phone: a second finger while the first one highlights means scrolling, not ink. The stroke so far is
+  // dropped and both fingers scroll/pinch from here (the first one is already captured by the scroller).
+  if (e.pointerType === 'touch' && cur && cur._tid != null) {
+    const f = cur._tf;
+    if (cur.t) { cancelAnimationFrame(liveRq); liveRq = 0; clearTimeout(holdT); els.get(cur).remove(); cur._page.busy = false; }
+    else if (cur.erase) return;                              // the eraser keeps what it did; ignore the second finger
+    cur = null;
+    fingerDown({ pointerId: f.id, clientX: f.x, clientY: f.y, timeStamp: e.timeStamp, pointerType: 'touch', target: scroller, width: 99 });
+    return fingerDown(e);
+  }
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const page = pageAtPoint(e.clientY);
   if (!page) return;
@@ -50,6 +60,14 @@ scroller.addEventListener('pointerdown', e => {
   if (under) snapY = r1(snapY + (page.lineH || 30) * 0.36);
   cur = { t, z, c: st.color[t], w: under ? 7 : t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
   if (snapY != null) cur.snapY = snapY;
+  // Phone: the highlight's ends snap to whole words (Settings #hlWords), as a fingertip easily cuts a word.
+  if (snapY != null && document.body.classList.contains('simple') && localStorage.getItem('ib.hlWords') !== '0') {
+    const lineY = page.lineMidAt(y), dx = offX('t');
+    cur._words = lineY == null ? [] : page.wordEdgesAt(lineY).map(([a, b]) => [a - dx, b - dx]);
+    cur._x0 = cur.p[0];
+    if (cur._words.length) cur.p[0] = r1(snapSpan(cur._words, cur._x0, cur._x0)[0]);
+  }
+  if (e.pointerType === 'touch') { cur._tid = e.pointerId; cur._tf = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
   cur._page = page; page.busy = true;
   const sup = e.target.closest && e.target.closest('sup[data-v]');
   // A quick tap on a verse number focuses it; with the Words tab open, a quick tap on a word looks it up.
@@ -71,8 +89,16 @@ scroller.addEventListener('pointermove', e => {
     startErase(e); return;
   }
   const page = cur._page;
+  if (cur._tf && e.pointerId === cur._tid) { cur._tf.x = e.clientX; cur._tf.y = e.clientY; }
   if ((cur.t === 'hl' && st.hlStraight) || cur.straight) {   // straight: start point -> current point
     const [sx, sy] = page.toPage(e);
+    if (cur._words && cur._words.length) {                  // phone word snap: both ends on word edges
+      const [a, b] = snapSpan(cur._words, cur._x0, clampX(sx - offX(cur.z), cur.z));
+      cur.p[0] = r1(a);
+      cur.p = lineTo(cur.p, b, cur.snapY, 0.21);
+      if (!liveRq) liveRq = requestAnimationFrame(drawLive);
+      return;
+    }
     // Snap level when close to horizontal (~12° for the highlighter, ~7° for the pen).
     cur.p = lineTo(cur.p, clampX(sx - offX(cur.z), cur.z), cur.snapY ?? sy, cur.t === 'hl' ? 0.21 : 0.12);
     if (!liveRq) liveRq = requestAnimationFrame(drawLive);
@@ -156,7 +182,7 @@ function endPointer(e) {
   cur = null;
 }
 function commitStroke(s, page = s._page) {
-  delete s._page; delete s._tap; delete s.straight; delete s._pred; delete s.snapY; delete s._hold;
+  delete s._page; delete s._tap; delete s.straight; delete s._pred; delete s.snapY; delete s._hold; delete s._words; delete s._x0; delete s._tid; delete s._tf;
   page.busy = false;
   els.get(s).setAttribute('d', strokeD(s));
   s.bb = bbox(s.p);

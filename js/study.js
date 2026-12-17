@@ -34,12 +34,14 @@ const isOpen = () => !panel.hidden;
 export function openStudy(t) {
   if (t) setTab(t, false);
   show('study'); $('#studyBtn').classList.add('on');
+  localStorage.removeItem('ib.stShut');
   if (localStorage.getItem('ib.stFull') === '1' && !panel.classList.contains('full')) setFull(true);
   dock();
   if (!focus) focus = here();
   render(true);
 }
-function closeStudy() { show('study', false); $('#studyBtn').classList.remove('on'); dock(); }
+// Computer mode opens Study at start-up (main.js) unless you closed it last time (ib.stShut).
+function closeStudy() { localStorage.setItem('ib.stShut', '1'); show('study', false); $('#studyBtn').classList.remove('on'); dock(); }
 // The panel never covers the page: on wide screens it sits beside it; when there isn't room for both side
 // by side (portrait tablet, phone) it takes the bottom part of the screen and the page shrinks above it.
 // Settings "Study panel" (ib.stDock): auto (by width), right or bottom; the header button swaps right/bottom.

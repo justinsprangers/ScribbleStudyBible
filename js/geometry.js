@@ -82,6 +82,16 @@ export function pathLength(p) {
   return L;
 }
 // A 2-point line from the stroke's start to (x, y); snaps level when nearly horizontal.
+// Word snap (phone highlights): edges = [[x0, x1], …] of the words on the line; a = where the stroke started,
+// b = where it is now. Returns [start, end] moved out to the edges of the words nearest a and b, in the
+// stroke's direction (left to right: start of a's word to end of b's word; right to left the other way round).
+export function snapSpan(edges, a, b) {
+  if (!edges.length) return [a, b];
+  const near = x => { let best = edges[0], bd = Infinity; for (const e of edges) { const d = x < e[0] ? e[0] - x : x > e[1] ? x - e[1] : 0; if (d < bd) { bd = d; best = e; } } return best; };
+  const ea = near(a), eb = near(b);
+  return b >= a ? [ea[0], eb[1]] : [ea[1], eb[0]];
+}
+
 export function lineTo(p, x, y, tol = 0.12) {
   if (Math.abs(y - p[1]) < Math.abs(x - p[0]) * tol) y = p[1];
   const pr = p.length > 3 ? p.filter((_, i) => i % 3 === 2).reduce((a, b) => a + b, 0) / (p.length / 3) : p[2];

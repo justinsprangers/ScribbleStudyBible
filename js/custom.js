@@ -1,5 +1,5 @@
 // Look-and-feel choices from Settings, all per device (localStorage), none of which move ink:
-// paper color, margin ruling, highlighter strength, red-letter color, handedness, and the top-bar button picker.
+// paper color, margin ruling, highlighter strength, red-letter color, handedness, and the top-bar button picker (Pick buttons…, always applied).
 // Colors live in style.css under :root[data-paper|data-hl|data-wj] (light and dark versions).
 import { $, esc, emit, hlEven, clearInkColors } from './core.js';
 
@@ -50,21 +50,20 @@ bindSelect('ruling', 'ruling', 'lines', v => {
 // Top bar "Pick buttons…": hides the buttons you switch off (Settings always stays).
 const BUTTONS = [
   ['back', 'Back (⮌)', '#backBtn'], ['nb', 'Notebook / translation', '#nbBtn'], ['turn', 'Previous / next chapter', '#prev, #next'],
-  ['search', 'Search box', '#searchForm'], ['hand', 'Hand (scroll / highlight)', '#fingerBtn'],
+  ['search', 'Search box', '#searchForm'],
   ['pen', 'Pen', '#tools [data-tool="pen"]'], ['hl', 'Highlighter', '#tools [data-tool="hl"]'], ['erase', 'Eraser', '#tools [data-tool="erase"]'],
   ['lasso', 'Lasso', '#tools [data-tool="lasso"]'], ['text', 'Text box', '#tools [data-tool="text"]'], ['note', 'Sticky note', '#tools [data-tool="note"]'],
   ['img', 'Picture', '#tools .imgbtn'], ['colors', 'Colors', '#swatches'], ['widths', 'Widths and straight line', '#widths, #toolExtra'],
   ['undo', 'Undo / redo', '#undo, #redo'], ['zoom', 'Zoom', '#zoom'], ['margin', 'Hide margin', '#marginBtn'], ['fs', 'Full screen', '#fs'],
-  ['read', 'Reading', '#readBtn'], ['stuff', 'My Stuff', '#stuffBtn'], ['study', 'Study', '#studyBtn'], ['layout', 'Layout switch', '#layoutBtn'], ['labels', 'Button labels', '#bar .nb span'],
+  ['read', 'Reading', '#readBtn'], ['stuff', 'My Stuff', '#stuffBtn'], ['study', 'Study', '#studyBtn'], ['layout', 'Layout adjustments', '#layoutBtn'], ['labels', 'Button labels', '#bar .nb span'],
 ];
 {
-  const box = $('#barPick'), style = document.createElement('style'), mode = $('#barMode');
+  const box = $('#barPick'), style = document.createElement('style'), btn = $('#barPickBtn');
   document.head.append(style);
   const hidden = () => { try { return JSON.parse(localStorage.getItem('ib.barHide')) || []; } catch (e) { return []; } };
   const apply = () => {
-    const on = mode.value === 'custom', hide = hidden();
-    box.hidden = !on;
-    style.textContent = on ? BUTTONS.filter(b => hide.includes(b[0])).map(b => b[2].split(', ').map(s => s + '{display:none!important}').join('')).join('') : '';
+    const hide = hidden();
+    style.textContent = BUTTONS.filter(b => hide.includes(b[0])).map(b => b[2].split(', ').map(s => s + '{display:none!important}').join('')).join('');
   };
   box.innerHTML = BUTTONS.map(([k, label]) => `<label class="set-row"><span><b>${esc(label)}</b></span><input type="checkbox" class="switch" data-bk="${k}"></label>`).join('');
   box.querySelectorAll('[data-bk]').forEach(c => {
@@ -74,6 +73,6 @@ const BUTTONS = [
       localStorage.setItem('ib.barHide', JSON.stringify([...h])); apply();
     };
   });
-  mode.addEventListener('change', apply);
+  btn.onclick = () => { box.hidden = !box.hidden; btn.setAttribute('aria-expanded', !box.hidden); };
   apply();
 }

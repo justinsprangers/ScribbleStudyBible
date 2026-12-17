@@ -4,27 +4,20 @@
 //   ib.stCompact  '1' (default): Study header in two short rows (tabs scroll sideways, icon-only buttons)
 //   ib.stW, ib.stH  Study panel width (px, beside the page) / height (share of the screen, at the bottom),
 //                 set by dragging its edge (#stGrip); removed = default size
-//   ib.palette    'bar' (default) | 'auto' | 'left' | 'right': pen tools in the top bar or a floating strip
+//   ib.palette    'bar' (default) | 'auto' | 'left' | 'right': pen tools in the top bar or docked in a strip
 //                 (#floatTools); 'auto' = the side away from your writing hand (ib.hand), so your hand doesn't cover it
 //   ib.fitText    '1': with the margin hidden, the text column fills the width (no size cap; viewer.layout)
 //   ib.density    'comfortable' (default) | 'compact': tighter panel lists (html[data-density])
-//   ib.layouts    your saved presets {name: {key: value}}; PRESETS are the built-in ones. The top bar's
-//                 Layout button (#layoutBtn) switches between them.
-// Phone mode (body.simple) keeps its own bar: no one-row, floating palette or auto-hide there.
-import { $, esc, emit, toast, ask, marginHidden } from './core.js';
+// The top bar's Layout button (#layoutBtn) opens the same options as a small menu for quick changes.
+// (v100–v111 also had Read/Study/Write presets and saved layouts; removed in v112 with the device modes.)
+// Phone mode (body.simple) keeps its own bar: no one-row, docked tools or auto-hide there.
+import { $, emit, toast } from './core.js';
 
 const KEYS = ['barRow', 'autoHide', 'stCompact', 'stW', 'stH', 'palette', 'fitText', 'density'];
 const get = k => localStorage.getItem('ib.' + k);
 const set = (k, v) => v == null || v === '' ? localStorage.removeItem('ib.' + k) : localStorage.setItem('ib.' + k, v);
 const cl = document.body.classList, root = document.documentElement;
 const simple = () => cl.contains('simple');
-
-export const PRESETS = {
-  Read: { barRow: 'one', autoHide: '1', stCompact: '1', palette: 'bar', fitText: '1', density: 'comfortable', margin: 'hidden' },
-  Study: { barRow: 'one', autoHide: '0', stCompact: '1', stW: '520', palette: 'bar', fitText: '0', density: 'compact', margin: 'shown' },
-  Write: { barRow: 'one', autoHide: '0', stCompact: '1', palette: 'auto', fitText: '0', density: 'comfortable', margin: 'shown' },
-};
-const saved = () => { try { return JSON.parse(get('layouts')) || {}; } catch (e) { return {}; } };
 
 // ---- apply everything from localStorage
 function apply() {
@@ -115,55 +108,33 @@ new MutationObserver(() => { if (simple() !== wasSimple) { wasSimple = simple();
   grip.ondblclick = () => { set('stW'); set('stH'); apply(); };
 }
 
-// ---- presets
-function current() {
-  const o = Object.fromEntries(KEYS.map(k => [k, get(k)]).filter(([, v]) => v != null));
-  o.margin = marginHidden() ? 'hidden' : 'shown';
-  return o;
-}
-export function applyPreset(p) {
-  for (const k of KEYS) set(k, p[k]);
-  if (p.margin && (p.margin === 'hidden') !== marginHidden()) $('#marginBtn').click();
-  apply();
-}
-const allPresets = () => ({ ...PRESETS, ...saved() });
-function presetChips() {
-  const mine = saved();
-  return Object.keys(allPresets()).map(n => `<span class="lpchip"><button class="mini" data-lp="${esc(n)}">${esc(n)}</button>${mine[n] ? `<button class="mini lpdel" data-lpdel="${esc(n)}" title="Delete this layout" aria-label="Delete ${esc(n)}">✕</button>` : ''}</span>`).join('');
-}
-function bindChips(box, after) {
-  box.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { applyPreset(allPresets()[b.dataset.lp]); toast(`Layout: ${b.dataset.lp}`); after && after(); });
-  box.querySelectorAll('[data-lpdel]').forEach(b => b.onclick = async () => {
-    if (!await ask(`Delete the layout "${b.dataset.lpdel}"?`, { ok: 'Delete' })) return;
-    const m = saved(); delete m[b.dataset.lpdel]; set('layouts', JSON.stringify(m)); renderPresets();
-  });
-}
-function renderPresets() {
-  const box = $('#lpList'); if (!box) return;
-  box.innerHTML = presetChips();
-  bindChips(box);
-}
-$('#lpSave').onclick = async () => {
-  const n = await ask('Name for this layout (your current settings, including the margin):', { input: '' });
-  if (!n || !n.trim()) return;
-  const m = saved(); m[n.trim()] = current(); set('layouts', JSON.stringify(m)); renderPresets(); toast('Layout saved');
-};
-// Top bar button: a small menu of layouts
+// ---- top bar Layout button: the options below as a small menu (phone: only the ones that apply there)
 {
   const menu = document.createElement('div');
   menu.id = 'layoutMenu'; menu.className = 'popmenu'; menu.hidden = true;
   document.body.append(menu);
+  const QUICK = [['palette', 'Pen tools', 1], ['autoHide', 'Hide the bar while reading', 1], ['barRow', 'Top bar', 1], ['fitText', 'Fit text to width', 0], ['density', 'Density', 0]];
+  const render = () => {
+    menu.innerHTML = '<p class="fine">Quick layout changes</p>' + QUICK.filter(q => !(q[2] && simple())).map(([k, label]) => {
+      const src = $(CTRL[k][0]);
+      return `<label class="qrow"><span>${label}</span>${src.type === 'checkbox' ? `<input type="checkbox" class="switch" data-q="${k}">` : `<select data-q="${k}">${src.innerHTML}</select>`}</label>`;
+    }).join('') + '<button class="mini" id="lpMore">All layout settings…</button>';
+    menu.querySelectorAll('[data-q]').forEach(el => {
+      const src = $(CTRL[el.dataset.q][0]);
+      if (el.type === 'checkbox') el.checked = src.checked; else el.value = src.value;
+      el.onchange = () => { if (el.type === 'checkbox') src.checked = el.checked; else src.value = el.value; src.dispatchEvent(new Event('change')); };
+    });
+    $('#lpMore').onclick = () => { menu.hidden = true; $('#menuBtn').click(); setTimeout(() => $('#set-layout').scrollIntoView(), 50); };
+  };
   $('#layoutBtn').onclick = e => {
     e.stopPropagation();
     if (!menu.hidden) { menu.hidden = true; return; }
-    menu.innerHTML = `<p class="fine">Switch layout</p><div class="lpbox">${presetChips().replace(/<button class="mini lpdel"[^>]*>✕<\/button>/g, '')}</div><button class="mini" id="lpMore">Layout settings…</button>`;
-    const r = $('#layoutBtn').getBoundingClientRect();
-    menu.style.top = r.bottom + 4 + 'px'; menu.style.left = Math.max(8, Math.min(r.left, innerWidth - 240)) + 'px';
+    render();
     menu.hidden = false;
-    bindChips(menu, () => menu.hidden = true);
-    $('#lpMore').onclick = () => { menu.hidden = true; $('#menuBtn').click(); setTimeout(() => $('#set-layout').scrollIntoView(), 50); };
+    const r = (simple() ? $('#moreBtn') : $('#layoutBtn')).getBoundingClientRect();
+    menu.style.top = r.bottom + 4 + 'px'; menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
   };
-  document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== $('#layoutBtn')) menu.hidden = true; });
+  document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#layoutBtn')) menu.hidden = true; });
 }
 
 // ---- Settings controls
@@ -181,7 +152,6 @@ for (const [k, [sel]] of Object.entries(CTRL)) {
 $('#hand').addEventListener('change', () => placeTools());   // 'auto' follows your writing hand
 $('#lyResetSize').onclick = () => { set('stW'); set('stH'); apply(); toast('Study panel back to its default size'); };
 
-renderPresets();
 apply();
 requestAnimationFrame(fitBar);
 // Re-check whenever the tools change width (tool switch shows Straight / text size, palette edits, fonts loading).

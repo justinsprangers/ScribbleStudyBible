@@ -1,8 +1,8 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL } from './core.js';
-import { hasScribble, segDist, bbox, pathLength } from './geometry.js';
+import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice } from './core.js';
+import { hasScribble, segDist, bbox, pathLength, snapSpan } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
 const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
@@ -25,6 +25,12 @@ t('Page layout', 'right margin: margin shown at the right edge', () => { const s
 t('Page layout', 'old items without a column get one from their middle', () => zoneOf({ bb: [10, 0, 100, 5] }) === 'm' && zoneOf({ bb: [400, 0, 600, 5] }) === 't' && zoneOf({ x: 380, w: 100 }) === 't');
 t('Page layout', 'below the text is one full-width area that never shifts', () => { const s = st.side, pg = { textEnd: 500 }; let ok = zoneAt(pg, 50, 600) === 'x' && zoneAt(pg, 50, 400) !== 'x' && ZONE.x[1] <= PAGE_W; for (const sd of ['left', 'right']) { st.side = sd; ok = ok && offX('x') === 0; } st.side = s; return ok; });
 t('Page layout', 'the column split on screen sits between margin and text', () => { const s = st.side; st.side = 'left'; const r = zoneAtScreen(410) === 'm' && zoneAtScreen(430) === 't'; st.side = s; return r; });
+
+// ---- device modes and the phone's word snap
+t('Device', 'mouse = computer, small touch screen = phone (also sideways), big touch screen = tablet', () => pickDevice({ short: 900, fine: true, hover: true }) === 'computer' && pickDevice({ short: 390, fine: false, hover: false }) === 'phone' && pickDevice({ short: 800, fine: false, hover: false }) === 'tablet' && pickDevice({ short: 1200, fine: true, hover: false }) === 'tablet');
+const WORDS = [[100, 140], [150, 200], [210, 260], [270, 300]];
+t('Highlighters', 'phone word snap: ends go out to whole words', () => eq(snapSpan(WORDS, 160, 230), [150, 260]) && eq(snapSpan(WORDS, 155, 158), [150, 200]));
+t('Highlighters', 'phone word snap: right-to-left and between words', () => eq(snapSpan(WORDS, 240, 120), [260, 100]) && eq(snapSpan(WORDS, 207, 267), [210, 300]) && eq(snapSpan([], 5, 9), [5, 9]));
 
 // ---- dark mode colors keep their hue (pink used to turn orange)
 const hueOf = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return ((h * 60) + 360) % 360; };

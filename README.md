@@ -51,15 +51,19 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
 
 ## Make it yours (Settings)
 
-Paper color (warm, white, gray, sepia; each has a dark version), margin ruling (lines, grid, dots or blank), highlighter strength and an *underline marker* style, red-letter color, left- or right-handed (moves the thumb eraser and scroll strip), which top-bar buttons show (Top bar → *Pick buttons…*), and whether Scribble opens where you left off or at today's reading. All of these are per device and none of them move your ink.
+Paper color (warm, white, gray, sepia; each has a dark version), margin ruling (lines, grid, dots or blank), highlighter strength and an *underline marker* style, red-letter color, left- or right-handed (moves the thumb eraser and scroll strip), which top-bar buttons show (*Pick buttons…*), and whether Scribble opens where you left off or at today's reading. All of these are per device and none of them move your ink.
 
-**Layout** (Settings → Layout, and the top bar's *Layout* button): one-row top bar (labels hidden; wraps if it still doesn't fit), hide the top bar while you scroll down the page, pen tools in the top bar or a floating strip (by default on the side away from your writing hand, from Settings → Writing → handedness) (⋯ folds it), *fit text to width* when the margin is hidden, a compact Study header, drag the Study panel's edge to resize it (double-tap the edge for the default), and Comfortable/Compact density for panel lists. *Layouts* switch all of these (and the margin) in one tap: Read, Study, Write, or save your own.
+**Layout** (Settings → Layout, and the top bar's *Layout* button): one-row top bar (labels hidden; wraps if it still doesn't fit), hide the top bar while you scroll down the page, pen tools in the top bar or docked in a strip at the side ("away from my writing hand" follows Settings → Writing → handedness) (⋯ folds it), *fit text to width* when the margin is hidden, a compact Study header, drag the Study panel's edge to resize it (double-tap the edge for the default), and Comfortable/Compact density for panel lists. The top bar's *Layout* button has the main ones as a quick menu.
 
-**Intro tour:** a new device gets a short step-through tour of these options the first time Scribble opens (it spotlights each button or setting; Layout presets can be tried right on the card). Replay it any time from Settings → Help & about → *Replay tour*.
+**Intro tour:** a new device gets a short step-through tour of these options the first time Scribble opens (it spotlights each button or setting, with steps for the device mode in use). Replay it any time from Settings → Help & about → *Replay tour*.
 
-## On a phone
+## Tablet, phone or computer
 
-The top bar is simpler on phones (Settings → *Top bar*: simple on phones, always simple, or everything). The **hand** button switches your finger between *Scroll* and *Highlight*. While it highlights, the highlighter, eraser, colors and undo show, and you scroll by dragging the strip at the side of the page (Settings → *Scroll strip* picks the side).
+Scribble sets itself up for the device it's on (Settings → *Device & touch* → *Device* to change it; Automatic picks Computer for a mouse or touchpad, Phone for a small touch screen, Tablet otherwise). Ink, highlights and typed notes sync and show on every device.
+
+- **Tablet** (the main one): every tool. The pen writes, your finger scrolls and pinches.
+- **Phone:** no pen. Your finger highlights; with the straight highlighter, highlights snap to the line and to whole words (Settings → Writing). Scroll with the strip at the side of the page (Settings → *Scroll strip* picks the side) or drag with two fingers. Study, Reading, My Stuff, margin, full screen, Layout and Settings are under **⋯ More**; the tools sit in their own row.
+- **Computer:** no pen. Type notes with the **T** text box (pick it, click in the margin). The Study panel opens beside the page (close it and it stays closed).
 
 ## Reading plans and tracker
 

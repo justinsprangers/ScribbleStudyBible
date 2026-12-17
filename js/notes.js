@@ -196,7 +196,7 @@ const pressureOf = e => e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
 
 body.addEventListener('pointerdown', e => {
   if (!open || !e.target.closest('.nsvg')) return;
-  if (e.pointerType === 'touch' && !$('#fingerDraw').checked) {   // finger scrolls the panel
+  if (e.pointerType === 'touch' && !document.body.classList.contains('fingerink')) {   // finger scrolls the panel
     swipe = { id: e.pointerId, y: e.clientY }; body.setPointerCapture(e.pointerId); return;
   }
   if (e.pointerType === 'mouse' && e.button !== 0) return;

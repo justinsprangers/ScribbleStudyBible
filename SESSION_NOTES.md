@@ -1,27 +1,31 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-16, v111, live on GitHub Pages)
+## Status (2026-12-17, v112, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
   - **Search:** Words, Topics, Meaning (on-device AI), Ink (your handwriting), Greek/Hebrew/Strong's.
   - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
   - **Sync and safety:** Firebase sync with conflict merge; Trash with Restore; automatic daily backups.
-  - **Look and devices:** full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); phone mode (simple bar, hand button Scroll/Highlight, scroll strip); dark mode, print/PDF, side by side, hide margin.
-- Self-test page (`test.html`, Settings → Help & about → Run self-test): 35 checks, all passing.
-- Intro tour (v111): first-run spotlight tour of layouts, top bar, pen tools, Study panel, density, paper/margin, highlighter, handedness, color key, touch and phone mode; *Replay tour* in Help & about. Tested in the preview at 1280x800 and phone size; not yet on the real tablet/phone.
+  - **Look and devices:** device modes Tablet / Phone / Computer (auto-detected, Settings override); full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); dark mode, print/PDF, side by side, hide margin.
+- Self-test page (`test.html`, Settings → Help & about → Run self-test): 38 checks, all passing.
+- Intro tour (v111, reworked v112 per device mode); *Replay tour* in Help & about.
+- **Not yet on real devices:** v111–v112 (tour, device modes, phone word snap, two-finger scroll while highlighting, More menu). Detection was only checked in the desktop emulator (touch tablet emulation isn't available there; Tablet tested via the override).
 - User tested v95–v106 on the tablet (all good) and confirmed the phone eraser works after v110.
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- Try the intro tour on the real tablet and phone (Settings → Help & about → Replay tour). Possible later: a second tour for the Study tabs and writing tools.
+- Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
+- Maybe later (user's idea): word snap on tablet/computer too.
 - Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
 
 ## Decisions
+- Device modes (2026-12-17, user's design): Tablet = primary, full UI; Phone = no pen, finger highlights by default, everything else kept (right-hand buttons under ⋯ More), scroll by strip + two fingers; Computer = no pen, typed text boxes with the T tool as before, Study open by default. Read/Study/Write and saved layouts removed; layout settings reset to defaults once (user chose reset). Docked pen tools stay as a setting.
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v112 (2026-12-17): device modes (Tablet/Phone/Computer, auto + override) replace layouts and the finger/pen switch; phone word snap, two-finger scroll while highlighting, ⋯ More menu; Layout button = quick adjustments; tour per mode; one-time reset of layout settings.
 - v111 (2026-12-16): intro tour (`tour.js`): spotlight steps over the real controls, Read/Study/Write tryable on the card, phone mode skips layout-only steps; shows once on new devices, Replay tour button.
 - 2026-12-16: wrap-up; status, next steps and the annotation-scheme decision recorded.
 - v110 (2026-12-15): color-key schemes (Simple with context, Inductive, SOAP, Topical, Literary); writing space in 5/10 lines, ½/1 page + trim, full width below the text (zone x); margin long-press menu; undo/redo jumps to off-screen change + back button; hold-to-straighten tolerates pen wobble; gap highlights go to the text. Phone eraser: user confirmed working after v110 (cause not pinned down; if it recurs, check whether erased ink comes back via sync union merge).
@@ -76,7 +80,7 @@
 - Nave's refs are KJV-based (a few off by one); Study-panel translations are matched by verse number.
 - Commentary data (~234 MB) is gitignored; missing books load live from bible.helloao.org.
 - Worker code can't be scripted into Cloudflare's editor: copy `worker/worker.js` to the clipboard (PowerShell `Set-Clipboard`), Ctrl+A / Ctrl+V in the editor, Deploy.
-- Testing in the preview: synthetic pen events need `setPointerCapture` stubbed; the preview pane is ~400 px wide, so it shows the simple (phone) bar unless the viewport is resized; preview storage can hold test reads (e.g. Romans 8 logged) that make plan tests look done.
+- Testing in the preview: synthetic pen events need `setPointerCapture` stubbed; the preview (mouse) auto-detects Computer; use the `mobile` viewport preset for Phone (it emulates touch) and Settings → Device for Tablet; preview storage can hold test reads (e.g. Romans 8 logged) that make plan tests look done.
 - Text pulled from web data can have malformed rows: read the last column, not a fixed index.
 - If the preview shows old files, the `scribble` server may have stopped and the service worker is serving its offline copy: `preview_list`, then restart it.
 - Search: Boolean operators (AND/OR/NOT) were offered and declined by the user. Close matches use one rule in Words, Ink and Mine.
