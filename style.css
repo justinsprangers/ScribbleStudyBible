@@ -187,8 +187,17 @@ body.simple #moreBtn { margin-left: auto; font-size: 18px; }
 body.simple #zoom, body.simple #thumbErase, body.simple #marginBtn, body.simple #fs, body.simple #readBtn,
 body.simple #stuffBtn, body.simple #studyBtn, body.simple #layoutBtn, body.simple #menuBtn { display: none; }
 body.simple #bar .nb { padding: 6px 8px; }
-body.simple #tools { order: 2; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+body.simple #tools { order: 2; flex-basis: 100%; flex-wrap: wrap; row-gap: 4px; justify-content: flex-start; }   /* phone: wrap to more rows, never scroll sideways */
 body.simple #tools > * { flex: none; }
+body.simple #undo, body.simple #redo { order: 1; }                 /* row 1: pen tools + undo/redo */
+body.simple #undo { margin-left: auto; }
+body.simple #swatches, body.simple #widths, body.simple #toolExtra { order: 2; }   /* row 2: colors, sizes */
+body.simple #bar { gap: 2px; }
+#nav .short, body.simple #nav .full { display: none; }   /* phone: short book names so More stays on the top row */
+body.simple #nav .short { display: inline; }
+body.simple #nav { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+body.simple #prev, body.simple #next, body.simple #backBtn, body.simple #searchBtn, body.simple #bar #moreBtn { padding-left: 5px; padding-right: 5px; }
+body.simple #bar { padding-left: 4px; padding-right: 4px; }
 #moreMenu { min-width: 180px; padding: 6px; }
 #moreMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; font-size: 15px; }
 #moreMenu button i { display: inline-flex; width: 22px; justify-content: center; font-style: normal; }

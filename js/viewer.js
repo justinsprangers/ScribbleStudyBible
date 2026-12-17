@@ -1,7 +1,7 @@
 // The scrolling view: chapter pages stacked in #doc (scaled as one), zoom, and moving between chapters.
 // Two modes: 'scroll' keeps a few chapters loaded around where you are and adds the next/previous one
 // as you near an edge; 'page' shows one chapter at a time.
-import { $, B, st, PAGE_W, MAX_W, GAP, prefs, on, emit, neighbor, refName, marginHidden } from './core.js';
+import { $, B, st, PAGE_W, MAX_W, GAP, prefs, on, emit, neighbor, refName, refShort, marginHidden } from './core.js';
 import { ChapterPage } from './page.js';
 
 export const scroller = $('#scroll');
@@ -86,7 +86,7 @@ function setCurrent(p) {
   current = p;
   st.b = p.b; st.c = p.c;
   localStorage.setItem('ib.pos', JSON.stringify({ b: p.b, c: p.c }));
-  $('#nav').textContent = refName(p.b, p.c);
+  $('#nav').innerHTML = `<span class="full">${refName(p.b, p.c)}</span><span class="short">${refShort(p.b, p.c)}</span>`;
   document.title = `${refName(p.b, p.c)} · Scribble`;
   emit('chapter', p);
 }
