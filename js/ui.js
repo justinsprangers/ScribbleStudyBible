@@ -294,12 +294,27 @@ $('#helpBtn').onclick = () => { show('menu', false); show('help'); };
 
 // ---- book / chapter picker
 $('#nav').onclick = () => { pickBooks(); show('picker'); };
+// Books screen: compact tiles (abbreviation + chapter count), colored by genre (GENRES, first book code of each
+// run; colors .gn-<key> in style.css, light and dark). Full name in the tooltip / for screen readers.
+const GENRES = [['law', 'Law', 'GEN'], ['hist', 'History', 'JOS'], ['wis', 'Wisdom and poetry', 'JOB'], ['maj', 'Major prophets', 'ISA'],
+  ['min', 'Minor prophets', 'HOS'], ['gosp', 'Gospels', 'MAT'], ['hist', 'History', 'ACT'], ['paul', 'Paul\'s letters', 'ROM'],
+  ['gen', 'General letters', 'HEB'], ['maj', 'Prophecy', 'REV']];
+const ABBR = { GEN: 'Gen', EXO: 'Exod', LEV: 'Lev', NUM: 'Num', DEU: 'Deut', JOS: 'Josh', JDG: 'Judg', RUT: 'Ruth', '1SA': '1 Sam', '2SA': '2 Sam',
+  '1KI': '1 Kgs', '2KI': '2 Kgs', '1CH': '1 Chr', '2CH': '2 Chr', EZR: 'Ezra', NEH: 'Neh', EST: 'Esth', JOB: 'Job', PSA: 'Ps', PRO: 'Prov',
+  ECC: 'Eccl', SNG: 'Song', ISA: 'Isa', JER: 'Jer', LAM: 'Lam', EZK: 'Ezek', DAN: 'Dan', HOS: 'Hos', JOL: 'Joel', AMO: 'Amos', OBA: 'Obad',
+  JON: 'Jonah', MIC: 'Mic', NAM: 'Nah', HAB: 'Hab', ZEP: 'Zeph', HAG: 'Hag', ZEC: 'Zech', MAL: 'Mal', MAT: 'Matt', MRK: 'Mark', LUK: 'Luke',
+  JHN: 'John', ACT: 'Acts', ROM: 'Rom', '1CO': '1 Cor', '2CO': '2 Cor', GAL: 'Gal', EPH: 'Eph', PHP: 'Phil', COL: 'Col', '1TH': '1 Thess',
+  '2TH': '2 Thess', '1TI': '1 Tim', '2TI': '2 Tim', TIT: 'Titus', PHM: 'Phlm', HEB: 'Heb', JAS: 'Jas', '1PE': '1 Pet', '2PE': '2 Pet',
+  '1JN': '1 John', '2JN': '2 John', '3JN': '3 John', JUD: 'Jude', REV: 'Rev' };
+const genreOf = i => { let g = GENRES[0]; for (const x of GENRES) if (B.findIndex(b => b.code === x[2]) <= i) g = x; return g; };
 function pickBooks() {
   $('#pickTitle').textContent = 'Books';
-  const btn = (b, i) => `<button data-b="${i}" class="${i >= NT_START ? 'nt' : ''}">${b.name}</button>`;
-  $('#pickBody').innerHTML =
-    `<h4>Old Testament</h4><div class="grid">${B.slice(0, NT_START).map(btn).join('')}</div>` +
-    `<h4>New Testament</h4><div class="grid">${B.slice(NT_START).map((b, i) => btn(b, i + NT_START)).join('')}</div>`;
+  const seen = new Set(), legend = GENRES.filter(([k]) => !seen.has(k) && seen.add(k))
+    .map(([k, label]) => `<span class="gn-${k}">${label === 'Major prophets' ? 'Prophets / prophecy' : label}</span>`).join('');
+  const tile = (b, i) => { const [k, label] = genreOf(i); return `<button data-b="${i}" class="btile gn-${k}${i === st.b ? ' cur' : ''}" title="${esc(b.name)} · ${label} · ${b.ch.length} chapter${b.ch.length === 1 ? '' : 's'}" aria-label="${esc(b.name)}"><b>${ABBR[b.code] || esc(b.name)}</b><i>${b.ch.length}</i></button>`; };
+  $('#pickBody').innerHTML = `<div class="glegend">${legend}</div>` +
+    `<h4>Old Testament</h4><div class="bgrid">${B.slice(0, NT_START).map(tile).join('')}</div>` +
+    `<h4>New Testament</h4><div class="bgrid">${B.slice(NT_START).map((b, i) => tile(b, i + NT_START)).join('')}</div>`;
   $('#pickBody').querySelectorAll('[data-b]').forEach(el => el.onclick = () => pickChapter(+el.dataset.b));
 }
 function pickChapter(b) {
