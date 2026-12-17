@@ -32,7 +32,12 @@ export function parsePassages(text) {
   }
   return out;
 }
+// A sermon page has its Text (the passage preached, `text`) and Related verses (`refs`). Pages from before v115
+// have only `refs`, which then counts as the text. Markers go beside the text only; related verses are links.
 const passagesOf = s => s._p || (s._p = parsePassages(s.refs != null ? s.refs : (s.passages || []).join('; ')));
+const hasText = s => !!(s.text && s.text.trim());
+const textOf = s => hasText(s) ? (s._t || (s._t = parsePassages(s.text))) : passagesOf(s);
+const relatedOf = s => hasText(s) ? passagesOf(s) : [];
 
 // ---- markers on the page: one per sermon, in the narrow gap right at the text's edge (never on the margin's
 // writing area: margin 0-400, text 440-1040 on the left layout; text 40-640, margin 680+ on the right), at the passage's
@@ -40,7 +45,7 @@ const passagesOf = s => s._p || (s._p = parsePassages(s.refs != null ? s.refs : 
 markSources.push((b, c) => {
   const out = [];
   const add = (s, mine) => {
-    for (const p of passagesOf(s)) {
+    for (const p of textOf(s)) {
       if (p.b !== b || c < p.c || c > p.c2) continue;
       const v = c === p.c && p.v ? p.v : 1;
       const i = out.filter(o => o.v === v).length;
@@ -74,8 +79,8 @@ export async function loadSermons() {
   linked = (bn && bn.sermons) || [];
   refresh();
 }
-const plain = s => ({ id: s.id, title: s.title, date: s.date, speaker: s.speaker, church: s.church, refs: s.refs, t: s.t, s: s.s, h: s.h, updated: Date.now() });
-const blank = s => !s.title.trim() && !s.refs.trim() && !s.t.trim() && !s.s.length;
+const plain = s => ({ id: s.id, title: s.title, date: s.date, speaker: s.speaker, church: s.church, series: s.series || '', text: s.text || '', refs: s.refs, t: s.t, s: s.s, h: s.h, updated: Date.now() });
+const blank = s => !s.title.trim() && !(s.text || '').trim() && !s.refs.trim() && !s.t.trim() && !s.s.length;
 let saveT;
 function saveSoon(s) { clearTimeout(saveT); saveT = setTimeout(() => saveNow(s), 600); }
 async function saveNow(s) {
@@ -86,7 +91,7 @@ async function saveNow(s) {
 
 export function newSermon() {
   const last = sermons.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
-  const s = { id: Date.now().toString(36), title: '', date: today(), speaker: '', church: last ? last.church : '', refs: '', t: '', s: [], h: 1400 };
+  const s = { id: Date.now().toString(36), title: '', date: today(), speaker: '', church: last ? last.church : '', series: '', text: '', refs: '', t: '', s: [], h: 1400 };
   sermons.push(s);
   openSermon(s);
 }
@@ -99,18 +104,27 @@ export function openSermon(s) {
       el.innerHTML = `<input class="stitle" placeholder="Title" value="${esc(s.title)}">
         <div class="srow2"><label>Date <input type="date" class="sdate" value="${esc(s.date || '')}"></label>
           <label>Speaker <input class="sspeaker" value="${esc(s.speaker || '')}"></label>
-          <label>Church <input class="schurch" value="${esc(s.church || '')}"></label></div>
-        <label class="sref">Passages <input class="srefs" placeholder="e.g. John 3:1-21; Romans 5:8" value="${esc(s.refs || '')}"></label>
-        <div class="spass"></div>`;
+          <label>Church <input class="schurch" value="${esc(s.church || '')}"></label>
+          <label>Series <input class="sseries" value="${esc(s.series || '')}"></label></div>
+        <label class="sref">Text <input class="stext" placeholder="Passage preached, e.g. Luke 24:13-53" value="${esc(s.text || '')}"></label>
+        <div class="spass stp"></div>
+        <label class="sref">Related verses <input class="srefs" placeholder="e.g. John 3:16; Romans 5:8" value="${esc(s.refs || '')}"></label>
+        <div class="spass srp"></div>`;
+      const chipRow = (sel, ps, raw, empty) => {
+        const box = el.querySelector(sel);
+        box.innerHTML = ps.map((p, i) => `<button class="chip" data-i="${i}">${esc(p.label)}</button>`).join('') ||
+          (raw.trim() ? '<span class="fine">Couldn\'t read those references. Use the form "John 3:1-21; Romans 5:8".</span>' : `<span class="fine">${empty}</span>`);
+        box.querySelectorAll('.chip').forEach(b => b.onclick = () => { const p = ps[+b.dataset.i]; openAt(p.b, p.c, p.v || null); });
+      };
       const chips = () => {
-        const ps = passagesOf(s);
-        el.querySelector('.spass').innerHTML = ps.map((p, i) => `<button class="chip" data-i="${i}">${esc(p.label)}</button>`).join('') ||
-          (s.refs.trim() ? '<span class="fine">Couldn\'t read those references. Use the form "John 3:1-21; Romans 5:8".</span>' : '<span class="fine">The sermon is marked beside each passage in your Bible.</span>');
-        el.querySelectorAll('.spass .chip').forEach(b => b.onclick = () => { const p = ps[+b.dataset.i]; openAt(p.b, p.c, p.v || null); });
+        delete s._p; delete s._t;
+        chipRow('.stp', hasText(s) ? textOf(s) : [], s.text || '', 'The sermon is marked beside its text in your Bible.');
+        chipRow('.srp', hasText(s) ? relatedOf(s) : passagesOf(s), s.refs || '', 'Other verses it mentions (links only).');
       };
       const bind = (cls, key, after) => el.querySelector(cls).addEventListener('input', e => { s[key] = e.target.value; saveSoon(s); if (after) after(); });
-      bind('.stitle', 'title'); bind('.sdate', 'date'); bind('.sspeaker', 'speaker'); bind('.schurch', 'church');
-      let rt; bind('.srefs', 'refs', () => { delete s._p; chips(); clearTimeout(rt); rt = setTimeout(refresh, 500); });
+      bind('.stitle', 'title'); bind('.sdate', 'date'); bind('.sspeaker', 'speaker'); bind('.schurch', 'church'); bind('.sseries', 'series');
+      let rt; const refsChanged = () => { chips(); clearTimeout(rt); rt = setTimeout(refresh, 500); };
+      bind('.stext', 'text', refsChanged); bind('.srefs', 'refs', refsChanged);
       chips();
       if (blank(s)) setTimeout(() => el.querySelector('.stitle').focus(), 50);
     },
@@ -169,10 +183,33 @@ function openLinked(s) {
 export function sermonList(q) {
   q = (q || '').toLowerCase().trim();
   const all = [...sermons.map(s => ({ s, mine: true })), ...linked.map(s => ({ s, mine: false }))]
-    .filter(({ s }) => !q || [s.title, s.speaker, s.church, s.series, s.date, s.refs, (s.passages || []).join(' '), s.t, s.notes].join(' ').toLowerCase().includes(q));
+    .filter(({ s }) => !q || [s.title, s.speaker, s.church, s.series, s.date, s.text, s.refs, (s.passages || []).join(' '), s.t, s.notes].join(' ').toLowerCase().includes(q));
   return all.sort((a, b) => (b.s.date || '').localeCompare(a.s.date || ''));
 }
 export const openItem = it => it.mine ? openSermon(it.s) : openLinked(it.s);
-export const passageLabels = s => passagesOf(s).map(p => p.label).join('; ');
+export const passageLabels = s => textOf(s).map(p => p.label).join('; ');
+
+// ---- import a file of sermons: {sermons: [{date, church, speaker, title, series, text, refs, notes}]}
+// Adds only; a sermon with the same date, church and text as one you already have is skipped, so it's safe to
+// run twice. Returns {added, skipped}.
+export async function importSermons(json) {
+  const list = Array.isArray(json) ? json : json && json.sermons;
+  if (!Array.isArray(list)) throw new Error('No "sermons" list in that file');
+  const norm = x => String(x || '').trim().toLowerCase();
+  const sig = s => [norm(s.date), norm(s.church), norm(s.text || s.refs)].join('|');
+  const have = new Set(sermons.map(sig));
+  let added = 0, skipped = 0, n = 0;
+  const base = Date.now();
+  for (const x of list) {
+    const s = { id: (base + n++).toString(36), title: String(x.title || ''), date: String(x.date || ''), speaker: String(x.speaker || ''),
+      church: String(x.church || ''), series: String(x.series || ''), text: String(x.text || ''), refs: String(x.refs || ''),
+      t: String(x.notes != null ? x.notes : x.t || ''), s: [], h: 1400 };
+    if (blank(s) || have.has(sig(s))) { skipped++; continue; }
+    have.add(sig(s)); sermons.push(s); added++;
+    await putMeta('_sermon/' + s.id, plain(s));
+  }
+  refresh();
+  return { added, skipped };
+}
 
 loadSermons().then(() => { if (isLinked()) syncLinked(false); });

@@ -432,7 +432,7 @@ async function mineSearch(q) {
   const bookIx = Object.fromEntries(B.map((b, i) => [b.code, i]));
   for (const [key, rec] of Object.entries(all)) {
     if (!rec) continue;
-    if (key.startsWith('_sermon/')) { const sc = match([rec.title, rec.speaker, rec.church, rec.refs, rec.t].join(' ')); if (sc) out.sermons.push({ sc, kind: 'sermon', id: rec.id, label: rec.title || 'Sermon', sub: [rec.date, rec.speaker].filter(Boolean).join(' · '), snippet: snip(rec.t || rec.title) }); continue; }
+    if (key.startsWith('_sermon/')) { const sc = match([rec.title, rec.speaker, rec.church, rec.series, rec.text, rec.refs, rec.t].join(' ')); if (sc) out.sermons.push({ sc, kind: 'sermon', id: rec.id, label: rec.title || 'Sermon', sub: [rec.date, rec.speaker].filter(Boolean).join(' · '), snippet: snip(rec.t || rec.title) }); continue; }
     const m = key.match(/^(?:(.+)\/)?([1-3A-Z]{3})\.(\d+)$/);
     if (!m || bookIx[m[2]] == null) continue;
     const b = bookIx[m[2]], c = +m[3] - 1, nb = m[1] || 'main';

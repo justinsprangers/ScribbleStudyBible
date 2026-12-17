@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-17, v114, live on GitHub Pages)
+## Status (2026-12-17, v115, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,16 +15,19 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- Sermons take over from BibleNotes (decided 2026-12-17): import the photo backlog (file kept outside the repo, private), then move BibleNotes' own Sermon notes over once and drop the BibleNotes link + its Sermon type. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
 - Maybe later (user's idea): word snap on tablet/computer too.
 - Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
 
 ## Decisions
+- Sermons (2026-12-17): Scribble owns sermon notes; BibleNotes stays the library for everything else (books, resources, topical). Fields from paper notes: date, church, speaker, title, series, Text (passage preached → page marker), related verses (links only), notes typed as written with [?] for unclear words. Photos are not kept (space). Reading photos = AI one-off; no in-app OCR (handwriting + layout too unreliable).
 - Device modes (2026-12-17, user's design): Tablet = primary, full UI; Phone = no pen, finger highlights by default, everything else kept (right-hand buttons under ⋯ More), scroll by strip + two fingers; Computer = no pen, typed text boxes with the T tool as before, Study open by default. Read/Study/Write and saved layouts removed; layout settings reset to defaults once (user chose reset). Docked pen tools stay as a setting.
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v115 (2026-12-17): sermon pages get Text (marked in the Bible) vs Related verses (links), a Series field, and My Stuff → Sermons → Import… (JSON, skips duplicates).
 - v114 (2026-12-17): chapter/verse picker in the book's genre color; key chips look like the tiles; hover (tap on touch) a key to fade the other genres.
 - v113 (2026-12-17): Books screen redesigned (user picked mockup C of 4): genre-colored compact tiles with abbreviations and chapter counts, legend, current book outlined. Whole Bible fits on a tablet screen; on a phone 4 per row (scrolls a little).
 - v112 (2026-12-17): device modes (Tablet/Phone/Computer, auto + override) replace layouts and the finger/pen switch; phone word snap, two-finger scroll while highlighting, ⋯ More menu; Layout button = quick adjustments; tour per mode; one-time reset of layout settings.
