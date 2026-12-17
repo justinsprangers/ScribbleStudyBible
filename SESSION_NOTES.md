@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- Sermons take over from BibleNotes (decided 2026-12-17): import the photo backlog (file kept outside the repo, private), then move BibleNotes' own Sermon notes over once and drop the BibleNotes link + its Sermon type. Optional later: photo attach + Extract with the user's own API key.
+- Sermons take over from BibleNotes (decided 2026-12-17): import the photo backlog (file kept outside the repo, private), BibleNotes' 8 Sermon notes are ready as an import file in BibleNotes (user imports via Sermons → Import…); then drop the BibleNotes link + its Sermon type. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
 - Maybe later (user's idea): word snap on tablet/computer too.
 - Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
