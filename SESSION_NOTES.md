@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-17, v113, live on GitHub Pages)
+## Status (2026-12-17, v114, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages and the BibleNotes link.
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -25,6 +25,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v114 (2026-12-17): chapter/verse picker in the book's genre color; key chips look like the tiles; hover (tap on touch) a key to fade the other genres.
 - v113 (2026-12-17): Books screen redesigned (user picked mockup C of 4): genre-colored compact tiles with abbreviations and chapter counts, legend, current book outlined. Whole Bible fits on a tablet screen; on a phone 4 per row (scrolls a little).
 - v112 (2026-12-17): device modes (Tablet/Phone/Computer, auto + override) replace layouts and the finger/pen switch; phone word snap, two-finger scroll while highlighting, ⋯ More menu; Layout button = quick adjustments; tour per mode; one-time reset of layout settings.
 - v111 (2026-12-16): intro tour (`tour.js`): spotlight steps over the real controls, Read/Study/Write tryable on the card, phone mode skips layout-only steps; shows once on new devices, Replay tour button.

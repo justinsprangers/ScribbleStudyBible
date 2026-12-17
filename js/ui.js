@@ -310,17 +310,31 @@ const genreOf = i => { let g = GENRES[0]; for (const x of GENRES) if (B.findInde
 function pickBooks() {
   $('#pickTitle').textContent = 'Books';
   const seen = new Set(), legend = GENRES.filter(([k]) => !seen.has(k) && seen.add(k))
-    .map(([k, label]) => `<span class="gn-${k}">${label === 'Major prophets' ? 'Prophets / prophecy' : label}</span>`).join('');
+    .map(([k, label]) => `<button class="gkey gn-${k}" data-g="${k}" aria-pressed="false">${label === 'Major prophets' ? 'Prophets / prophecy' : label}</button>`).join('');
   const tile = (b, i) => { const [k, label] = genreOf(i); return `<button data-b="${i}" class="btile gn-${k}${i === st.b ? ' cur' : ''}" title="${esc(b.name)} · ${label} · ${b.ch.length} chapter${b.ch.length === 1 ? '' : 's'}" aria-label="${esc(b.name)}"><b>${ABBR[b.code] || esc(b.name)}</b><i>${b.ch.length}</i></button>`; };
   $('#pickBody').innerHTML = `<div class="glegend">${legend}</div>` +
     `<h4>Old Testament</h4><div class="bgrid">${B.slice(0, NT_START).map(tile).join('')}</div>` +
     `<h4>New Testament</h4><div class="bgrid">${B.slice(NT_START).map((b, i) => tile(b, i + NT_START)).join('')}</div>`;
   $('#pickBody').querySelectorAll('[data-b]').forEach(el => el.onclick = () => pickChapter(+el.dataset.b));
+  // The key: hover (or tap, which sticks until tapped again) shows which books are in that genre; the rest fade.
+  const body = $('#pickBody'), keys = body.querySelectorAll('[data-g]');
+  let pinned = null;
+  const mark = g => {
+    body.classList.toggle('gfocus', !!g);
+    body.querySelectorAll('.btile').forEach(t => t.classList.toggle('gon', !!g && t.classList.contains('gn-' + g)));
+    keys.forEach(k => k.classList.toggle('gon', k.dataset.g === g));
+  };
+  keys.forEach(k => {
+    k.onpointerenter = e => { if (e.pointerType === 'mouse') mark(k.dataset.g); };
+    k.onpointerleave = e => { if (e.pointerType === 'mouse') mark(pinned); };
+    k.onfocus = () => mark(k.dataset.g); k.onblur = () => mark(pinned);
+    k.onclick = () => { pinned = pinned === k.dataset.g ? null : k.dataset.g; keys.forEach(x => x.setAttribute('aria-pressed', x.dataset.g === pinned)); mark(pinned); };
+  });
 }
 function pickChapter(b) {
   if (B[b].ch.length === 1) return pickVerse(b, 0, false);
   $('#pickTitle').textContent = B[b].name;
-  $('#pickBody').innerHTML = `<button class="pback">‹ Books</button><div class="grid nums">${B[b].ch.map((_, i) => `<button data-c="${i}">${i + 1}</button>`).join('')}</div>`;
+  $('#pickBody').innerHTML = `<button class="pback">‹ Books</button><div class="grid nums gn-${genreOf(b)[0]}">${B[b].ch.map((_, i) => `<button data-c="${i}">${i + 1}</button>`).join('')}</div>`;
   $('#pickBody').querySelector('.pback').onclick = pickBooks;
   $('#pickBody').querySelectorAll('[data-c]').forEach(el => el.onclick = () => pickVerse(b, +el.dataset.c, true));
 }
@@ -332,7 +346,7 @@ function pickVerse(b, c, back) {
   $('#pickTitle').textContent = refName(b, c);
   $('#pickBody').innerHTML = `<div class="prow">${back ? '<button class="pback">‹ Chapters</button>' : '<button class="pback">‹ Books</button>'}
       <button class="pchap">Go to the start of ${esc(refName(b, c))}</button></div>
-    <h4>Or pick a verse</h4><div class="grid nums">${list.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
+    <h4>Or pick a verse</h4><div class="grid nums gn-${genreOf(b)[0]}">${list.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
   $('#pickBody').querySelector('.pback').onclick = () => back ? pickChapter(b) : pickBooks();
   $('#pickBody').querySelector('.pchap').onclick = () => { show('picker', false); open(b, c); };
   $('#pickBody').querySelectorAll('[data-v]').forEach(el => el.onclick = () => { show('picker', false); open(b, c, +el.dataset.v); });
