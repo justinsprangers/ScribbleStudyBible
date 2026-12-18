@@ -2,7 +2,7 @@
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
 import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
-import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, snapSpan } from './geometry.js';
+import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, snapSpan, inset } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
@@ -65,7 +65,7 @@ scroller.addEventListener('pointerdown', e => {
     const lineY = page.lineMidAt(y), dx = offX('t');
     cur._words = lineY == null ? [] : page.wordEdgesAt(lineY).map(([a, b]) => [a - dx, b - dx]);
     cur._x0 = cur.p[0];
-    if (cur._words.length) cur.p[0] = r1(snapSpan(cur._words, cur._x0, cur._x0)[0]);
+    if (cur._words.length) cur.p[0] = r1(inset(snapSpan(cur._words, cur._x0, cur._x0), cur.w)[0]);
   }
   if (e.pointerType === 'touch') { cur._tid = e.pointerId; cur._tf = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
   cur._page = page; page.busy = true;
@@ -93,7 +93,7 @@ scroller.addEventListener('pointermove', e => {
   if ((cur.t === 'hl' && st.hlStraight) || cur.straight) {   // straight: start point -> current point
     const [sx, sy] = page.toPage(e);
     if (cur._words && cur._words.length) {                  // phone word snap: both ends on word edges
-      const [a, b] = snapSpan(cur._words, cur._x0, clampX(sx - offX(cur.z), cur.z));
+      const [a, b] = inset(snapSpan(cur._words, cur._x0, clampX(sx - offX(cur.z), cur.z)), cur.w);
       cur.p[0] = r1(a);
       cur.p = lineTo(cur.p, b, cur.snapY, 0.21);
       if (!liveRq) liveRq = requestAnimationFrame(drawLive);
@@ -255,7 +255,7 @@ function eraseHit(cx, cy) {
 
 // Lasso edits: {page, edit: [{s, before, after}]} (move, resize, recolor) and {page, adds: [...]} (copy).
 function redraw(page, s) { const el = els.get(s); if (el) el.remove(); page.addStrokeEl(s); }
-function applyEdit(op, which) { for (const e of op.edit) { Object.assign(e.s, e[which]); delete e.s.vs; redraw(op.page, e.s); } op.page.changed(); op.page.fit(); }
+function applyEdit(op, which) { for (const e of op.edit) { Object.assign(e.s, e[which]); delete e.s.vs; delete e.s.q; redraw(op.page, e.s); } op.page.changed(); op.page.fit(); }
 
 export function undo() {
   emit('lassoClear');

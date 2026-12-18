@@ -2,7 +2,7 @@
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
 import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice } from './core.js';
-import { hasScribble, segDist, bbox, pathLength, snapSpan } from './geometry.js';
+import { hasScribble, segDist, bbox, pathLength, snapSpan, inset } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
 const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
@@ -31,6 +31,7 @@ t('Device', 'mouse = computer, small touch screen = phone (also sideways), big t
 const WORDS = [[100, 140], [150, 200], [210, 260], [270, 300]];
 t('Highlighters', 'phone word snap: ends go out to whole words', () => eq(snapSpan(WORDS, 160, 230), [150, 260]) && eq(snapSpan(WORDS, 155, 158), [150, 200]));
 t('Highlighters', 'phone word snap: right-to-left and between words', () => eq(snapSpan(WORDS, 240, 120), [260, 100]) && eq(snapSpan(WORDS, 207, 267), [210, 300]) && eq(snapSpan([], 5, 9), [5, 9]));
+t('Highlighters', 'square ends: word-snapped ends pulled in by half the width', () => eq(inset([150, 260], 22), [161, 249]) && eq(inset([260, 100], 22), [249, 111]) && eq(inset([150, 160], 22), [155, 155]));
 
 // ---- dark mode colors keep their hue (pink used to turn orange)
 const hueOf = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return ((h * 60) + 360) % 360; };

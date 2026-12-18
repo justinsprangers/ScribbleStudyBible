@@ -130,7 +130,7 @@ function thumb(strokes) {
   }
   const w = Math.max(x1 - x0, 20), h = Math.max(y1 - y0, 20), k = Math.min(0.6, 240 / w, 90 / h);
   const paths = strokes.map(s => s.t === 'hl'
-    ? `<path d="${strokeD(s)}" fill="none" stroke="${inkColor(s.c, true)}" stroke-width="${s.w}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`
+    ? `<path d="${strokeD(s)}" fill="none" stroke="${inkColor(s.c, true)}" stroke-width="${s.w}" stroke-linecap="square" stroke-linejoin="round" opacity=".55"/>`
     : `<path d="${strokeD(s)}" fill="${inkColor(s.c)}"/>`).join('');
   return `<svg class="ithumb" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" width="${Math.round(w * k)}" height="${Math.round(h * k)}">${paths}</svg>`;
 }
@@ -144,6 +144,14 @@ const pickTr = () => { const p = localStorage.getItem('ib.stuffTr') || 'auto'; r
 const trFor = nb => { const p = pickTr(); return textOf(p === 'auto' ? nb.tr : p); };
 const strip = h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 let trBooks = new Map();   // 'tr:b' -> book
+// Just the words you marked in verse v (s.q, saved by page.js), when every stroke on the text has them and
+// the list shows the translation you marked them in; otherwise null and the whole verse is shown.
+function marked(strokes, v, sameTr) {
+  const onText = strokes.filter(s => !inMargin(s));
+  if (!sameTr || !onText.length || onText.some(s => !s.q)) return null;
+  const bits = [...new Set(onText.flatMap(s => s.q.filter(x => x[0] === v).map(x => x[1])))];
+  return bits.length ? bits.join(' … ') : null;
+}
 const vtext = (tr, b, c, v) => tr === 'bsb' ? verseText(b, c + 1, v) : strip(((trBooks.get(tr + ':' + b) || [])[c] || [])[v - 1] || '');
 
 async function renderNotes() {
@@ -182,7 +190,7 @@ async function renderNotes() {
       used.add(s.c);
     }
     const items = [
-      ...[...byVerse].map(([v, strokes]) => ({ kind: 'ink', v, strokes, colors: new Set(strokes.map(s => s.c)), text: (v && vtext(tr, b, c, v)) || '' })),
+      ...[...byVerse].map(([v, strokes]) => ({ kind: 'ink', v, strokes, colors: new Set(strokes.map(s => s.c)), text: (v && vtext(tr, b, c, v)) || '', shown: marked(strokes, v, tr === nb.tr) })),
       ...(kinds.has('write') ? r.imgs || [] : []).filter(im => im.ink).map(im => ({ kind: 'img', v: im.a ? +im.a.v : 0, id: im.id, text: (im.a && vtext(tr, b, c, +im.a.v)) || '', colors: new Set() })),
       ...(kinds.has('text') ? r.texts || [] : []).map(t => { used.add(t.c); return { kind: 'text', v: t.a ? +t.a.v : 0, text: t.t, colors: new Set([t.c]) }; }),
       ...(kinds.has('note') ? r.notes || [] : []).map(n => ({ kind: 'note', v: n.a ? +n.a.v : 0, text: n.t || (n.s.length ? '(handwritten)' : ''), id: n.id, colors: new Set() })),
@@ -205,7 +213,7 @@ async function renderNotes() {
     const hlc = (onText.find(s => s.t === 'hl') || {}).c, penc = (onText.find(s => s.t === 'pen') || {}).c;
     const style = [hlc ? `background:${inkColor(hlc, true)}` : '', penc ? `text-decoration:underline ${inkColor(penc)} 2px` : ''].filter(Boolean).join(';');
     const names = [...it.colors].map(colorName).filter(Boolean);
-    return `${margin.length ? thumb(margin) : ''}<span class="fine">${it.v ? 'v' + it.v : 'ink'}</span> <span class="vt"${style ? ` style="${style}"` : ''}>${hl(cut(it.text))}</span>${names.length ? ` <span class="cname">${names.map(hl).join(', ')}</span>` : ''}`;
+    return `${margin.length ? thumb(margin) : ''}<span class="fine">${it.v ? 'v' + it.v : 'ink'}</span> <span class="vt"${style ? ` style="${style}"` : ''}>${hl(cut(it.shown || it.text))}</span>${names.length ? ` <span class="cname">${names.map(hl).join(', ')}</span>` : ''}`;
   };
   // color categories: tap to filter; "Name colors" to label them
   const chips = allColors(used).filter(c => used.has(c) || colorName(c) || namingColors).map(c =>

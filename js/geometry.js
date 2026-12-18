@@ -68,7 +68,7 @@ export function makePath(s, live) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   if (s.t === 'hl') {
     el.setAttribute('fill', 'none'); el.setAttribute('stroke', inkColor(s.c, true)); el.setAttribute('stroke-width', s.w);
-    el.setAttribute('stroke-linecap', 'round'); el.setAttribute('stroke-linejoin', 'round');
+    el.setAttribute('stroke-linecap', 'square'); el.setAttribute('stroke-linejoin', 'round');   // flat ends, like a chisel-tip highlighter
   } else el.setAttribute('fill', inkColor(s.c));
   if (!live) el.setAttribute('d', strokeD(s));
   return el;
@@ -92,6 +92,12 @@ export function snapSpan(edges, a, b) {
   return b >= a ? [ea[0], eb[1]] : [ea[1], eb[0]];
 }
 
+// Square highlighter ends reach half the width past the stroke's ends: pull word-snapped ends in by that much
+// so the color stops at the word's edges (a word narrower than the pen gets a centered dab).
+export function inset([a, b], w) {
+  const h = w / 2, d = b >= a ? 1 : -1, a2 = a + d * h, b2 = b - d * h;
+  return (b2 - a2) * d >= 0 ? [a2, b2] : [(a + b) / 2, (a + b) / 2];
+}
 export function lineTo(p, x, y, tol = 0.12) {
   if (Math.abs(y - p[1]) < Math.abs(x - p[0]) * tol) y = p[1];
   const pr = p.length > 3 ? p.filter((_, i) => i % 3 === 2).reduce((a, b) => a + b, 0) / (p.length / 3) : p[2];

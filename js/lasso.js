@@ -140,7 +140,7 @@ function bake(page, s, o, k, mx, my) {
   for (let i = 0, j = 0; i < p.length; i += 3, j += 2) { p[i] = o[0] + k * (a[j] - o[0]) + mx; p[i + 1] = o[1] + k * (a[j + 1] - o[1]) + my; }
   const bb = bbox(p), z = zoneAtScreen((bb[0] + bb[2]) / 2), dx = offX(z);
   for (let i = 0; i < p.length; i += 3) { p[i] = r1(p[i] - dx); p[i + 1] = r1(p[i + 1]); }
-  s.z = z; s.w = Math.round(s.w * k * 100) / 100; s.bb = bbox(p); delete s.vs;
+  s.z = z; s.w = Math.round(s.w * k * 100) / 100; s.bb = bbox(p); delete s.vs; delete s.q;
   s.a = page.anchorAt((s.bb[1] + s.bb[3]) / 2);
   const el = els.get(s);
   el.setAttribute('d', strokeD(s));

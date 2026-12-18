@@ -5,7 +5,7 @@
 import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } from './core.js';
 import { chapterVerses, trById, isRtl, langOf, loadBook } from './translations.js';
 import { viaHtml } from './apibible.js';
-import { makePath } from './geometry.js';
+import { makePath, segDist, bbox } from './geometry.js';
 import { loadRecord, saveRecord } from './store.js';
 import { addTextEl, placeText, plainText } from './textboxes.js';
 import { addNoteEl, placeNote, plainNote, ICON } from './notes.js';
@@ -244,16 +244,60 @@ export class ChapterPage {
     }
     return [lo, hi];
   }
-  // Older strokes have no span yet: add it once the page is laid out (saved with the next save).
+  // Every word on the page in reading order: {x, y (center), bot, v (its verse), t}, page units.
+  pageWords() {
+    const top = this.el.getBoundingClientRect().top, left = this.el.getBoundingClientRect().left, k = st.k;
+    const out = [], rg = document.createRange();
+    let v = 0;
+    for (const blk of this.text.children) {
+      const tw = document.createTreeWalker(blk, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (n.nodeType === 1) { if (n.matches('sup[data-v]')) v = +n.dataset.v; continue; }
+        if (n.parentElement.closest('sup')) continue;
+        for (const m of n.data.matchAll(/[^\s\u2014]+/g)) {
+          rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+          const r = rg.getClientRects()[0]; if (!r || r.width < 1) continue;
+          out.push({ x: ((r.left + r.right) / 2 - left) / k, y: ((r.top + r.bottom) / 2 - top) / k, bot: (r.bottom - top) / k, v, t: m[0] });
+        }
+      }
+    }
+    return out;
+  }
+  // The words a highlight (or an underline) on the text covers, by verse: [[v, "words …"], …] (stored as
+  // s.q, shown by My Stuff instead of the whole verse). [] = on the text but over no words / not on the text.
+  wordsUnder(s, words) {
+    if ((s.z || zoneOf(s)) !== 't') return [];
+    const dy = this.dyOf(s), dx = offX('t'), lh = this.lineH || 30, P = [];
+    for (let i = 0; i < s.p.length; i += 3) P.push([s.p[i] + dx, s.p[i + 1] + dy]);
+    if (P.length === 1) P.push(P[0]);
+    const bb = s.bb || bbox(s.p), pad = s.t === 'hl' ? s.w / 2 + 2 : lh * 0.35;
+    const near = (x, y) => { for (let i = 1; i < P.length; i++) if (segDist(x, y, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) <= pad) return true; return false; };
+    const out = [];
+    for (const w of words) {
+      const y = s.t === 'hl' ? w.y : w.bot;
+      if (w.x < bb[0] + dx - pad || w.x > bb[2] + dx + pad || y < bb[1] + dy - pad || y > bb[3] + dy + pad || !near(w.x, y)) continue;
+      const last = out[out.length - 1];
+      if (last && last[0] === w.v) last[1] += ' ' + w.t; else out.push([w.v, w.t]);
+    }
+    return out;
+  }
+  // Older strokes have no span or words yet: add them once the page is laid out (saved with the next save).
   fillSpans() {
-    let n = 0;
-    for (const s of this.strokes) if (!s.vs) { const sp = this.verseSpan(s); if (sp) { s.vs = sp; n++; } }
+    let n = 0, words = null;
+    for (const s of this.strokes) {
+      if (!s.vs) { const sp = this.verseSpan(s); if (sp) { s.vs = sp; n++; } }
+      if (!s.q) { words ||= this.pageWords(); if (words.length) { s.q = this.wordsUnder(s, words); n++; } }
+    }
     if (n) this.dirty = true;
   }
 
   async save() {
     if (!this.dirty || this.ro) return;
-    for (const s of this.strokes) { const sp = this.verseSpan(s); if (sp) s.vs = sp; }
+    let words = null;
+    for (const s of this.strokes) {
+      const sp = this.verseSpan(s); if (sp) s.vs = sp;
+      if (!s.q) { words ||= this.pageWords(); if (words.length) s.q = this.wordsUnder(s, words); }
+    }
     this.dirty = false;
     await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote), this.extra, this.imgs.map(({ id, x, y, w, h, z, a, ink }) => ({ id, x, y, w, h, z, a, ...(ink ? { ink } : {}) })));
   }
