@@ -8,7 +8,8 @@ import { marks, saveMarks, loadMarks, RIBBON_COLORS, BOOKMARK_COLOR } from './ma
 import { open, here, back, canBack, pageFor, saveAll } from './viewer.js';
 import { openNote } from './notes.js';
 import { notebooks, nbById, switchTo } from './notebooks.js';
-import { trById, translations, loadBook, LIVE_SRC } from './translations.js';
+import { trById, translations, loadBook, chapterVerses, LIVE_SRC } from './translations.js';
+import { viaHtml } from './apibible.js';
 import { sermonList, openItem, newSermon, passageLabels, importSermons } from './sermons.js';
 import { trashList, restore, emptyTrash } from './trash.js';
 import { collect as collectTags } from './tags.js';
@@ -198,11 +199,22 @@ const vtext = (tr, b, c, v) => tr === 'bsb' ? verseText(b, c + 1, v) : strip(((t
 // The records are read once per opening of the drawer (or after a change), not on every filter tap.
 let recs = null;
 writeHooks.push(() => { recs = null; });
+// Live translations (NIV, ...) are fetched for the chapters on screen, like the Parallel tab: kept in memory
+// while the drawer is open (cleared with the records), never stored.
+const liveText = new Map();   // 'tr.b.c' -> Promise<{verses: {v: plain}, copyright, src}>
+const plainV = h => { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('sup').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); };
+function liveChapter(tr, b, c) {
+  const k = `${tr}.${b}.${c}`;
+  if (!liveText.has(k)) liveText.set(k, chapterVerses(tr, b, c).then(r => ({ ...r, verses: Object.fromEntries(Object.entries(r.verses).map(([v, h]) => [v, plainV(h)])) })).catch(e => { liveText.delete(k); throw e; }));
+  return liveText.get(k);
+}
+let renderSeq = 0;
 on('synced', () => { recs = null; });
 const nbPick = () => { const p = localStorage.getItem('ib.stuffNb') || ''; return notebooks.some(n => n.id === p) ? p : ''; };
 let shown = 40;   // chapters listed before "Show more"
 async function renderNotes() {
-  if (!recs) { await saveAll(); recs = await allRecords(); }
+  const my = ++renderSeq;
+  if (!recs) { await saveAll(); recs = await allRecords(); liveText.clear(); }
   const all = recs, onlyNb = nbPick();
   const need = new Set();
   for (const [key, r] of Object.entries(all)) {
@@ -256,9 +268,28 @@ async function renderNotes() {
     const hits = items.filter(i => (!colorFilter || [...i.colors].some(c => groupKey(c) === colorFilter)) &&
       (!q || nameMatch || i.text.toLowerCase().includes(q) || nameHit(i.colors)));
     if (!hits.length) continue;
-    rows.push({ nbId, nbName, nbOrder: notebooks.indexOf(nb), b, c, name, items, hits });
+    rows.push({ nbId, nbName, nbOrder: notebooks.indexOf(nb), b, c, name, items, hits, tr: nb.tr, live: tr !== nb.tr && !stored(nb.tr) });
   }
   rows.sort((x, y) => x.nbOrder - y.nbOrder || order(x, y));
+  // A notebook in a live translation: its highlights were measured on that text, so show that text (fetched
+  // now for the chapters listed) and color just the marked words. Offline or refused: the BSB, whole verse colored.
+  const credits = new Map();
+  if (pickTr() === 'auto') {
+    const todo = rows.slice(0, shown).filter(r => r.live && r.hits.some(it => it.kind === 'ink'));
+    let miss = 0;
+    for (let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(async r => {
+      try {
+        const lv = await liveChapter(r.tr, r.b, r.c);
+        if (lv.copyright) credits.set(r.tr, lv);
+        for (const it of r.items) if (it.kind === 'ink') {
+          if (!it.vs.every(([v]) => lv.verses[v] != null)) continue;
+          it.vs = it.vs.map(([v]) => [v, lv.verses[v]]); it.text = it.vs.map(x => x[1]).join(' '); it.sameTr = true;
+        }
+      } catch (e) { miss++; }
+    }));
+    if (my !== renderSeq) return;
+    if (miss) toast(`Couldn't load the live text for ${miss} chapter${miss === 1 ? '' : 's'}; showing the BSB there`);
+  }
   const count = (n, w) => n ? `${n} ${w}${n === 1 ? '' : 's'}` : '';
   const hl = s => q ? esc(s).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`) : esc(s);
   const cut = s => s.length > 160 ? s.slice(0, 160) + '…' : s;
@@ -298,7 +329,8 @@ async function renderNotes() {
       <button class="sgo" data-i="${i}"><b>${r.name}</b> <span class="fine">${[count(r.items.filter(x => x.kind === 'ink').length, 'marked passage'), count(r.items.filter(x => x.kind === 'img').length, 'handwriting picture'), count(r.items.filter(x => x.kind === 'text').length, 'text box'), count(r.items.filter(x => x.kind === 'note').length, 'sticky note')].filter(Boolean).join(' · ')}</span></button>
       ${r.hits.map((it, j) => `<button class="snip${it.kind === 'ink' ? ' ink' : ''}" data-i="${i}" data-j="${j}">${entry(it)}</button>`).join('')}
     </div>`).join('') + (rows.length > shown ? `<button class="add" id="moreNotes">Show more (${rows.length - shown} more chapters)</button>` : '')
-    : `<p class="fine">${q || colorFilter ? 'Nothing matches. Searches look at your typed notes, the text of verses you marked, and your color names.' : 'No notes yet. Anything you write, type or stick on a chapter shows up here.'}</p>`);
+    : `<p class="fine">${q || colorFilter ? 'Nothing matches. Searches look at your typed notes, the text of verses you marked, and your color names.' : 'No notes yet. Anything you write, type or stick on a chapter shows up here.'}</p>`) +
+    [...credits].map(([id, r]) => `<p class="fine">${esc(trById(id).name)}: ${esc(r.copyright)} ${viaHtml(r.src || trById(id).src)} Shown live; not saved.</p>`).join('');
   list.querySelectorAll('.kchip').forEach(el => {
     const set = ks => { localStorage.setItem('ib.stuffKinds', JSON.stringify([...ks])); render(); };
     el.onclick = () => { const ks = kindsOn(), k = el.dataset.k; if (ks.has(k)) { if (ks.size > 1) ks.delete(k); } else ks.add(k); set(ks); };
