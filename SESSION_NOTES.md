@@ -28,6 +28,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v125 (2026-12-18): My Stuff colors just the marked words in live-translation notebooks too (user's NIV notebook showed whole verses): the listed chapters' live text is fetched like Parallel (in memory while the drawer is open, credit line at the end, BSB + whole verse if offline). Search still matches the BSB text there.
 - v124 (2026-12-18): Copy verses: first verse is a dropdown too (`#cpStart`, 1..last); the through-verse list starts at it and moves up if needed.
 - v123 (2026-12-18): My Stuff Notes: type chips work again (color-chip handler was overwriting them); one color chip per meaning (pen + its highlighter partner, or same name; split dot), naming sets both; Notebook filter (`ib.stuffNb`); records cached per drawer opening (cleared on writes/sync) and 40 chapters shown before Show more, so filter taps are instant.
 - v122 (2026-12-18): existing highlights updated to the new My Stuff system by `hlupdate.js` on startup (off screen, all notebooks, restore point first, results sync). Tested with old-style strokes in the preview; not yet seen on the user's real data.
