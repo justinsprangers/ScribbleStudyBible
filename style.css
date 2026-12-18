@@ -486,6 +486,8 @@ body #study.full, body.docked #study.full, body.docked-bottom #study.full { posi
 .cchip .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
 .snip.ink { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .snip .vt { border-radius: 3px; padding: 0 2px; }
+.snip .vt .mk { border-radius: 2px; }
+.snip .vt sup { font-size: 10px; opacity: .7; margin-right: 2px; }
 .kbar .kchip { font-weight: 600; }
 .kbar .kchip:not(.on) { opacity: .55; text-decoration: line-through; }
 img.ipic { max-width: 240px; max-height: 90px; object-fit: contain; }

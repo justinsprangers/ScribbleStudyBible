@@ -144,13 +144,33 @@ const pickTr = () => { const p = localStorage.getItem('ib.stuffTr') || 'auto'; r
 const trFor = nb => { const p = pickTr(); return textOf(p === 'auto' ? nb.tr : p); };
 const strip = h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 let trBooks = new Map();   // 'tr:b' -> book
-// Just the words you marked in verse v (s.q, saved by page.js), when every stroke on the text has them and
-// the list shows the translation you marked them in; otherwise null and the whole verse is shown.
-function marked(strokes, v, sameTr) {
-  const onText = strokes.filter(s => !inMargin(s));
-  if (!sameTr || !onText.length || onText.some(s => !s.q)) return null;
-  const bits = [...new Set(onText.flatMap(s => s.q.filter(x => x[0] === v).map(x => x[1])))];
-  return bits.length ? bits.join(' … ') : null;
+// A verse with only the words you marked colored in (s.q from page.js: [v, words, firstIndex, lastIndex]).
+// Returns null when that can't be shown exactly (strokes not measured yet, or the list shows another
+// translation than the one you marked), and the caller colors the whole verse as before.
+function markedVerse(text, v, onText, sameTr, hl) {
+  if (!sameTr || onText.some(s => !s.q || s.q.some(x => x.length < 4))) return null;
+  const parts = String(text).split(/([^\s\u2014]+)/), words = parts.filter((_, i) => i % 2);
+  const bg = new Array(words.length).fill(null), ul = new Array(words.length).fill(null);
+  for (const s of onText) for (const [vv, w, i0, i1] of s.q) {
+    if (vv !== v) continue;
+    let a = i0, z = i1;
+    if (words.slice(a, z + 1).join(' ') !== w) {   // text and page split words differently: find the run by its words
+      const ws = w.split(' '); a = -1;
+      for (let k = 0; k + ws.length <= words.length; k++) if (ws.every((x, j) => words[k + j] === x)) { a = k; break; }
+      if (a < 0) continue; z = a + ws.length - 1;
+    }
+    for (let k = a; k <= z; k++) (s.t === 'hl' ? bg : ul)[k] = s.c;
+  }
+  const style = k => [bg[k] ? `background:${inkColor(bg[k], true)}` : '', ul[k] ? `text-decoration:underline ${inkColor(ul[k])} 2px` : ''].filter(Boolean).join(';');
+  let html = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2) { const k = (i - 1) / 2, st = style(k); html += st ? `<span class="mk" style="${st}">${hl(parts[i])}</span>` : hl(parts[i]); }
+    else {   // the space between two marked words takes the mark too, so a run reads as one stroke
+      const k = i / 2 - 1, st = k >= 0 && k + 1 < words.length && style(k) && style(k) === style(k + 1) ? style(k) : '';
+      html += st ? `<span class="mk" style="${st}">${esc(parts[i])}</span>` : esc(parts[i]);
+    }
+  }
+  return html;
 }
 const vtext = (tr, b, c, v) => tr === 'bsb' ? verseText(b, c + 1, v) : strip(((trBooks.get(tr + ':' + b) || [])[c] || [])[v - 1] || '');
 
@@ -177,20 +197,31 @@ async function renderNotes() {
     const nb = nbById(nbId);
     if (b == null || !nb) continue;
     const c = +ch - 1, name = refName(b, c), nbName = `${trById(nb.tr).name} · ${nb.name}`, tr = trFor(nb);
-    // ink, grouped by the verse each stroke is anchored to
-    const byVerse = new Map();
+    // ink as passages: marks on the text that share a verse stay together (a highlight running from v16
+    // into v17 is one entry, v16–17); margin writing joins the passage it sits beside.
+    const spans = [];
     for (const s of r.strokes || []) {
       if (!kinds.has(strokeKind(s))) continue;
-      // every verse the stroke covers (older strokes not re-saved since: just their anchor verse)
+      // the verses the stroke covers (older strokes not re-saved since: just their anchor verse)
       const [v1, v2] = s.vs || [s.a ? +s.a.v : 0, s.a ? +s.a.v : 0];
-      for (let v = v1; v <= Math.min(v2, v1 + 40); v++) {
-        if (!byVerse.has(v)) byVerse.set(v, []);
-        byVerse.get(v).push(s);
-      }
+      spans.push({ s, v1, v2: Math.min(v2, v1 + 40) });
       used.add(s.c);
     }
+    spans.sort((x, y) => x.v1 - y.v1 || x.v2 - y.v2);
+    const groups = [];
+    for (const x of spans.filter(x => !inMargin(x.s))) {
+      const g = groups[groups.length - 1];
+      if (g && x.v1 <= g.v2) { g.strokes.push(x.s); g.v2 = Math.max(g.v2, x.v2); } else groups.push({ v: x.v1, v2: x.v2, strokes: [x.s] });
+    }
+    for (const x of spans.filter(x => inMargin(x.s))) {
+      const g = groups.find(g => g.v <= x.v1 && x.v1 <= g.v2) || (groups.push({ v: x.v1, v2: x.v1, strokes: [] }), groups[groups.length - 1]);
+      g.strokes.push(x.s);
+    }
     const items = [
-      ...[...byVerse].map(([v, strokes]) => ({ kind: 'ink', v, strokes, colors: new Set(strokes.map(s => s.c)), text: (v && vtext(tr, b, c, v)) || '', shown: marked(strokes, v, tr === nb.tr) })),
+      ...groups.map(g => {
+        const vs = []; for (let v = g.v; v <= g.v2; v++) if (v) vs.push([v, vtext(tr, b, c, v) || '']);
+        return { kind: 'ink', v: g.v, v2: g.v2, vs, strokes: g.strokes, sameTr: tr === nb.tr, colors: new Set(g.strokes.map(s => s.c)), text: vs.map(x => x[1]).join(' ') };
+      }),
       ...(kinds.has('write') ? r.imgs || [] : []).filter(im => im.ink).map(im => ({ kind: 'img', v: im.a ? +im.a.v : 0, id: im.id, text: (im.a && vtext(tr, b, c, +im.a.v)) || '', colors: new Set() })),
       ...(kinds.has('text') ? r.texts || [] : []).map(t => { used.add(t.c); return { kind: 'text', v: t.a ? +t.a.v : 0, text: t.t, colors: new Set([t.c]) }; }),
       ...(kinds.has('note') ? r.notes || [] : []).map(n => ({ kind: 'note', v: n.a ? +n.a.v : 0, text: n.t || (n.s.length ? '(handwritten)' : ''), id: n.id, colors: new Set() })),
@@ -212,8 +243,14 @@ async function renderNotes() {
     const margin = it.strokes.filter(inMargin), onText = it.strokes.filter(s => !inMargin(s));
     const hlc = (onText.find(s => s.t === 'hl') || {}).c, penc = (onText.find(s => s.t === 'pen') || {}).c;
     const style = [hlc ? `background:${inkColor(hlc, true)}` : '', penc ? `text-decoration:underline ${inkColor(penc)} 2px` : ''].filter(Boolean).join(';');
-    const names = [...it.colors].map(colorName).filter(Boolean);
-    return `${margin.length ? thumb(margin) : ''}<span class="fine">${it.v ? 'v' + it.v : 'ink'}</span> <span class="vt"${style ? ` style="${style}"` : ''}>${hl(cut(it.shown || it.text))}</span>${names.length ? ` <span class="cname">${names.map(hl).join(', ')}</span>` : ''}`;
+    const names = [...it.colors].map(colorName).filter(Boolean), many = it.vs.length > 1;
+    const label = `<span class="fine">${it.v ? 'v' + it.v + (it.v2 > it.v ? '–' + it.v2 : '') : 'ink'}</span>`;
+    // just the marked words colored inside the whole verse(s); if that can't be worked out, the whole text colored
+    const exact = onText.length ? it.vs.map(([v, t]) => markedVerse(t, v, onText, it.sameTr, hl)) : null;
+    const body = exact && exact.every(x => x != null)
+      ? `<span class="vt">${it.vs.map(([v], k) => (many ? `<sup>${v}</sup>` : '') + exact[k]).join(' ')}</span>`
+      : `<span class="vt"${style ? ` style="${style}"` : ''}>${many ? it.vs.map(([v, t]) => `<sup>${v}</sup>${hl(t)}`).join(' ') : hl(cut(it.text))}</span>`;
+    return `${margin.length ? thumb(margin) : ''}${label} ${body}${names.length ? ` <span class="cname">${names.map(hl).join(', ')}</span>` : ''}`;
   };
   // color categories: tap to filter; "Name colors" to label them
   const chips = allColors(used).filter(c => used.has(c) || colorName(c) || namingColors).map(c =>
@@ -227,7 +264,7 @@ async function renderNotes() {
   list.innerHTML = kbar + `<div class="cbar">${chips}<button class="mini" id="nameColors">${namingColors ? 'Done' : 'Name colors'}</button>${trSel}</div>
     ${namingColors ? '<p class="fine">Tap a color to name it (e.g. yellow = promises). Then search the name, or tap the color, to see everything you marked with it.</p>' : ''}` +
     (rows.length ? rows.map((r, i) => `${notebooks.length > 1 && r.nbId !== lastNb ? `<h4 class="nbhead">${esc((lastNb = r.nbId, r.nbName))}</h4>` : ''}<div class="schap">
-      <button class="sgo" data-i="${i}"><b>${r.name}</b> <span class="fine">${[count(r.items.filter(x => x.kind === 'ink').length, 'marked verse'), count(r.items.filter(x => x.kind === 'img').length, 'handwriting picture'), count(r.items.filter(x => x.kind === 'text').length, 'text box'), count(r.items.filter(x => x.kind === 'note').length, 'sticky note')].filter(Boolean).join(' · ')}</span></button>
+      <button class="sgo" data-i="${i}"><b>${r.name}</b> <span class="fine">${[count(r.items.filter(x => x.kind === 'ink').length, 'marked passage'), count(r.items.filter(x => x.kind === 'img').length, 'handwriting picture'), count(r.items.filter(x => x.kind === 'text').length, 'text box'), count(r.items.filter(x => x.kind === 'note').length, 'sticky note')].filter(Boolean).join(' · ')}</span></button>
       ${r.hits.map((it, j) => `<button class="snip${it.kind === 'ink' ? ' ink' : ''}" data-i="${i}" data-j="${j}">${entry(it)}</button>`).join('')}
     </div>`).join('')
     : `<p class="fine">${q || colorFilter ? 'Nothing matches. Searches look at your typed notes, the text of verses you marked, and your color names.' : 'No notes yet. Anything you write, type or stick on a chapter shows up here.'}</p>`);

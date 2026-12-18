@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-18, v120, live on GitHub Pages)
+## Status (2026-12-18, v121, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -27,6 +27,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v121 (2026-12-18, user's clarification): My Stuff shows the whole verse with only the highlighted words colored (per-stroke color), and highlights that share a verse form one passage entry (v16–17), so a highlight running across verses stays together. `q` entries now carry word indexes.
 - v120 (2026-12-18): My Stuff shows just the highlighted/underlined words (stroke `q`, filled on save and when a chapter opens; search still matches the whole verse). Highlighter ends square instead of round; phone word snap insets ends by w/2 so they stop at word edges.
 - v119 (2026-12-18): copy preview is an editable textarea (partial verses: trim, then Copy/Share send the box as is); option changes regenerate it.
 - v118 (2026-12-18): Copy verses (`copy.js`, Study header ⧉ Copy): translation (English only, Parallel picks first, `ib.copyTr`, default NIV), through-verse, verse numbers (`ib.copyNums`), preview, Copy (clipboard) / Share… (navigator.share, phones). Text + newline + `Ref (TR)`. Tested BSB/NIV/ESV/KJV; Share not testable in the preview.
