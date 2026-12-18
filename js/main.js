@@ -51,3 +51,5 @@ Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(
   if (device() === 'computer' && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer: Study beside the page
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+// Measure the words under older highlights for My Stuff (once; quietly, after the page is up).
+setTimeout(() => import('./hlupdate.js').then(m => m.updateHighlights()).catch(e => console.warn('Highlight update failed', e)), 6000);

@@ -17,7 +17,7 @@ const XLINE = 33.6;          // one ruled line (matches the .xspace background)
 const XSTEPS = [[XLINE * 5, '5 lines'], [XLINE * 10, '10 lines'], [XPAGE / 2, '½ page'], [XPAGE, '1 page']];
 
 // A stroke's covered words (s.q) are missing or from v120 (no word positions yet).
-const needsWords = s => !s.q || s.q.some(x => x.length < 4);
+export const needsWords = s => !s.q || s.q.some(x => x.length < 4);
 
 export class ChapterPage {
   constructor(b, c) {
