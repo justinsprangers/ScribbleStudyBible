@@ -1,5 +1,5 @@
 // Copy or share verses, like Olive Tree's verse menu: Study panel → Copy (or long-press a verse number).
-// Pick the translation and the last verse, see a preview, then Copy (clipboard) or Share… (phone's share sheet).
+// Pick the translation, the first and last verse, see a preview, then Copy (clipboard) or Share… (phone's share sheet).
 // The preview is editable: trim it for part of a verse, and Copy/Share send the box as it is.
 // Live translations (NIV etc.) are fetched for the preview the same way the Parallel tab does; nothing is kept.
 import { $, B, esc, show, toast, refName } from './core.js';
@@ -23,13 +23,18 @@ export function openCopy(f) {
   const tr = trs.some(t => t.id === pref('Tr')) ? pref('Tr') : (trs.find(t => t.id === 'niv') || trs[0]).id;
   const max = lastV(at.b, at.c);
   $('#cpTr').innerHTML = trs.map(t => `<option value="${t.id}"${t.id === tr ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
-  $('#cpTo').innerHTML = Array.from({ length: max - at.v + 1 }, (_, i) => at.v + i).map(v => `<option value="${v}">${v}</option>`).join('');
-  $('#cpFrom').textContent = `${refName(at.b, at.c)}:${at.v} through verse`;
+  $('#cpStart').innerHTML = opts(1, max, at.v);
+  $('#cpRef').textContent = refName(at.b, at.c) + ':';
+  fillTo(at.v);
   $('#cpNums').checked = pref('Nums', '0') === '1';
   $('#cpShare').hidden = !navigator.share;
   show('copyDlg');
   preview();
 }
+
+// Verse choices: the last verse can't come before the first.
+const opts = (lo, hi, sel) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${v}</option>`).join('');
+function fillTo(keep) { const max = lastV(at.b, at.c); $('#cpTo').innerHTML = opts(at.v, max, Math.max(keep, at.v)); }
 
 let text = '', seq = 0;
 async function preview() {
@@ -50,6 +55,7 @@ async function preview() {
 
 $('#cpTr').onchange = () => { localStorage.setItem('ib.copyTr', $('#cpTr').value); preview(); };
 $('#cpTo').onchange = preview;
+$('#cpStart').onchange = () => { at.v = +$('#cpStart').value; fillTo(+$('#cpTo').value); preview(); };
 $('#cpNums').onchange = () => { localStorage.setItem('ib.copyNums', $('#cpNums').checked ? '1' : '0'); preview(); };
 const boxText = () => text && $('#cpText').value.trim();
 $('#cpCopy').onclick = async () => {

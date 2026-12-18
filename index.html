@@ -100,7 +100,7 @@
 <div id="copyDlg" class="modal" hidden><div class="sheet cpsheet">
   <div class="dhead"><b>Copy verses</b><button class="close" data-close="copyDlg">✕</button></div>
   <div class="cpbody">
-    <label class="cprow"><span id="cpFrom"></span> <select id="cpTo"></select></label>
+    <div class="cprow"><span id="cpRef"></span><select id="cpStart" title="First verse" aria-label="First verse"></select> through verse <select id="cpTo" title="Last verse" aria-label="Last verse"></select></div>
     <label class="cprow">Translation <select id="cpTr"></select></label>
     <label class="cprow"><input type="checkbox" id="cpNums"> Verse numbers</label>
     <textarea id="cpText" class="cptext" rows="6" spellcheck="false" aria-label="Text to copy (edit it to copy part of a verse)"></textarea>
