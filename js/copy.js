@@ -1,5 +1,6 @@
 // Copy or share verses, like Olive Tree's verse menu: Study panel → Copy (or long-press a verse number).
 // Pick the translation and the last verse, see a preview, then Copy (clipboard) or Share… (phone's share sheet).
+// The preview is editable: trim it for part of a verse, and Copy/Share send the box as it is.
 // Live translations (NIV etc.) are fetched for the preview the same way the Parallel tab does; nothing is kept.
 import { $, B, esc, show, toast, refName } from './core.js';
 import { translations, chapterVerses, langOf } from './translations.js';
@@ -34,7 +35,7 @@ let text = '', seq = 0;
 async function preview() {
   const id = $('#cpTr').value, to = +$('#cpTo').value, nums = $('#cpNums').checked, n = ++seq;
   const name = (translations().find(t => t.id === id) || {}).name || id;
-  $('#cpText').textContent = 'Loading…'; text = '';
+  $('#cpText').value = 'Loading…'; $('#cpText').readOnly = true; text = '';
   try {
     const { verses } = await chapterVerses(id, at.b, at.c);
     if (n !== seq) return;
@@ -43,15 +44,16 @@ async function preview() {
     if (!parts.length) throw new Error(`The ${name} has no text for this verse.`);
     const ref = `${refName(at.b, at.c)}:${at.v}${to > at.v ? '-' + to : ''}`;
     text = `${parts.join(' ')}\n${ref} (${name})`;
-    $('#cpText').textContent = text;
-  } catch (e) { if (n === seq) $('#cpText').textContent = e.message || "Couldn't load that translation."; }
+    $('#cpText').value = text; $('#cpText').readOnly = false;
+  } catch (e) { if (n === seq) $('#cpText').value = e.message || "Couldn't load that translation."; }
 }
 
 $('#cpTr').onchange = () => { localStorage.setItem('ib.copyTr', $('#cpTr').value); preview(); };
 $('#cpTo').onchange = preview;
 $('#cpNums').onchange = () => { localStorage.setItem('ib.copyNums', $('#cpNums').checked ? '1' : '0'); preview(); };
+const boxText = () => text && $('#cpText').value.trim();
 $('#cpCopy').onclick = async () => {
-  if (!text) return;
+  const text = boxText(); if (!text) return;
   try { await navigator.clipboard.writeText(text); }
   catch (e) {                                 // older browsers / no permission: select-and-copy fallback
     const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
@@ -59,6 +61,6 @@ $('#cpCopy').onclick = async () => {
   show('copyDlg', false); toast('Copied');
 };
 $('#cpShare').onclick = async () => {
-  if (!text) return;
+  const text = boxText(); if (!text) return;
   try { await navigator.share({ text }); show('copyDlg', false); } catch (e) { /* cancelled */ }
 };
