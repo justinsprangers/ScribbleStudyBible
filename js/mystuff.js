@@ -3,7 +3,7 @@
 import { $, B, st, on, esc, show, refName, toast, ask, f1, PEN_COLORS, HL_COLORS, inkColor, closesOnGo } from './core.js';
 import { strokeD } from './geometry.js';
 import { verseText } from './search.js';
-import { allRecords, getMeta } from './store.js';
+import { allRecords, getMeta, writeHooks } from './store.js';
 import { marks, saveMarks, loadMarks, RIBBON_COLORS, BOOKMARK_COLOR } from './marks.js';
 import { open, here, back, canBack, pageFor, saveAll } from './viewer.js';
 import { openNote } from './notes.js';
@@ -45,13 +45,13 @@ on('chapter', p => {
 });
 
 // ---- drawer
-$('#stuffBtn').onclick = () => { const on = $('#stuff').hidden; show('stuff', on); if (on) render(); };
-document.querySelectorAll('#stabs [data-st]').forEach(b => b.onclick = () => { tab = b.dataset.st; localStorage.setItem('ib.stab', tab); render(); });
+$('#stuffBtn').onclick = () => { const on = $('#stuff').hidden; show('stuff', on); if (on) { recs = null; render(); } };
+document.querySelectorAll('#stabs [data-st]').forEach(b => b.onclick = () => { tab = b.dataset.st; localStorage.setItem('ib.stab', tab); recs = null; render(); });
 on('marks', () => { if (!$('#stuff').hidden && tab === 'marks') render(); });
 on('sermons', () => { if (!$('#stuff').hidden && tab === 'sermons') render(); });
 on('trash', () => { if (!$('#stuff').hidden && tab === 'trash') render(); });
 on('tags', () => { if (!$('#stuff').hidden && tab === 'tags') render(); });
-let sq; $('#sfilter').oninput = () => { clearTimeout(sq); sq = setTimeout(render, 200); };
+let sq; $('#sfilter').oninput = () => { clearTimeout(sq); shown = 40; sq = setTimeout(render, 200); };
 
 function render() {
   document.querySelectorAll('#stabs [data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === tab));
@@ -118,8 +118,29 @@ const KINDS = [['write', '✎ Writing'], ['note', '▤ Sticky notes'], ['text', 
 const kindsOn = () => { try { const k = JSON.parse(localStorage.getItem('ib.stuffKinds')); if (Array.isArray(k) && k.length) return new Set(k); } catch (e) { } return new Set(KINDS.map(k => k[0])); };
 const inMargin = s => (s.z || ((s.bb[0] + s.bb[2]) / 2 < 340 ? 'm' : 't')) === 'm';
 const strokeKind = s => s.t === 'hl' ? 'hl' : s.z === 'x' || inMargin(s) ? 'write' : 'mark';   // x = writing space below the chapter
-const allColors = used => [...new Set([...PEN_COLORS, ...HL_COLORS, ...used])];   // your palette, then any other color your ink uses
 const colorName = c => marks.colors[c] || '';
+// Color chips: one per color meaning, not per tool. A pen color and its highlighter partner (same palette
+// row) or any colors sharing a name are one chip; pen vs highlighter is the kind filter's job.
+function groupKey(c) {
+  let i = PEN_COLORS.indexOf(c); if (i < 0) i = HL_COLORS.indexOf(c);
+  const pair = i >= 0 ? [PEN_COLORS[i], HL_COLORS[i]].filter(Boolean) : [c];
+  const name = pair.map(colorName).find(Boolean) || colorName(c);
+  return name ? 'n:' + name.toLowerCase() : 'c:' + pair[0];
+}
+function colorGroups(used) {
+  const groups = new Map(), keyOf = new Map();
+  const add = (cs, pen, hl) => {
+    const name = cs.map(colorName).find(Boolean) || '';
+    const k = name ? 'n:' + name.toLowerCase() : 'c:' + cs[0];
+    const g = groups.get(k) || (groups.set(k, { k, name, cs: new Set(), pen, hl }), groups.get(k));
+    for (const c of cs) { g.cs.add(c); if (!keyOf.has(c)) keyOf.set(c, k); }
+    g.pen = g.pen || pen; g.hl = g.hl || hl;
+  };
+  PEN_COLORS.forEach((c, i) => add([c, HL_COLORS[i]].filter(Boolean), c, HL_COLORS[i]));
+  HL_COLORS.slice(PEN_COLORS.length).forEach(c => add([c], null, c));
+  for (const c of used) if (!keyOf.has(c)) add([c], c, null);
+  return [...groups.values()].map(g => ({ ...g, used: [...g.cs].some(c => used.has(c)) }));
+}
 
 // A small picture of a verse's ink (in page units, scaled down).
 function thumb(strokes) {
@@ -174,18 +195,23 @@ function markedVerse(text, v, onText, sameTr, hl) {
 }
 const vtext = (tr, b, c, v) => tr === 'bsb' ? verseText(b, c + 1, v) : strip(((trBooks.get(tr + ':' + b) || [])[c] || [])[v - 1] || '');
 
+// The records are read once per opening of the drawer (or after a change), not on every filter tap.
+let recs = null;
+writeHooks.push(() => { recs = null; });
+on('synced', () => { recs = null; });
+const nbPick = () => { const p = localStorage.getItem('ib.stuffNb') || ''; return notebooks.some(n => n.id === p) ? p : ''; };
+let shown = 40;   // chapters listed before "Show more"
 async function renderNotes() {
-  await saveAll();
-  const all = await allRecords();
+  if (!recs) { await saveAll(); recs = await allRecords(); }
+  const all = recs, onlyNb = nbPick();
   const need = new Set();
   for (const [key, r] of Object.entries(all)) {
     if (key[0] === '_' || !((r.strokes || []).length || (r.imgs || []).length)) continue;
     const slash = key.indexOf('/'), nb = nbById(slash < 0 ? 'main' : key.slice(0, slash)), b = bookIndex[key.slice(slash + 1).split('.')[0]];
     if (nb && b != null && trFor(nb) !== 'bsb') need.add(trFor(nb) + ':' + b);
   }
-  trBooks = new Map();
   const failed = new Set();
-  await Promise.all([...need].map(async k => { const [tr, b] = k.split(':'); try { trBooks.set(k, await loadBook(tr, +b)); } catch (e) { failed.add(tr); } }));
+  await Promise.all([...need].filter(k => !trBooks.has(k)).map(async k => { const [tr, b] = k.split(':'); try { trBooks.set(k, await loadBook(tr, +b)); } catch (e) { failed.add(tr); } }));
   if (failed.size) toast(`Couldn't load ${[...failed].map(id => trById(id).name).join(', ')} (needs internet once per book); showing what's here`);
   const q = $('#sfilter').value.trim().toLowerCase(), kinds = kindsOn();
   const rows = [], used = new Set();
@@ -195,7 +221,7 @@ async function renderNotes() {
     const slash = key.indexOf('/'), nbId = slash < 0 ? 'main' : key.slice(0, slash);
     const [code, ch] = key.slice(slash + 1).split('.'), b = bookIndex[code];
     const nb = nbById(nbId);
-    if (b == null || !nb) continue;
+    if (b == null || !nb || (onlyNb && nbId !== onlyNb)) continue;
     const c = +ch - 1, name = refName(b, c), nbName = `${trById(nb.tr).name} · ${nb.name}`, tr = trFor(nb);
     // ink as passages: marks on the text that share a verse stay together (a highlight running from v16
     // into v17 is one entry, v16–17); margin writing joins the passage it sits beside.
@@ -227,7 +253,7 @@ async function renderNotes() {
       ...(kinds.has('note') ? r.notes || [] : []).map(n => ({ kind: 'note', v: n.a ? +n.a.v : 0, text: n.t || (n.s.length ? '(handwritten)' : ''), id: n.id, colors: new Set() })),
     ].sort((x, y) => x.v - y.v || (x.kind === 'ink' ? -1 : 1));
     const nameMatch = q && name.toLowerCase().includes(q);
-    const hits = items.filter(i => (!colorFilter || i.colors.has(colorFilter)) &&
+    const hits = items.filter(i => (!colorFilter || [...i.colors].some(c => groupKey(c) === colorFilter)) &&
       (!q || nameMatch || i.text.toLowerCase().includes(q) || nameHit(i.colors)));
     if (!hits.length) continue;
     rows.push({ nbId, nbName, nbOrder: notebooks.indexOf(nb), b, c, name, items, hits });
@@ -253,20 +279,25 @@ async function renderNotes() {
     return `${margin.length ? thumb(margin) : ''}${label} ${body}${names.length ? ` <span class="cname">${names.map(hl).join(', ')}</span>` : ''}`;
   };
   // color categories: tap to filter; "Name colors" to label them
-  const chips = allColors(used).filter(c => used.has(c) || colorName(c) || namingColors).map(c =>
-    `<button class="cchip${colorFilter === c ? ' on' : ''}" data-c="${c}" title="${esc(colorName(c) || 'Unnamed color')}"><span class="dot" style="background:${inkColor(c)}"></span>${esc(colorName(c))}</button>`).join('');
+  const groups = colorGroups(used);
+  const dot = g => { const a = g.pen ? inkColor(g.pen) : inkColor(g.hl, true), z = g.hl ? inkColor(g.hl, true) : a; return `<span class="dot" style="background:linear-gradient(90deg,${a} 50%,${z} 50%)"></span>`; };
+  const chips = groups.filter(g => g.used || g.name || namingColors).map(g =>
+    `<button class="cchip${colorFilter === g.k ? ' on' : ''}" data-c="${g.k}" title="${esc(g.name || 'Unnamed color')}">${dot(g)}${esc(g.name)}</button>`).join('');
   let lastNb = null;
   const pick = pickTr(), mine = [...new Set(notebooks.map(n => n.tr))].filter(stored);
   const trSel = mine.length > 1 ? `<label class="fine trsel">Verse text <select id="stuffTr">
       <option value="auto"${pick === 'auto' ? ' selected' : ''}>Each notebook's own</option>
       ${mine.map(id => `<option value="${id}"${pick === id ? ' selected' : ''}>${esc(trById(id).name)}</option>`).join('')}</select></label>` : '';
+  const nbSel = notebooks.length > 1 ? `<label class="fine trsel">Notebook <select id="stuffNb">
+      <option value="">All notebooks</option>
+      ${notebooks.map(n => `<option value="${esc(n.id)}"${onlyNb === n.id ? ' selected' : ''}>${esc(`${trById(n.tr).name} · ${n.name}`)}</option>`).join('')}</select></label>` : '';
   const kbar = `<div class="cbar kbar">${KINDS.map(([k, n]) => `<button class="cchip kchip${kinds.has(k) ? ' on' : ''}" data-k="${k}" title="Show or hide ${n.slice(2).toLowerCase()} (double-tap: only this)">${n}</button>`).join('')}<button class="mini" data-kp="write,note,text" title="Only what you wrote: writing, sticky notes, text boxes">Takeaways</button><button class="mini" data-kp="${KINDS.map(k => k[0])}">All</button></div>`;
-  list.innerHTML = kbar + `<div class="cbar">${chips}<button class="mini" id="nameColors">${namingColors ? 'Done' : 'Name colors'}</button>${trSel}</div>
+  list.innerHTML = kbar + `<div class="cbar">${chips}<button class="mini" id="nameColors">${namingColors ? 'Done' : 'Name colors'}</button>${nbSel}${trSel}</div>
     ${namingColors ? '<p class="fine">Tap a color to name it (e.g. yellow = promises). Then search the name, or tap the color, to see everything you marked with it.</p>' : ''}` +
-    (rows.length ? rows.map((r, i) => `${notebooks.length > 1 && r.nbId !== lastNb ? `<h4 class="nbhead">${esc((lastNb = r.nbId, r.nbName))}</h4>` : ''}<div class="schap">
+    (rows.length ? rows.slice(0, shown).map((r, i) => `${notebooks.length > 1 && r.nbId !== lastNb ? `<h4 class="nbhead">${esc((lastNb = r.nbId, r.nbName))}</h4>` : ''}<div class="schap">
       <button class="sgo" data-i="${i}"><b>${r.name}</b> <span class="fine">${[count(r.items.filter(x => x.kind === 'ink').length, 'marked passage'), count(r.items.filter(x => x.kind === 'img').length, 'handwriting picture'), count(r.items.filter(x => x.kind === 'text').length, 'text box'), count(r.items.filter(x => x.kind === 'note').length, 'sticky note')].filter(Boolean).join(' · ')}</span></button>
       ${r.hits.map((it, j) => `<button class="snip${it.kind === 'ink' ? ' ink' : ''}" data-i="${i}" data-j="${j}">${entry(it)}</button>`).join('')}
-    </div>`).join('')
+    </div>`).join('') + (rows.length > shown ? `<button class="add" id="moreNotes">Show more (${rows.length - shown} more chapters)</button>` : '')
     : `<p class="fine">${q || colorFilter ? 'Nothing matches. Searches look at your typed notes, the text of verses you marked, and your color names.' : 'No notes yet. Anything you write, type or stick on a chapter shows up here.'}</p>`);
   list.querySelectorAll('.kchip').forEach(el => {
     const set = ks => { localStorage.setItem('ib.stuffKinds', JSON.stringify([...ks])); render(); };
@@ -277,14 +308,17 @@ async function renderNotes() {
   list.querySelectorAll('img[data-img]').forEach(async el => { const r = await getMeta('_img/' + el.dataset.img).catch(() => null); if (r && r.data) el.src = r.data; else el.remove(); });
   $('#nameColors').onclick = () => { namingColors = !namingColors; render(); };
   if ($('#stuffTr')) $('#stuffTr').onchange = e => { localStorage.setItem('ib.stuffTr', e.target.value); render(); };
-  list.querySelectorAll('.cchip').forEach(el => el.onclick = async () => {
-    const c = el.dataset.c;
+  if ($('#stuffNb')) $('#stuffNb').onchange = e => { localStorage.setItem('ib.stuffNb', e.target.value); shown = 40; render(); };
+  if ($('#moreNotes')) $('#moreNotes').onclick = () => { shown += 60; render(); };
+  list.querySelectorAll('.cchip[data-c]').forEach(el => el.onclick = async () => {
+    const g = groups.find(x => x.k === el.dataset.c);
+    if (!g) return;
     if (namingColors) {
-      const n = await ask('Name for this color (leave empty to clear):', { input: colorName(c) });
+      const n = await ask('Name for this color (leave empty to clear):', { input: g.name });
       if (n === null) return;
-      if (n.trim()) marks.colors[c] = n.trim(); else delete marks.colors[c];
+      for (const c of g.cs) { if (n.trim()) marks.colors[c] = n.trim(); else delete marks.colors[c]; }
       saveMarks(); render();
-    } else { colorFilter = colorFilter === c ? null : c; render(); }
+    } else { colorFilter = colorFilter === g.k ? null : g.k; shown = 40; render(); }
   });
   list.querySelectorAll('.sgo[data-i]').forEach(el => el.onclick = async () => { const r = rows[+el.dataset.i]; await switchTo(r.nbId); go(r.b, r.c); });
   list.querySelectorAll('.snip').forEach(el => el.onclick = async () => {
