@@ -74,6 +74,7 @@ $('#stDock').onclick = () => setDock(document.body.classList.contains('docked') 
 $('#stDockSel').value = dockPref();
 $('#stDockSel').onchange = e => setDock(e.target.value);
 $('#studyBtn').onclick = () => isOpen() ? closeStudy() : openStudy();
+$('#stCopy').onclick = () => { if (focus) import('./copy.js').then(m => m.openCopy(focus)); };
 $('#studyClose').onclick = closeStudy;
 
 // ---- full screen (any tab): the panel covers the whole screen, like the Gospel synopsis. Remembered for next time.

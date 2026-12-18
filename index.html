@@ -86,6 +86,7 @@
 <aside id="study" class="drawer right" hidden>
   <div class="dhead"><span id="sttabs"><button data-tab="par">Parallel</button><button data-tab="words">Words</button><button data-tab="comm">Commentary</button><button data-tab="gp">Gospels</button><button data-tab="xref">Cross-refs</button><button data-tab="dict">People &amp; places</button></span>
     <span class="stnav"><button id="stPrev" title="Previous verse">‹</button><b id="stRef"></b><button id="stNext" title="Next verse">›</button></span>
+    <button id="stCopy" class="mini lbtn" title="Copy or share this verse (pick the translation and how many verses)">⧉<span>Copy</span></button>
     <button id="stTag" class="mini lbtn" title="Tag this verse (find it later in My Stuff → Tags)">#<span>Tag</span></button>
     <span class="stsize"><button id="stSmaller" class="mini" title="Smaller text">A−</button><button id="stBigger" class="mini" title="Bigger text">A+</button></span>
     <button id="stCmp" class="mini lbtn" title="Show this passage next to another one">⇆<span>Compare</span></button>
@@ -96,6 +97,15 @@
   <div id="studyBody"></div>
 </aside>
 
+<div id="copyDlg" class="modal" hidden><div class="sheet cpsheet">
+  <div class="dhead"><b>Copy verses</b><button class="close" data-close="copyDlg">✕</button></div>
+  <div class="cpbody">
+    <label class="cprow"><span id="cpFrom"></span> <select id="cpTo"></select></label>
+    <label class="cprow">Translation <select id="cpTr"></select></label>
+    <label class="cprow"><input type="checkbox" id="cpNums"> Verse numbers</label>
+    <div id="cpText" class="cptext"></div>
+    <div class="dlgbtns"><button id="cpShare">Share…</button><button id="cpCopy" class="primary">Copy</button></div>
+  </div></div></div>
 <div id="picker" class="modal" hidden><div class="sheet">
   <div class="dhead"><b id="pickTitle">Books</b><button class="close" data-close="picker">✕</button></div>
   <div id="pickBody"></div>
@@ -150,6 +160,7 @@
     <p><b>Dark mode and red letter:</b> Settings ⚙. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
     <p><b>Lasso (L):</b> circle ink to select it (strokes at least half inside the loop). Drag inside the dashed box to move it, drag the round corner to resize it, or use the menu above it to change its color, copy it, or delete it (Delete key works too). Ctrl+Z undoes each change. Text boxes and sticky notes aren't selected.</p>
     <p><b>Sermons:</b> My Stuff → Sermons → <i>New sermon</i>. Fill in the title, date, speaker, church and passages (e.g. <i>John 3:1-21; Romans 5:8</i>), then type and write below. Each sermon gets a small microphone marker beside its passages in your Bible; tap it to open the sermon. To bring in sermons from a file, use <i>Import…</i> on that tab.</p>
+    <p><b>Copy a verse for someone:</b> tap the verse number, then <i>Copy</i> in the Study panel. Choose the translation and how many verses, then <i>Copy</i> (or <i>Share…</i> on a phone).</p>
     <p><b>Thickness:</b> the three dots next to the colors (pen and highlighter each remember their own). <b>Straight lines:</b> draw, then hold the pen still for a moment: the line snaps straight (level if it's nearly level); keep moving before you lift to place the end.</p>
     <p><b>Commentary (Study panel):</b> pick from 19 classic commentaries; <i>About this commentary</i> says who wrote it, from what tradition, and how it's regarded. The note for the verse you're on is marked. <b>Gospels:</b> in Matthew–John, the same event in every Gospel, with shared or unique wording highlighted (tap a word to trace it); pick English or Greek. <i>Synopsis ⤢</i> opens all four in columns, where you can browse or search all 248 passages.</p>
     <p><b>Gospel parallels:</b> in the Study panel's <i>Gospels</i> tab, the Gospels are side by side (more columns as the panel gets wider; drag its edge). <i>All passages ⤢</i> opens the passage list with all four Gospels side by side; <i>⛶ Full screen</i> just hides everything else (A− A+ change the text size, ☰ hides the list, ← → step through passages). It reopens the way you left it.</p>

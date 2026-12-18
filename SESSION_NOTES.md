@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-17, v117, live on GitHub Pages)
+## Status (2026-12-18, v118, live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -27,6 +27,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v118 (2026-12-18): Copy verses (`copy.js`, Study header ⧉ Copy): translation (English only, Parallel picks first, `ib.copyTr`, default NIV), through-verse, verse numbers (`ib.copyNums`), preview, Copy (clipboard) / Share… (navigator.share, phones). Text + newline + `Ref (TR)`. Tested BSB/NIV/ESV/KJV; Share not testable in the preview.
 - v117 (2026-12-17): phone bar never scrolls sideways: pen tools wrap to 2 rows (row 1 tools + undo/redo, row 2 colors/sizes/Straight); top bar uses short book names (ABBR moved to core.js, `refShort`) and tighter padding so More stays on row 1 (all 66 books checked at 360 px).
 - v116 (2026-12-17): BibleNotes link removed (list, markers, Mine search, read-only panel); leftovers cleared on load. Olive Tree import message points to Sermons → Import…. Self-test 38/38.
 - v115 (2026-12-17): sermon pages get Text (marked in the Bible) vs Related verses (links), a Series field, and My Stuff → Sermons → Import… (JSON, skips duplicates).

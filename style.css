@@ -1194,3 +1194,11 @@ body.fingerink #rtBar { bottom: 14px; }
 .btile i { font-style: normal; font-size: 11px; opacity: .8; }
 .btile:hover { background: var(--gbg); filter: brightness(.96); }
 .btile.cur { border-color: var(--gfg); }
+
+/* Copy verses (copy.js) */
+.cpsheet { width: min(480px, 94vw); }
+.cpbody { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.cprow { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.cprow select { padding: 5px 8px; font-size: 15px; }
+.cptext { white-space: pre-wrap; font-size: 15px; line-height: 1.45; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; max-height: 40vh; overflow: auto; user-select: text; }
+.cpbody .dlgbtns button { min-height: 40px; padding: 0 16px; }
