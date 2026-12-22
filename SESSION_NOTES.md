@@ -15,6 +15,13 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- **User's change list (2026-12-22, not started; user said to wait):**
+  1. Highlighter ink starts ahead of the pen tip, which is confusing and makes highlights sloppy. User's guess: it's there to prevent super tiny highlights; prevent those another way.
+  2. Back/forward arrows that step through places you navigated to (quicker than History). Probably remove the page-turning setting.
+  3. Auto mark-as-read is too sensitive: ask for a confirm before it counts as read.
+  4. Switching between highlighter and pen should keep the same color.
+  5. Tabs you can swap between, like GoodNotes, each in a different place in the Bible; a tab can also be a full-screen sermon page, so sermon and passage don't have to be closed and reopened.
+  6. Bug: opening sermon notes while the Study panel is open makes them overlap, and the sermon notes get hidden.
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
