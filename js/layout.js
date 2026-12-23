@@ -8,10 +8,10 @@
 //                 (#floatTools); 'auto' = the side away from your writing hand (ib.hand), so your hand doesn't cover it
 //   ib.fitText    '1': with the margin hidden, the text column fills the width (no size cap; viewer.layout)
 //   ib.density    'comfortable' (default) | 'compact': tighter panel lists (html[data-density])
-// The top bar's Layout button (#layoutBtn) opens the same options as a small menu for quick changes.
+// ⋯ More → Layout (#layoutBtn) opens the same options as a small menu for quick changes.
 // (v100–v111 also had Read/Study/Write presets and saved layouts; removed in v112 with the device modes.)
 // Phone mode (body.simple) keeps its own bar: no one-row, docked tools or auto-hide there.
-import { $, emit, toast } from './core.js';
+import { $, on, emit, toast } from './core.js';
 
 const KEYS = ['barRow', 'autoHide', 'stCompact', 'stW', 'stH', 'palette', 'fitText', 'density'];
 const get = k => localStorage.getItem('ib.' + k);
@@ -37,12 +37,17 @@ function apply() {
 
 // ---- one-row bar: falls back to wrapping when it doesn't fit
 function fitBar() {
-  if (!cl.contains('onerow') || simple()) { cl.remove('barwrap'); return; }
-  cl.remove('barwrap');
-  const bar = $('#bar');
-  if (bar.scrollWidth > bar.clientWidth + 1) cl.add('barwrap');
+  if (!simple() && (cl.contains('searching') || document.activeElement === $('#q'))) return;   // the open search box hides the tools: measured once it closes ('barfit')
+  cl.remove('barwrap', 'searchicon');
+  if (!cl.contains('onerow') || simple()) return;
+  const bar = $('#bar'), box = $('#searchForm');
+  // Too little room left for a useful search box: a Search button that opens it across the bar (and short book names).
+  if (box.offsetParent && box.offsetWidth < 150) cl.add('searchicon');
+  if (bar.scrollWidth > bar.clientWidth + 1) { cl.remove('searchicon'); cl.add('barwrap'); }
 }
 addEventListener('resize', () => { apply(); });
+on('barfit', fitBar);                                         // the search box closed
+on('chapter', fitBar);                                        // the book's name changes the room
 
 // ---- floating pen palette: #tools moves into #floatTools (handlers stay, they're bound by id)
 const ft = document.createElement('aside');
@@ -131,7 +136,7 @@ new MutationObserver(() => { if (simple() !== wasSimple) { wasSimple = simple();
     if (!menu.hidden) { menu.hidden = true; return; }
     render();
     menu.hidden = false;
-    const r = (simple() ? $('#moreBtn') : $('#layoutBtn')).getBoundingClientRect();
+    const r = $('#moreBtn').getBoundingClientRect();
     menu.style.top = r.bottom + 4 + 'px'; menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
   };
   document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#layoutBtn')) menu.hidden = true; });

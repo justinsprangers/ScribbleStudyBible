@@ -171,7 +171,10 @@ button.on { background: var(--c-fff); border-color: var(--line); box-shadow: 0 1
 #swatches { display: flex; gap: 3px; margin: 0 4px; }
 /* Device modes (ui.js): body.tablet = everything; body.computer and body.simple (phone) have no pen.
    Phone: the finger highlights (body.fingerink: scroll strip), a two-row bar, right-hand buttons under ⋯ More. */
-#searchBtn, #bar #moreBtn { display: none; }
+#searchBtn { display: none; }
+/* These live in ⋯ More in every mode (ui.js MORE); their buttons stay in the page and the menu clicks them */
+#bar #zoom, #bar #marginBtn, #bar #fs, #bar #readBtn, #bar #stuffBtn, #bar #layoutBtn, #bar #menuBtn { display: none; }
+#moreBtn { font-size: 18px; }
 body.computer #tools [data-tool="pen"], body.simple #tools [data-tool="pen"] { display: none; }
 #scrollRail { display: none; position: absolute; top: 0; bottom: 0; right: -40px; width: 40px; z-index: 6; touch-action: none;
   background: var(--bar); border-left: 1px solid var(--line); opacity: .92; user-select: none; -webkit-user-select: none; }
@@ -183,9 +186,8 @@ body.fingerink.railleft:not(.readonly) #stage { right: 0; left: 40px; }
 body.fingerink.docked:not(.readonly) #stage { right: calc(var(--stW, min(420px, 100vw)) + 40px); }
 body.readonly #scrollRail { display: none; }
 body.simple #searchBtn, body.simple #bar #moreBtn { display: inline-flex; }
-body.simple #moreBtn { margin-left: auto; font-size: 18px; }
-body.simple #zoom, body.simple #thumbErase, body.simple #marginBtn, body.simple #fs, body.simple #readBtn,
-body.simple #stuffBtn, body.simple #studyBtn, body.simple #layoutBtn, body.simple #menuBtn { display: none; }
+body.simple #moreBtn { margin-left: auto; }
+body.simple #thumbErase, body.simple #studyBtn { display: none; }
 body.simple #bar .nb { padding: 6px 8px; }
 body.simple #tools { order: 2; flex-basis: 100%; flex-wrap: wrap; row-gap: 4px; justify-content: flex-start; }   /* phone: wrap to more rows, never scroll sideways */
 body.simple #tools > * { flex: none; }
@@ -196,7 +198,7 @@ body.simple #bar { gap: 2px; }
 #nav .short, body.simple #nav .full { display: none; }   /* phone: short book names so More stays on the top row */
 body.simple #nav .short { display: inline; }
 body.simple #nav { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
-body.simple #prev, body.simple #next, body.simple #backBtn, body.simple #searchBtn, body.simple #bar #moreBtn { padding-left: 5px; padding-right: 5px; }
+body.simple #backBtn, body.simple #searchBtn, body.simple #bar #moreBtn { padding-left: 5px; padding-right: 5px; }
 body.simple #bar { padding-left: 4px; padding-right: 4px; }
 #moreMenu { min-width: 180px; padding: 6px; }
 #moreMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; font-size: 15px; }
@@ -215,7 +217,7 @@ body.simple.searching #searchForm { flex-basis: 100%; order: 9; }
 body.readonly #thumbErase { display: none; }
 #toolExtra { display: grid; align-items: center; justify-items: center; }
 #toolExtra > * { grid-area: 1 / 1; }
-#toolExtra > [style*="hidden"] { display: none; }   /* no empty slot when Straight / text size are off */
+body.simple #toolExtra > [style*="hidden"] { display: none; }   /* phone: no empty slot (last in its row); elsewhere it keeps its room, so tools don't shift */
 .sw { width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%;
   border: 2px solid var(--c-fff); box-shadow: 0 0 0 1px var(--line); }
 .sw.on { box-shadow: 0 0 0 2px var(--ink); }
@@ -225,7 +227,7 @@ body.readonly #thumbErase { display: none; }
 #scroll.locked { overflow-x: hidden; }
 body.docked #scroll.locked, body.notedock #scroll.locked { overflow-x: auto; }   /* page keeps its size beside a panel: allow sideways */
 #sizer { margin: 0 auto; position: relative; }
-body.zlock #zoom { display: none; }
+.swgap { visibility: hidden; }
 #zoom { display: flex; align-items: center; }
 #zoomPct { font-size: 12px; min-width: 48px; padding: 6px 2px; }
 #tsize { border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: var(--c-fff); }
@@ -972,12 +974,9 @@ body.onerow:not(.simple) #bar .nb span { display: none; }
 body.onerow:not(.simple) #bar .nb { padding: 6px 7px; }
 body.onerow:not(.simple) #bar { gap: 2px; padding-left: 4px; padding-right: 4px; }
 body.onerow:not(.simple) #bar button, body.onerow:not(.simple) #bar .imgbtn { padding-left: 5px; padding-right: 5px; min-width: 32px; }
-body.onerow:not(.simple) #bar #zoomOut, body.onerow:not(.simple) #bar #zoomIn { display: none; }
-body.onerow:not(.simple) #bar #zoomPct { min-width: 40px; }
 body.onerow:not(.simple) #bar #swatches { gap: 2px; margin: 0 2px; }
 body.onerow:not(.simple) #bar .sw { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; flex: none; }
 body.onerow:not(.simple) #bar #widths button { min-width: 28px; padding-left: 3px; padding-right: 3px; }
-body.onerow:not(.simple) #bar #toolExtra > [style*="hidden"] { display: none; }   /* no empty slot when Straight / text size are off */
 body.autohide:not(.simple) #stage { top: 0; }
 body.autohide:not(.simple) #sizer { margin-top: var(--barH, 52px); }
 body.autohide:not(.simple) #bar { transition: transform .2s ease; }
@@ -1212,7 +1211,7 @@ body.fingerink #rtBar { bottom: 14px; }
 #bar #hopBtns .nb + .nb { border-left: 1px solid var(--line); }
 #hopBtns i { font: 600 18px/1 system-ui, sans-serif; font-style: normal; }
 #hopBtns .nb:disabled { opacity: .4; cursor: default; background: none; }
-body.onerow:not(.simple) #bar #hopBtns .nb span { display: inline; font-size: 9.5px; }
+body.onerow:not(.simple) #bar #hopBtns .nb span, body.onerow:not(.simple) #bar :is(#tabBtn, #studyBtn, #moreBtn) span { display: inline; font-size: 9.5px; }
 body.onerow:not(.simple) #bar #hopBtns .nb { padding: 3px 5px; }
 body.simple #bar #hopBtns .nb { min-width: 30px; padding: 4px 3px; }
 body.simple #fwdBtn:disabled { display: none; }
@@ -1268,3 +1267,9 @@ body.docked-bottom #note.tabfull { bottom: var(--stH, 45vh); }
 /* Start-up check (index.html) */
 #startFail { position: fixed; z-index: 60; top: 30%; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); padding: 14px 18px; background: var(--c-fff); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 16px var(--c-0003); }
 #startFail button { border-color: var(--line); padding: 8px 16px; }
+
+/* Narrow one-row bar: a Search button instead of a sliver of a box (layout.js fitBar) */
+body.searchicon #searchBtn { display: inline-flex; margin-right: auto; }
+body.searchicon:not(.searching) #searchForm { display: none; }
+body.searchicon.searching #tools, body.searchicon.searching #searchBtn { display: none; }
+body.searchicon #nav .full { display: none; } body.searchicon #nav .short { display: inline; }

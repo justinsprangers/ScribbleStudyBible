@@ -47,15 +47,15 @@ bindSelect('ruling', 'ruling', 'lines', v => {
   };
 }
 
-// Top bar "Pick buttons…": hides the buttons you switch off (Settings always stays).
+// Top bar "Pick buttons…": hides the buttons you switch off (⋯ More always stays).
 const BUTTONS = [
-  ['back', 'Back / Forward (← →)', '#hopBtns'], ['nb', 'Notebook / translation', '#nbBtn'], ['turn', 'Previous / next chapter', '#prev, #next'], ['tabs', 'New tab', '#tabBtn'],
+  ['back', 'Back / Forward (← →)', '#hopBtns'], ['nb', 'Notebook / translation', '#nbBtn'], ['tabs', 'New tab', '#tabBtn'],
   ['search', 'Search box', '#searchForm'],
   ['pen', 'Pen', '#tools [data-tool="pen"]'], ['hl', 'Highlighter', '#tools [data-tool="hl"]'], ['erase', 'Eraser', '#tools [data-tool="erase"]'],
   ['lasso', 'Lasso', '#tools [data-tool="lasso"]'], ['text', 'Text box', '#tools [data-tool="text"]'], ['note', 'Sticky note', '#tools [data-tool="note"]'],
   ['img', 'Picture', '#tools .imgbtn'], ['colors', 'Colors', '#swatches'], ['widths', 'Widths and straight line', '#widths, #toolExtra'],
-  ['undo', 'Undo / redo', '#undo, #redo'], ['zoom', 'Zoom', '#zoom'], ['margin', 'Hide margin', '#marginBtn'], ['fs', 'Full screen', '#fs'],
-  ['read', 'Reading', '#readBtn'], ['stuff', 'My Stuff', '#stuffBtn'], ['study', 'Study', '#studyBtn'], ['layout', 'Layout adjustments', '#layoutBtn'], ['labels', 'Button labels', '#bar .nb span'],
+  ['undo', 'Undo / redo', '#undo, #redo'],
+  ['study', 'Study (else in ⋯ More)', '#studyBtn'], ['labels', 'Button labels', '#bar .nb span'],
 ];
 {
   const box = $('#barPick'), style = document.createElement('style'), btn = $('#barPickBtn');

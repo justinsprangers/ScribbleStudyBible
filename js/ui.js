@@ -57,6 +57,10 @@ function renderSwatches() {
   const inp = add.querySelector('input'); inp.value = kind === 'hl' ? '#ffe15a' : '#1f2a44';
   inp.onchange = () => { addColor(kind, inp.value); st.color[kind] = inp.value; prefs(); renderSwatches(); };
   box.append(add);
+  // The pen and highlighter palettes can differ in length: keep the longer one's room.
+  for (let i = Math.max(HL_COLORS.length, PEN_COLORS.length) - box.children.length + 1; i > 0; i--) {
+    const gap = document.createElement('button'); gap.className = 'sw swgap'; gap.disabled = true; gap.setAttribute('aria-hidden', 'true'); box.append(gap);
+  }
   // Thickness: three sizes, one tap each (pen and highlighter keep their own).
   const wbox = $('#widths'), hl = st.tool === 'hl';
   vis(wbox, st.tool === 'pen' || hl);
@@ -79,8 +83,6 @@ $('#tsize').onchange = () => { st.tsize = +$('#tsize').value; prefs(); editActiv
 $('#straight').onclick = () => { st.hlStraight = !st.hlStraight; prefs(); renderSwatches(); };
 $('#undo').onclick = undo;
 $('#redo').onclick = redo;
-$('#prev').onclick = () => step(-1);
-$('#next').onclick = () => step(1);
 $('#zoomIn').onclick = () => setZoom(st.zoom * 1.25);
 $('#zoomOut').onclick = () => setZoom(st.zoom / 1.25);
 $('#zoomPct').onclick = () => setZoom(1);
@@ -140,23 +142,26 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
   const applyRail = () => { const v = localStorage.getItem('ib.rail') || 'right'; railSel.value = v; $('#scrollRail').classList.toggle('left', v === 'left'); body.classList.toggle('railleft', v === 'left'); dispatchEvent(new Event('resize')); };
   railSel.onchange = () => { localStorage.setItem('ib.rail', railSel.value); applyRail(); };
   $('#searchBtn').onclick = () => { const on = body.classList.toggle('searching'); if (on) $('#q').focus(); };
-  $('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value) body.classList.remove('searching'); }, 200));
-  $('#searchForm').addEventListener('submit', () => setTimeout(() => { $('#q').blur(); body.classList.remove('searching'); }, 0));
+  const shut = () => { body.classList.remove('searching'); if (document.activeElement === $('#q')) $('#q').blur(); emit('barfit'); };
+  $('#q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement === $('#q')) return; if (!$('#q').value || !body.classList.contains('simple')) shut(); }, 200));
+  document.addEventListener('pointerdown', e => { if ((body.classList.contains('searching') || document.activeElement === $('#q')) && !body.classList.contains('simple') && !e.target.closest('#searchForm, #searchBtn')) shut(); }, true);   // the page keeps focus where it was, so a tap there wouldn't close it
+  $('#searchForm').addEventListener('submit', () => setTimeout(() => { $('#q').blur(); shut(); }, 0));
   applyDevice(); applyRail();
 
-  // Phone: ⋯ More holds the buttons from the right end of the bar (they stay in the DOM, hidden by CSS;
+  // ⋯ More holds the buttons from the right end of the bar, except Study on tablet and computer (they stay in the DOM, hidden by CSS;
   // the menu items just click them, so every handler keeps working).
-  const MORE = ['tabBtn', 'studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'layoutBtn', 'menuBtn'];
+  const MORE = ['tabBtn', 'studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'zoomPct', 'layoutBtn', 'menuBtn'];
   const menu = document.createElement('div');
   menu.id = 'moreMenu'; menu.className = 'popmenu'; menu.hidden = true; menu.setAttribute('role', 'menu');
   document.body.append(menu);
   $('#moreBtn').onclick = e => {
     e.stopPropagation();
     if (!menu.hidden) { menu.hidden = true; return; }
-    menu.innerHTML = MORE.map(id => {
-      const b = $('#' + id), icon = b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc(b.firstChild.textContent.trim());
+    const phone = body.classList.contains('simple');
+    menu.innerHTML = MORE.filter(id => phone ? id !== 'zoomPct' : id === 'tabBtn' ? !body.classList.contains('hastabs') && !$('#tabBtn').offsetParent : !$('#' + id).offsetParent).map(id => {
+      const b = $('#' + id), icon = id === 'zoomPct' ? '⤢' : b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc(b.firstChild.textContent.trim());
       const label = (b.querySelector('span') || b).textContent.trim() || b.title;
-      return `<button role="menuitem" data-more="${id}"${b.classList.contains('on') ? ' class="on"' : ''}><i>${icon}</i>${esc(id === 'menuBtn' ? 'Settings' : id === 'fs' ? 'Full screen' : label)}</button>`;
+      return `<button role="menuitem" data-more="${id}"${b.classList.contains('on') ? ' class="on"' : ''}><i>${icon}</i>${esc(id === 'menuBtn' ? 'Settings' : id === 'fs' ? (document.fullscreenElement ? 'Exit full screen' : 'Full screen') : id === 'zoomPct' ? `Fit width (zoom ${label})` : label)}</button>`;
     }).join('');
     const r = $('#moreBtn').getBoundingClientRect();
     menu.hidden = false;
