@@ -8,8 +8,8 @@
 // (a chapter listed twice in a plan needs two reads).
 // Plans slower than a chapter a day list parts of chapters ("JHN.3:1-18"): a part is logged under its own key,
 // and counts as read once the part or its whole chapter has been logged since the start.
-// Auto log: a chapter counts as read when you've scrolled to its end after spending a fair share of its
-// reading time on it (Settings: "Mark chapters read automatically").
+// Read prompt: when you've scrolled to a chapter's end after spending a fair share of its reading time on it,
+// a small bar asks whether to log it (Settings: "Offer to mark chapters read"). Never logged without a tap.
 import { $, B, NT_START, st, esc, on, emit, toast, ask, show, chapKey, refName, closesOnGo } from './core.js';
 import { getMeta, putMeta, getPrefix } from './store.js';
 import { open, pages, scroller } from './viewer.js';
@@ -277,10 +277,30 @@ function lastRead() {
   return best;
 }
 
-// ---- auto log: dwell time on each chapter + its end scrolled into view
-const dwell = {};
+// ---- read prompt: dwell time on each chapter + its end scrolled into view
+const dwell = {}, declined = new Set();   // 'JHN.3 2026-12-23': "Not yet" (asked again another day)
+let asking = null;
+function askRead(k) {
+  let bar = $('#askRead');
+  if (!k) { asking = null; if (bar) bar.hidden = true; return; }
+  if (asking === k) return;
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'askRead'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Mark as read?');
+    document.body.appendChild(bar);
+    bar.onclick = async e => {
+      const b = e.target.closest('button'), k = asking; if (!b || !k) return;
+      askRead(null);
+      if (b.dataset.ar === 'yes') { if (!readOn(k, today())) await logRead([k]); toast(`${label(k)} marked as read`); }
+      else declined.add(k + ' ' + today());
+    };
+  }
+  asking = k; bar.hidden = false;
+  bar.innerHTML = `<span>Finished <b>${label(k)}</b>?</span><button class="rtgo" data-ar="yes">✓ Mark as read</button><button data-ar="no">Not yet</button>`;
+}
 setInterval(() => {
-  if (document.hidden || localStorage.getItem('ib.autoLog') === '0') return;
+  if (document.hidden) return;
+  if (localStorage.getItem('ib.autoLog') === '0') return askRead(null);
+  if (asking && (run || readOn(asking, today()) || !pages.some(p => chapKey(p.b, p.c) === asking && (p.el.offsetTop + p.el.offsetHeight) * st.k > scroller.scrollTop && p.el.offsetTop * st.k < scroller.scrollTop + scroller.clientHeight))) askRead(null);   // logged elsewhere, or scrolled away
   const top = scroller.scrollTop, bot = top + scroller.clientHeight;
   for (const p of pages) {
     const y0 = p.el.offsetTop * st.k, y1 = (p.el.offsetTop + p.el.offsetHeight) * st.k;
@@ -291,7 +311,7 @@ setInterval(() => {
     const vs = Object.keys(p.vy).map(Number), last = vs.length ? Math.max(...vs) : 0;
     const endY = (p.el.offsetTop + (p.vy[last] ?? 0)) * st.k;
     const need = Math.min(120, Math.max(15, weight(k) / 5.5 / 250 * 60 * 0.4));   // 40% of reading time at 250 wpm
-    if (endY < bot && dwell[k] >= need && !readOn(k, today())) { logRead([k]); toast(`${label(k)} marked as read`); }
+    if (endY < bot && dwell[k] >= need && !run && !readOn(k, today()) && !declined.has(k + ' ' + today())) askRead(k);   // the plan bar has its own ✓
   }
 }, 1000);
 

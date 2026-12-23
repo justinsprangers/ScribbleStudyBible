@@ -44,7 +44,7 @@ export const st = {
   tool: 'pen', color: { pen: PEN_COLORS[0], hl: HL_COLORS[0] }, width: WIDTHS[1], hlWidth: HL_WIDTHS[1], tsize: 14,
   k: 1, zoom: 1, lock: false, side: 'left', contain: true, hlStraight: true, noMargin: false,
   readOnly: false,                       // "Just read" a translation with no notebook (notebooks.js)
-  mode: 'scroll',                        // 'scroll' = continuous through chapters, 'page' = one chapter at a time
+  mode: 'scroll',                        // always 'scroll' (continuous) since v126; 'page' = one chapter at a time, no longer offered
   activeText: null,
   dark: false, red: localStorage.getItem('ib.red') !== '0',   // theme.js
   nb: localStorage.getItem('ib.nb') || 'main', nbTr: 'bsb',   // current notebook and its translation (notebooks.js)
@@ -52,9 +52,9 @@ export const st = {
 // Is the notes margin hidden? Notebooks use your saved choice (st.noMargin); "Just read" has no notes, so it
 // starts hidden, and the margin button shows it for that reading only (st.readMargin, never saved).
 export const marginHidden = () => st.readOnly ? !st.readMargin : st.noMargin;
-const PREF_KEYS = ['color', 'width', 'hlWidth', 'tsize', 'zoom', 'lock', 'side', 'contain', 'hlStraight', 'mode', 'noMargin'];
+const PREF_KEYS = ['color', 'width', 'hlWidth', 'tsize', 'zoom', 'lock', 'side', 'contain', 'hlStraight', 'noMargin'];
 try { const p = JSON.parse(localStorage.getItem('ib.pos') || '{}'); st.b = p.b ?? st.b; st.c = p.c ?? st.c; } catch (e) {}
-try { Object.assign(st, JSON.parse(localStorage.getItem('ib.prefs') || '{}')); } catch (e) {}
+try { Object.assign(st, JSON.parse(localStorage.getItem('ib.prefs') || '{}'), { mode: 'scroll' }); } catch (e) {}
 if (!(st.b >= 0 && st.b < B.length)) st.b = 42;
 if (!(st.c >= 0 && st.c < B[st.b].ch.length)) st.c = 0;
 export const prefs = () => localStorage.setItem('ib.prefs', JSON.stringify(Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]))));

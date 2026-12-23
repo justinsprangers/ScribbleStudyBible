@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-18, v125, live on GitHub Pages)
+## Status (2026-12-18, v126 committed; v125 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,13 +15,8 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- **User's change list (2026-12-22, not started; user said to wait):**
-  1. Highlighter ink starts ahead of the pen tip, which is confusing and makes highlights sloppy. User's guess: it's there to prevent super tiny highlights; prevent those another way.
-  2. Back/forward arrows that step through places you navigated to (quicker than History). Probably remove the page-turning setting.
-  3. Auto mark-as-read is too sensitive: ask for a confirm before it counts as read.
-  4. Switching between highlighter and pen should keep the same color.
-  5. Tabs you can swap between, like GoodNotes, each in a different place in the Bible; a tab can also be a full-screen sermon page, so sermon and passage don't have to be closed and reopened.
-  6. Bug: opening sermon notes while the Study panel is open makes them overlap, and the sermon notes get hidden.
+- **Tabs (user's idea, next release; not started):** swap between screens like GoodNotes, each at its own place in the Bible; a tab can also be a full-screen sermon page. Decided 2026-12-23: tabs stay on the device (never synced); usually 2 open, 4 at most.
+- On the real tablet, check v126: highlighter starting at the pen tip, the "Finished …?" bar, sermon notes with Study open.
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
@@ -35,6 +30,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v126 (2026-12-23, user's list): Forward button beside Back, clearer pair with captions and destinations in the tooltips; pen/highlighter keep the same color pair; highlighter color starts and ends exactly at the pen (tiny ones dropped); auto mark-as-read now asks first; Study and sermon/sticky notes share the space instead of overlapping; one-chapter-at-a-time setting removed; Study opens at your current place after a jump. Tested in the preview with simulated pen input.
 - v125 (2026-12-18): My Stuff colors just the marked words in live-translation notebooks too (user's NIV notebook showed whole verses): the listed chapters' live text is fetched like Parallel (in memory while the drawer is open, credit line at the end, BSB + whole verse if offline). Search still matches the BSB text there.
 - v124 (2026-12-18): Copy verses: first verse is a dropdown too (`#cpStart`, 1..last); the through-verse list starts at it and moves up if needed.
 - v123 (2026-12-18): My Stuff Notes: type chips work again (color-chip handler was overwriting them); one color chip per meaning (pen + its highlighter partner, or same name; split dot), naming sets both; Notebook filter (`ib.stuffNb`); records cached per drawer opening (cleared on writes/sync) and 40 chapters shown before Show more, so filter taps are instant.

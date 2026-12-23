@@ -2,7 +2,7 @@
 import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc, pickDevice, DEVICE_NAMES, ABBR } from './core.js';
 import { styleText, editActive, textTap } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
-import { open, step, setZoom, setLock, setMode, pages, saveAll, back, pageAtPoint, scroller } from './viewer.js';
+import { open, step, setZoom, setLock, setMode, pages, saveAll, back, forward, pageAtPoint, scroller } from './viewer.js';
 import { loadMarks, marks, saveMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote, noteTap } from './notes.js';
@@ -10,8 +10,20 @@ import { undo, redo } from './ink.js';
 import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools
+// Pen and highlighter colors are pairs (same place in the two palettes): switching tools keeps the pair.
+let inkKind = null;
+function keepPair(t) {
+  const kind = t === 'hl' ? 'hl' : t === 'pen' || t === 'text' ? 'pen' : null;   // text boxes use the pen color
+  if (!kind) return;
+  if (inkKind && inkKind !== kind) {
+    const i = (inkKind === 'hl' ? HL_COLORS : PEN_COLORS).indexOf(st.color[inkKind]), c = (kind === 'hl' ? HL_COLORS : PEN_COLORS)[i];
+    if (c && c !== st.color[kind]) { st.color[kind] = c; prefs(); }
+  }
+  inkKind = kind;
+}
 export function setTool(t) {
   if (t === 'pen' && !document.body.classList.contains('tablet')) t = 'hl';   // phone and computer have no pen
+  keepPair(t);
   st.tool = t;
   document.body.dataset.tool = t;
   for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
@@ -105,8 +117,6 @@ $('#contain').checked = st.contain;
 $('#contain').onchange = () => { st.contain = $('#contain').checked; prefs(); };
 $('#lockZoom').checked = st.lock;
 $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
-$('#scrollMode').checked = st.mode === 'scroll';
-$('#scrollMode').onchange = () => setMode($('#scrollMode').checked ? 'scroll' : 'page');
 // ---- device mode: tablet, phone or computer (Settings #device, ib.device; core.js pickDevice)
 // body.tablet / body.simple (phone; the old name, used all over style.css) / body.computer, and data-device.
 // Phone: the finger highlights (body.fingerink: scroll strip, two-finger scroll in ink.js), no pen, the
@@ -191,6 +201,7 @@ $('#scribbleErase').onchange = () => localStorage.setItem('ib.scribble', { off: 
 // ---- keys
 addEventListener('keydown', e => {
   if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); return back(); }
+  if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); return forward(); }
   if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal, #reading').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
   if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); return setZoom(st.zoom * 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); return setZoom(st.zoom / 1.25); }

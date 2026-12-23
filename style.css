@@ -1205,3 +1205,32 @@ body.fingerink #rtBar { bottom: 14px; }
 .cptext { width: 100%; box-sizing: border-box; resize: vertical; min-height: 7.5em; font: 15px/1.45 system-ui, sans-serif; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; max-height: 40vh; background: var(--c-fff); color: var(--ink); user-select: text; touch-action: auto; }
 .cphint { margin: -4px 0 0; }
 .cpbody .dlgbtns button { min-height: 40px; padding: 0 16px; }
+
+/* Back / Forward: a bordered pair, captions always shown so they aren't mistaken for undo or the chapter arrows */
+#hopBtns { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+#bar #hopBtns .nb { border: 0; border-radius: 0; margin: 0; min-width: 40px; }
+#bar #hopBtns .nb + .nb { border-left: 1px solid var(--line); }
+#hopBtns i { font: 600 18px/1 system-ui, sans-serif; font-style: normal; }
+#hopBtns .nb:disabled { opacity: .4; cursor: default; background: none; }
+body.onerow:not(.simple) #bar #hopBtns .nb span { display: inline; font-size: 9.5px; }
+body.onerow:not(.simple) #bar #hopBtns .nb { padding: 3px 5px; }
+body.simple #bar #hopBtns .nb { min-width: 30px; padding: 4px 3px; }
+body.simple #fwdBtn:disabled { display: none; }
+body.simple #bar #hopBtns:has(#fwdBtn:not(:disabled)) .nb { min-width: 26px; padding: 9px 3px; }
+body.simple #bar #hopBtns:has(#fwdBtn:not(:disabled)) .nb span { display: none; }   /* both arrows: no room for captions, or More wraps */
+
+/* "Finished John 3?" */
+#askRead { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; max-width: calc(100vw - 20px);
+  background: var(--c-fff); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 16px var(--c-0003); font: 14px system-ui, sans-serif; white-space: nowrap; }
+#askRead[hidden] { display: none; }
+#askRead .rtgo { background: var(--accent); border-color: var(--accent); color: var(--c-fff); font-weight: 600; border-radius: 10px; padding: 8px 12px; }
+
+/* Study + note (sermon or sticky note) open together: they share the space instead of covering each other.
+   Beside the page: the note on top, Study under it. Along the bottom: note left, Study right. */
+body.docked.notedock:not(.simple) { --bothW: max(var(--stW, 420px), min(560px, 45vw)); }
+body.docked.notedock:not(.simple) #stage { right: var(--bothW); }
+body.docked.notedock:not(.simple) #note { width: var(--bothW); max-width: none; bottom: 42vh; }
+body.docked.notedock:not(.simple) #study:not(.full) { width: var(--bothW); top: auto; height: 42vh; border-top: 2px solid var(--line); }
+body.docked-bottom.notedock-bottom:not(.simple) #stage { bottom: 50vh; }
+body.docked-bottom.notedock-bottom:not(.simple) #note { width: 50vw; right: auto; }
+body.docked-bottom.notedock-bottom:not(.simple) #study:not(.full) { width: 50vw; left: auto; height: 50vh; border-left: 1px solid var(--line); }

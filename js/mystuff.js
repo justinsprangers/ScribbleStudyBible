@@ -5,7 +5,7 @@ import { strokeD } from './geometry.js';
 import { verseText } from './search.js';
 import { allRecords, getMeta, writeHooks } from './store.js';
 import { marks, saveMarks, loadMarks, RIBBON_COLORS, BOOKMARK_COLOR } from './marks.js';
-import { open, here, back, canBack, pageFor, saveAll } from './viewer.js';
+import { open, here, back, forward, backTo, forwardTo, pageFor, saveAll } from './viewer.js';
 import { openNote } from './notes.js';
 import { notebooks, nbById, switchTo } from './notebooks.js';
 import { trById, translations, loadBook, chapterVerses, LIVE_SRC } from './translations.js';
@@ -26,11 +26,16 @@ function go(b, c, v) {
   return open(b, c, v);
 }
 
-// ---- Back button
-const backBtn = $('#backBtn');
-const syncBack = () => { backBtn.disabled = !canBack(); };
+// ---- Back / Forward buttons (their tooltips say where they lead)
+const backBtn = $('#backBtn'), fwdBtn = $('#fwdBtn');
+const syncBack = () => {
+  const b = backTo(), f = forwardTo();
+  backBtn.disabled = !b; fwdBtn.disabled = !f;
+  backBtn.title = b ? `Back to ${refOf(b)} (Alt+←)` : 'Back to where you were before a jump (Alt+←)';
+  fwdBtn.title = f ? `Forward to ${refOf(f)} (Alt+→)` : 'Forward again after going Back (Alt+→)';
+};
 on('back', syncBack); syncBack();
-backBtn.onclick = back;
+backBtn.onclick = back; fwdBtn.onclick = forward;
 
 // ---- History: a chapter counts once you stay on it for a few seconds
 let histT;
@@ -152,7 +157,7 @@ function thumb(strokes) {
   }
   const w = Math.max(x1 - x0, 20), h = Math.max(y1 - y0, 20), k = Math.min(0.6, 240 / w, 90 / h);
   const paths = strokes.map(s => s.t === 'hl'
-    ? `<path d="${strokeD(s)}" fill="none" stroke="${inkColor(s.c, true)}" stroke-width="${s.w}" stroke-linecap="square" stroke-linejoin="round" opacity=".55"/>`
+    ? `<path d="${strokeD(s)}" fill="none" stroke="${inkColor(s.c, true)}" stroke-width="${s.w}" stroke-linecap="${s.f ? 'butt' : 'square'}" stroke-linejoin="round" opacity=".55"/>`
     : `<path d="${strokeD(s)}" fill="${inkColor(s.c)}"/>`).join('');
   return `<svg class="ithumb" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" width="${Math.round(w * k)}" height="${Math.round(h * k)}">${paths}</svg>`;
 }

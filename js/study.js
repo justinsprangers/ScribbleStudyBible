@@ -35,7 +35,8 @@ export function openStudy(t) {
   if (t) setTab(t, false);
   show('study'); $('#studyBtn').classList.add('on');
   localStorage.removeItem('ib.stShut');
-  if (localStorage.getItem('ib.stFull') === '1' && !panel.classList.contains('full')) setFull(true);
+  emit('studyOpen');
+  if (localStorage.getItem('ib.stFull') === '1' && !panel.classList.contains('full') && $('#note').hidden) setFull(true);
   dock();
   if (!focus) focus = here();
   render(true);
@@ -53,7 +54,7 @@ function dock() {
   $('#stDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
   cl.toggle('docked', side); cl.toggle('docked-bottom', bottom);
-  emit('resized');
+  emit('studyDock'); emit('resized');
   requestAnimationFrame(() => {
     // Beside the page, the page keeps its size and scrolls sideways: line up the Bible text (not the margin).
     if (side) scroller.scrollLeft = st.side === 'right' || marginHidden() ? 0 : Math.max(0, 420 * st.k - 8);
@@ -68,12 +69,23 @@ function showFocus() {
   if (r.top < s.top + 20 || r.bottom > s.bottom - 20) scroller.scrollTop += r.top - s.top - s.height * 0.25;
 }
 addEventListener('resize', dock);
+// A sermon or sticky note opened: it shares the space with Study. Full-screen Study would hide it, so that steps
+// back to the side (still full next time); on a phone there's only room for one, so Study closes.
+on('noteOpen', () => {
+  if (!isOpen()) return;
+  if (panel.classList.contains('full')) { const keep = localStorage.getItem('ib.stFull'); setFull(false); localStorage.setItem('ib.stFull', keep); }
+  if (document.body.classList.contains('simple')) { show('study', false); $('#studyBtn').classList.remove('on'); dock(); }
+});
 on('openDict', k => { setDictEntry(k); openStudy('dict'); });   // from Search → Mine
 const setDock = v => { localStorage.setItem('ib.stDock', v); $('#stDockSel').value = v; dock(); };
 $('#stDock').onclick = () => setDock(document.body.classList.contains('docked') ? 'bottom' : 'right');
 $('#stDockSel').value = dockPref();
 $('#stDockSel').onchange = e => setDock(e.target.value);
-$('#studyBtn').onclick = () => isOpen() ? closeStudy() : openStudy();
+$('#studyBtn').onclick = () => {
+  if (isOpen()) return closeStudy();
+  if (focus && !pageFor(focus.b, focus.c)) { focus = null; pinned = null; }   // you've moved on since it was closed: start where you are
+  openStudy();
+};
 $('#stCopy').onclick = () => { if (focus) import('./copy.js').then(m => m.openCopy(focus)); };
 $('#studyClose').onclick = closeStudy;
 
@@ -304,7 +316,7 @@ async function renderXref(key) {
     (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<div class="xrrow"><div class="xrh"><button class="xr xrref" data-i="${i}">${targetLabel(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(b, c)}:${v}">⇆ Compare</button></div><button class="xr xrbody" data-i="${i}">${targetText(r)}</button></div>`; }).join('')
       : '<p class="fine">No cross-references for this verse.</p>') +
     (list.length > LIMIT && !xrefShowAll ? `<button class="add" id="xrAll">Show all ${list.length}</button>` : '') +
-    '<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes. Tap one to go there; ⮌ comes back.</p>';
+    '<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes. Tap one to go there; ← Back comes back.</p>';
   body.querySelectorAll('.xr').forEach(el => el.onclick = () => {
     const r = parseTarget(rows[+el.dataset.i][0]);
     if (innerWidth < 1000) closeStudy();

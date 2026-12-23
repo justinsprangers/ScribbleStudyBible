@@ -2,7 +2,7 @@
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
 import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
-import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, snapSpan, inset } from './geometry.js';
+import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, snapSpan, tinyHl } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
@@ -59,13 +59,14 @@ scroller.addEventListener('pointerdown', e => {
   const under = snapY != null && localStorage.getItem('ib.hlStyle') === 'under';
   if (under) snapY = r1(snapY + (page.lineH || 30) * 0.36);
   cur = { t, z, c: st.color[t], w: under ? 7 : t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
+  if (t === 'hl') cur.f = 1;                               // color starts and stops right at the pen (makePath)
   if (snapY != null) cur.snapY = snapY;
   // Phone: the highlight's ends snap to whole words (Settings #hlWords), as a fingertip easily cuts a word.
   if (snapY != null && document.body.classList.contains('simple') && localStorage.getItem('ib.hlWords') !== '0') {
     const lineY = page.lineMidAt(y), dx = offX('t');
     cur._words = lineY == null ? [] : page.wordEdgesAt(lineY).map(([a, b]) => [a - dx, b - dx]);
     cur._x0 = cur.p[0];
-    if (cur._words.length) cur.p[0] = r1(inset(snapSpan(cur._words, cur._x0, cur._x0), cur.w)[0]);
+    if (cur._words.length) cur.p[0] = r1(snapSpan(cur._words, cur._x0, cur._x0)[0]);
   }
   if (e.pointerType === 'touch') { cur._tid = e.pointerId; cur._tf = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
   cur._page = page; page.busy = true;
@@ -93,7 +94,7 @@ scroller.addEventListener('pointermove', e => {
   if ((cur.t === 'hl' && st.hlStraight) || cur.straight) {   // straight: start point -> current point
     const [sx, sy] = page.toPage(e);
     if (cur._words && cur._words.length) {                  // phone word snap: both ends on word edges
-      const [a, b] = inset(snapSpan(cur._words, cur._x0, clampX(sx - offX(cur.z), cur.z)), cur.w);
+      const [a, b] = snapSpan(cur._words, cur._x0, clampX(sx - offX(cur.z), cur.z));
       cur.p[0] = r1(a);
       cur.p = lineTo(cur.p, b, cur.snapY, 0.21);
       if (!liveRq) liveRq = requestAnimationFrame(drawLive);
@@ -175,6 +176,7 @@ function endPointer(e) {
         return emit('verseTap', { b: page.b, c: page.c, v: vt.v });
       }
     }
+    if (tinyHl(s)) { els.get(s).remove(); cur = null; return; }   // a tap or slip, not a highlight
     drawLive();
     if (s.t === 'pen' && !s.straight && scribbleMode() !== 'off' && scribbleOut(s, page)) { cur = null; return; }
     commitStroke(s, page);

@@ -110,18 +110,24 @@ export function here(frac = 0.15) {
 }
 
 // Back: jumps (search, picker, references, bookmarks) remember where you were.
-const backStack = [];
-export const canBack = () => backStack.length > 0;
-export function back() {
-  const h = backStack.pop(); emit('back');
-  if (h) open(h.b, h.c, h.v, { noHistory: true });
+// Forward: undoes a Back, until you jump somewhere new.
+const backStack = [], fwdStack = [];
+export const backTo = () => backStack[backStack.length - 1] || null;
+export const forwardTo = () => fwdStack[fwdStack.length - 1] || null;
+function hop(from, to) {
+  const h = from.pop(); if (!h) return;
+  const at = current && here(); if (at) to.push(at);
+  emit('back');
+  open(h.b, h.c, h.v, { noHistory: true });
 }
+export const back = () => hop(backStack, fwdStack);
+export const forward = () => hop(fwdStack, backStack);
 
 // Open a chapter (and optionally scroll to a verse). Reuses the page if it's already loaded.
 export async function open(b, c, verse, opts = {}) {
   if (!opts.noHistory && current) {
     const h = here();
-    if (h && !(h.b === b && h.c === c && (!verse || verse === h.v))) { backStack.push(h); if (backStack.length > 50) backStack.shift(); emit('back'); }
+    if (h && !(h.b === b && h.c === c && (!verse || verse === h.v))) { backStack.push(h); if (backStack.length > 50) backStack.shift(); fwdStack.length = 0; emit('back'); }
   }
   let p = pageFor(b, c);
   if (!p) {

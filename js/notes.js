@@ -2,7 +2,7 @@
 // A note: {id, x, y, z, a (verse anchor), t (typed text), s (strokes, in note units), h (drawing height)}.
 // The drawing area is NOTE_W units wide and scaled to the panel, so it looks the same on any screen.
 import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneAt, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
-import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode } from './geometry.js';
+import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, tinyHl } from './geometry.js';
 import { toTrash } from './trash.js';
 
 export const ICON = 40;                  // icon size, page units
@@ -87,7 +87,8 @@ const panel = $('#note'), body = $('#noteBody');
 // Right side or bottom follows the same choice as the Study panel (Settings "Side panels", ib.stDock; ◨/⬓ swaps it).
 function dockNote() {
   const pref = localStorage.getItem('ib.stDock') || 'auto';
-  const on = !panel.hidden, side = on && (pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= 1100), cl = document.body.classList;
+  const on = !panel.hidden, cl = document.body.classList,
+    side = on && (pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= (cl.contains('docked') ? 1000 : 1100));   // with Study open, on the same side as it
   $('#noteDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
   $('#noteDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   const was = [cl.contains('notedock'), cl.contains('notedock-bottom'), document.body.style.getPropertyValue('--noteW')];
@@ -104,6 +105,8 @@ function dockNote() {
 }
 new MutationObserver(dockNote).observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });
 addEventListener('resize', dockNote);
+on('studyDock', dockNote);                 // Study opened, closed or moved: share the space with it (style.css "Study + note")
+on('studyOpen', () => { if (document.body.classList.contains('simple')) closeNote(); });   // phone: one panel at a time
 $('#noteDock').onclick = () => {
   const v = document.body.classList.contains('notedock') ? 'bottom' : 'right';
   localStorage.setItem('ib.stDock', v); const sel = $('#stDockSel'); if (sel) sel.value = v;
@@ -195,7 +198,7 @@ body.addEventListener('pointerdown', e => {
   const [x, y] = toNote(e);
   if (st.tool === 'erase' || penButton(e)) { cur = { erase: true, removed: [], last: null }; eraseAt(x, y); return; }
   const t = st.tool === 'hl' ? 'hl' : 'pen';
-  cur = { t, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(x), r1(y), r2(pressureOf(e))] };
+  cur = { t, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(x), r1(y), r2(pressureOf(e))], ...(t === 'hl' ? { f: 1 } : {}) };
   open.target.addStrokeEl(cur, true);
   draw();
 });
@@ -229,6 +232,7 @@ function end(e) {
   if (cur.erase) {
     if (cur.removed.length) { emit('undoPush', { del: cur.removed }); target.changed(); }
   } else {
+    if (tinyHl(cur)) { els.get(cur).remove(); cur = null; return; }   // a tap or slip
     draw();
     if (cur.t === 'pen' && !cur.straight && scribbleMode() !== 'off' && scribbleOut(cur, n, target)) { cur = null; return; }
     delete cur.straight;

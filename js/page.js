@@ -280,6 +280,7 @@ export class ChapterPage {
     for (const w of words) {
       const y = s.t === 'hl' ? w.y : w.bot;
       if (w.x < bb[0] + dx - pad || w.x > bb[2] + dx + pad || y < bb[1] + dy - pad || y > bb[3] + dy + pad || !near(w.x, y)) continue;
+      if (s.t === 'hl' && s.f && (w.x < bb[0] + dx - 2 || w.x > bb[2] + dx + 2)) continue;   // exact ends: half of the word must be colored
       const last = out[out.length - 1];
       if (last && last[0] === w.v && last[3] === w.i - 1) { last[1] += ' ' + w.t; last[3] = w.i; } else out.push([w.v, w.t, w.i, w.i]);
     }
