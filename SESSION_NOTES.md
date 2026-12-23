@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v132 live on GitHub Pages; v133 committed, not pushed)
+## Status (2026-12-23, v133 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
