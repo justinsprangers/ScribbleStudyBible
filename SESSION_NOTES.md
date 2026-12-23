@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v129 live on GitHub Pages; v130–v131 committed, not pushed)
+## Status (2026-12-23, v129 live on GitHub Pages; v130–v132 committed, not pushed)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -26,12 +26,13 @@
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
 
 ## Decisions
-- Tabs (2026-12-23, user): they stay on the device, never synced; usually 2 open, 4 at most.
+- Tabs (2026-12-23, user): they stay on the device, never synced; usually 2 open. No limit on the number (user, v132: the cap of 4 was "silly and inconvenient").
 - Sermons (2026-12-17): Scribble owns sermon notes; BibleNotes stays the library for everything else (books, resources, topical). Fields from paper notes: date, church, speaker, title, series, Text (passage preached → page marker), related verses (links only), notes typed as written with [?] for unclear words. Photos are not kept (space). Reading photos = AI one-off; no in-app OCR (handwriting + layout too unreliable).
 - Device modes (2026-12-17, user's design): Tablet = primary, full UI; Phone = no pen, finger highlights by default, everything else kept (right-hand buttons under ⋯ More), scroll by strip + two fingers; Computer = no pen, typed text boxes with the T tool as before, Study open by default. Read/Study/Write and saved layouts removed; layout settings reset to defaults once (user chose reset). Docked pen tools stay as a setting.
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v132 (2026-12-23, user): no more 4-tab limit; the tab strip scrolls sideways, ＋ stays at the right end.
 - v131 (2026-12-23, user): the "Finished …?" bar waits until the chapter has nearly scrolled off the top (was: last verse at the bottom of the screen), and stays up into the next chapter.
 - v130 (2026-12-23, user): each tab keeps its own Study panel (open/closed, Study tab, verse); full-screen views (Gospel parallels, side by side, Study, Reading, My Stuff) can be tabs (*To tab*, or New tab menu). Fixed an old race where a slow Study load drew over what you'd moved on to. Preview tested only (tablet, phone sizes).
 - v129 (2026-12-23, user): decluttered top bar: right-hand buttons in ⋯ More (Study stays), ‹ › removed, tools no longer shift between pen and highlighter, search box about 3x wider at 1280 px (a Search button on narrower tablets). User confirmed v128 opens fine.

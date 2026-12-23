@@ -1,4 +1,4 @@
-// Tabs: up to 4 screens to flip between, each a place in the Bible (with its own notebook and Back/Forward),
+// Tabs: screens to flip between (as many as you like; the strip scrolls), each a place in the Bible (with its own notebook and Back/Forward),
 // a sermon page shown full screen, or a full-screen view (VIEWS: Gospel parallels, side by side, Study, Reading, My Stuff). Kept on this device only (localStorage ib.tabs), never synced.
 // The strip sits under the top bar and only shows with two or more tabs.
 //   { id, k: 'b', b, c, v, y, nb, tr, back, fwd }   a place in the Bible (y = scroll offset inside the chapter)
@@ -19,14 +19,13 @@ import { openReading } from './reading.js';
 import { openStuff } from './mystuff.js';
 import { closeNote, parkNote, unparkNote, openNoteId } from './notes.js';
 
-const MAX = 4, cl = document.body.classList;
+const cl = document.body.classList;
 let tabs = [], cur = null, bib = null, working = false, ready = false, seq = 0;
 const tab = id => tabs.find(t => t.id === id);
 const newId = () => Date.now().toString(36) + (seq++);
 const sermonOf = t => sermons.find(s => s.id === t.s);
 const view = t => t && t.k === 'v' ? VIEWS[t.p] : null;
 const onSermon = () => { const t = tab(cur); return !!t && t.k === 's'; };
-const full = () => { if (tabs.length < MAX) return false; toast(`That's the most tabs (${MAX}). Close one first.`); return true; };
 
 // ---- full-screen views. get() = what it shows now (t = its name), put(v) shows it again, sc = what scrolls.
 const VIEWS = {
@@ -135,7 +134,6 @@ on('sermons', () => {
 
 // ---- opening and closing tabs
 export function addBible() {
-  if (full()) return;
   capture(); leave();
   const t = { ...tab(bib), id: newId(), back: [], fwd: [] };
   tabs.splice(tabs.findIndex(x => x.id === bib) + 1, 0, t);
@@ -146,7 +144,6 @@ export function addBible() {
 export function addSermon(s) {
   const has = tabs.find(t => t.k === 's' && t.s === s.id);
   if (has) return select(has.id);
-  if (full()) return;
   const t = { id: newId(), k: 's', s: s.id, y: 0 };
   tabs.push(t);
   return queue(async () => {
@@ -158,7 +155,6 @@ export function addSermon(s) {
 export function addView(p, v, from) {
   const has = VIEWS[p].one && tabs.find(t => t.p === p);
   if (has) { show(p, false); return select(has.id); }
-  if (full()) return;
   const el = $('#' + VIEWS[p].el), t = { id: newId(), k: 'v', p, v: v || VIEWS[p].get() };
   if (from) t.y = scrolls(VIEWS[p]);
   if (p === 'study') t.st = { ...studyState(), ...(from ? {} : { f: here() || studyState().f }), o: true, u: false };
@@ -222,6 +218,7 @@ function nameOf(t) {
   return [live ? refName(st.b, st.c) : refName(t.b, t.c), tr ? tr.name : ''];
 }
 let drawn = '';
+let shownTab = '';
 function draw() {
   applyStudy();
   const many = tabs.length > 1, oneB = tabs.filter(t => t.k === 'b').length < 2;
@@ -229,11 +226,24 @@ function draw() {
     const [n, sub] = nameOf(t), sel = t.id === cur;
     return `<div class="tab${sel ? ' on' : ''}"><button role="tab" aria-selected="${sel}" data-t="${t.id}" title="${esc(n)}${sub ? ' · ' + esc(sub) : ''}">${t.k === 's' ? MIC : t.k === 'v' ? GRID : BOOK}<b>${esc(n)}</b>${sub && t.k === 'b' ? `<small>${esc(sub)}</small>` : ''}</button>${
       t.k === 'b' && oneB ? '' : `<button class="tabx" data-x="${t.id}" title="Close this tab" aria-label="Close ${esc(n)}">✕</button>`}</div>`;
-  }).join('') + (tabs.length < MAX ? '<button id="tabAdd" title="New tab" aria-label="New tab">＋</button>' : '');
+  }).join('') + '<button id="tabAdd" title="New tab" aria-label="New tab">＋</button>';
   if (html === drawn) return;
-  drawn = html; strip.innerHTML = html;
+  drawn = html; const x = strip.scrollLeft; strip.innerHTML = html;
   if (strip.hidden === many) { strip.hidden = !many; cl.toggle('hastabs', many); emit('barsize'); dispatchEvent(new Event('resize')); }
+  // keep the strip where it was, and the open tab in view when it changes
+  strip.scrollLeft = x;
+  const key = cur + ' ' + tabs.length;
+  if (key !== shownTab) { shownTab = key; reveal(); }
 }
+function reveal() {
+  const on = strip.querySelector('.tab.on');
+  if (on && !strip.hidden) {
+    const s = strip.getBoundingClientRect(), r = on.getBoundingClientRect(), right = s.right - 52;      // 52: the ＋ stays on top of the right end
+    if (r.left < s.left + 8) strip.scrollLeft += r.left - s.left - 8; else if (r.right > right) strip.scrollLeft += r.right - right;
+  }
+}
+addEventListener('resize', () => requestAnimationFrame(reveal));
+strip.addEventListener('wheel', e => { if (!e.deltaX && e.deltaY) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 strip.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.x) close(b.dataset.x); else if (b.dataset.t) select(b.dataset.t); else openMenu(b);
@@ -246,7 +256,6 @@ menu.id = 'tabMenu'; menu.className = 'popmenu'; menu.hidden = true; menu.setAtt
 document.body.append(menu);
 function openMenu(by) {
   if (!menu.hidden) { menu.hidden = true; return; }
-  if (full()) return;
   const recent = sermonList('').map(x => x.s).filter(s => !tabHook.has(s.id)).slice(0, 5);
   menu.innerHTML = `<p class="fine">New tab</p><button role="menuitem" data-n="b">${BOOK}Bible passage…</button><button role="menuitem" data-n="s">${MIC}New sermon</button><p class="fine tmh">Full-screen views</p><div class="tmcols">${Object.entries(VIEWS).filter(([p, V]) => !V.one || !tabs.some(t => t.p === p)).map(([p, V]) => `<button role="menuitem" data-v="${p}">${GRID}${V.name}</button>`).join('')}</div>` +
     (recent.length ? `<p class="fine tmh">Open a sermon</p>${recent.map(s => `<button role="menuitem" data-s="${esc(s.id)}">${MIC}<span>${esc(s.title || 'Untitled')}${s.date ? ` <small>${esc(s.date)}</small>` : ''}</span></button>`).join('')}` : '');
@@ -270,8 +279,8 @@ async function newView(p) {
 }
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#tabAdd, #tabBtn')) menu.hidden = true; });
 $('#tabBtn').onclick = e => openMenu(e.currentTarget);
-// Alt+1 … Alt+4
-addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key) && tabs[e.key - 1] && tabs.length > 1) { e.preventDefault(); select(tabs[e.key - 1].id); } });
+// Alt+1 … Alt+8, and Alt+9 for the last tab
+addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key) && tabs.length > 1) { const t = e.key === '9' ? tabs[tabs.length - 1] : tabs[e.key - 1]; if (t) { e.preventDefault(); select(t.id); } } });
 
 let saveT = 0;
 const soon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
@@ -289,7 +298,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 export async function startTabs(planned) {
   let s = null;
   try { s = JSON.parse(localStorage.getItem('ib.tabs')); } catch (e) { }
-  tabs = (s && Array.isArray(s.tabs) ? s.tabs : []).filter(t => t && t.id && (t.k === 's' ? t.s : t.k === 'v' ? VIEWS[t.p] : t.k === 'b' && t.b >= 0 && t.c >= 0)).slice(0, MAX);
+  tabs = (s && Array.isArray(s.tabs) ? s.tabs : []).filter(t => t && t.id && (t.k === 's' ? t.s : t.k === 'v' ? VIEWS[t.p] : t.k === 'b' && t.b >= 0 && t.c >= 0));
   if (!tabs.some(t => t.k === 'b')) tabs.unshift({ id: newId(), k: 'b', back: [], fwd: [] });
   const first = tabs.find(t => s && t.id === s.bib && t.k === 'b') || tabs.find(t => t.k === 'b');
   bib = cur = first.id;

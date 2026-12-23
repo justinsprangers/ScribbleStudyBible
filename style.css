@@ -1235,22 +1235,24 @@ body.docked-bottom.notedock-bottom:not(.simple) #note { width: 50vw; right: auto
 body.docked-bottom.notedock-bottom:not(.simple) #study:not(.full) { width: 50vw; left: auto; height: 50vh; border-left: 1px solid var(--line); }
 
 /* Tabs (tabs.js): a strip hanging under the top bar, only with two or more */
-#tabs { position: absolute; top: 100%; left: 0; right: 0; height: 36px; display: flex; align-items: flex-end; gap: 3px; padding: 3px 8px 0; background: var(--bar); border-bottom: 1px solid var(--line); }
+#tabs { position: absolute; top: 100%; left: 0; right: 0; height: 36px; display: flex; align-items: flex-end; gap: 3px; padding: 3px 0 0 8px; background: var(--bar); border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x; scrollbar-width: none; }
+#tabs::-webkit-scrollbar { display: none; }
 #tabs[hidden] { display: none; }
 body.hastabs #bar { border-bottom-color: transparent; }
-#tabs .tab { display: flex; align-items: center; flex: 0 1 240px; min-width: 0; height: 32px; border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; opacity: .75; }
+#tabs .tab { display: flex; align-items: center; flex: 0 1 240px; min-width: 150px; height: 32px; container-type: inline-size; border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; opacity: .75; }
 #tabs .tab.on { opacity: 1; background: var(--c-fff); box-shadow: inset 0 2px 0 var(--accent); }
 #bar #tabs button { min-height: 0; height: 100%; min-width: 0; border: 0; border-radius: 8px; padding: 0 8px; background: none; box-shadow: none; }
 #bar #tabs [data-t] { flex: 1; display: flex; align-items: center; gap: 6px; text-align: left; font-size: 14px; }
 #tabs b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tabs .on b { font-weight: 650; }
+@container (max-width: 200px) { #tabs small { display: none; } }      /* crowded: the name matters more than the translation */
 #tabs small { color: var(--c-777); font-size: 11px; flex: none; }
 #tabs svg, #tabMenu svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #bar #tabs .tabx { flex: none; width: 32px; padding: 0; font-size: 12px; color: var(--c-777); }
-#bar #tabs #tabAdd { flex: none; width: 40px; height: 32px; font-size: 18px; }
+#bar #tabs #tabAdd { flex: none; width: 44px; height: 32px; font-size: 18px; position: sticky; right: 0; background: var(--bar); border-radius: 0; }
 body.hastabs #tabBtn, body.simple #tabBtn { display: none !important; }
 body.autohide.barhid:not(.simple) #bar { transform: translateY(calc(-100% - 40px)); }
-@media (max-width: 599px) { #tabs small, #tabs svg { display: none; } #bar #tabs [data-t] { padding: 0 2px 0 8px; } #tabs { padding: 3px 4px 0; } #bar #tabs .tabx { width: 28px; } }
+@media (max-width: 599px) { #tabs small, #tabs svg { display: none; } #bar #tabs [data-t] { padding: 0 2px 0 8px; } #tabs { padding: 3px 0 0 4px; } #tabs .tab { min-width: 92px; } #tabs .tab.on { min-width: 124px; } #bar #tabs .tabx { width: 28px; } }
 #tabMenu { max-width: min(340px, calc(100vw - 16px)); }
 #tabMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 8px; font-size: 15px; }
 #tabMenu .tmh { margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid var(--line); }
