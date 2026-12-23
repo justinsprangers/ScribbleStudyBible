@@ -34,7 +34,10 @@ export function layout() {
   document.body.classList.toggle('mode-scroll', st.mode === 'scroll');
 }
 addEventListener('resize', () => layout());
-new ResizeObserver(() => { document.documentElement.style.setProperty('--barH', $('#bar').offsetHeight + 'px'); layout(); }).observe($('#bar'));
+// The top bar plus the tab strip hanging under it (tabs.js), when it shows.
+function barSize() { const t = $('#tabs'); document.documentElement.style.setProperty('--barH', $('#bar').offsetHeight + (t && !t.hidden ? t.offsetHeight : 0) + 'px'); layout(); }
+new ResizeObserver(barSize).observe($('#bar'));
+on('barsize', barSize);
 on('resized', () => layout());
 
 export function setZoom(z, cx = scroller.clientWidth / 2, cy = scroller.clientHeight / 2) {
@@ -123,8 +126,30 @@ function hop(from, to) {
 export const back = () => hop(backStack, fwdStack);
 export const forward = () => hop(fwdStack, backStack);
 
+// Tabs (tabs.js): where this screen is, and going back to such a place. y = scroll offset inside the chapter.
+export function place() {
+  if (!current || !pages.includes(current)) return null;
+  return { b: current.b, c: current.c, v: here().v, y: Math.round(scroller.scrollTop / st.k - current.el.offsetTop), back: backStack.slice(), fwd: fwdStack.slice() };
+}
+export function setStacks(b = [], f = []) { backStack.splice(0, Infinity, ...b); fwdStack.splice(0, Infinity, ...f); emit('back'); }
+export async function goPlace(t, before) {
+  gen++;
+  await saveAll();
+  for (const old of pages.splice(0)) { old.el.remove(); emit('unload', old); }
+  current = null;
+  before();
+  layout();
+  await open(t.b, t.c, null, { noHistory: true, quiet: true });
+  await scrollToY(t);
+}
+export async function scrollToY(t) {
+  const p = pageFor(t.b, t.c);
+  if (p && t.y != null) { scroller.scrollTop = (p.el.offsetTop + t.y) * st.k; await extend(); }
+}
+
 // Open a chapter (and optionally scroll to a verse). Reuses the page if it's already loaded.
 export async function open(b, c, verse, opts = {}) {
+  if (!opts.quiet) emit('beforeOpen');                 // a sermon tab steps aside for the passage
   if (!opts.noHistory && current) {
     const h = here();
     if (h && !(h.b === b && h.c === c && (!verse || verse === h.v))) { backStack.push(h); if (backStack.length > 50) backStack.shift(); fwdStack.length = 0; emit('back'); }
@@ -210,7 +235,7 @@ export function setMode(m) {
   current = null;
   layout();
   if (!p) return;
-  open(p.b, p.c).then(() => { const q = pageFor(p.b, p.c); if (q) scroller.scrollTop = (q.el.offsetTop + y) * st.k; });
+  open(p.b, p.c, null, { quiet: true }).then(() => { const q = pageFor(p.b, p.c); if (q) scroller.scrollTop = (q.el.offsetTop + y) * st.k; });
 }
 
 // Reload every page (e.g. after switching notebooks), staying at the same verse.
@@ -219,7 +244,7 @@ export async function reload() {
   for (const old of pages.splice(0)) { await old.save(); old.el.remove(); emit('unload', old); }
   current = null;
   layout();
-  if (h) await open(h.b, h.c, h.v, { noHistory: true });
+  if (h) await open(h.b, h.c, h.v, { noHistory: true, quiet: true });
 }
 
 // Page under a screen point (the gap below a page counts as that page).

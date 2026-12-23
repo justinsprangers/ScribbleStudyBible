@@ -129,7 +129,10 @@ async function refresh(keys) {
   emit('synced', keys);
   if (keys.includes('_marks')) await loadMarks();
   if (keys.includes('_notebooks')) await loadNotebooks();
-  if (keys.some(k => k.startsWith('_sermon/'))) await loadSermons();
+  if (keys.some(k => k.startsWith('_sermon/'))) {
+    while (down) await new Promise(r => setTimeout(r, 300));   // not under a stroke: an open sermon may be redrawn
+    await loadSermons();
+  }
   const open = new Set(pages.map(p => p.key));
   if (keys.includes('_notebooks') || keys.some(k => open.has(k))) reloadWhenIdle();
 }

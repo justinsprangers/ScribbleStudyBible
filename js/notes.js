@@ -87,7 +87,7 @@ const panel = $('#note'), body = $('#noteBody');
 // Right side or bottom follows the same choice as the Study panel (Settings "Side panels", ib.stDock; ◨/⬓ swaps it).
 function dockNote() {
   const pref = localStorage.getItem('ib.stDock') || 'auto';
-  const on = !panel.hidden, cl = document.body.classList,
+  const on = !panel.hidden && !panel.classList.contains('tabfull'), cl = document.body.classList,
     side = on && (pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= (cl.contains('docked') ? 1000 : 1100));   // with Study open, on the same side as it
   $('#noteDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
   $('#noteDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
@@ -106,7 +106,7 @@ function dockNote() {
 new MutationObserver(dockNote).observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });
 addEventListener('resize', dockNote);
 on('studyDock', dockNote);                 // Study opened, closed or moved: share the space with it (style.css "Study + note")
-on('studyOpen', () => { if (document.body.classList.contains('simple')) closeNote(); });   // phone: one panel at a time
+on('studyOpen', () => { if (document.body.classList.contains('simple') && !panel.classList.contains('tabfull')) closeNote(); });   // phone: one panel at a time
 $('#noteDock').onclick = () => {
   const v = document.body.classList.contains('notedock') ? 'bottom' : 'right';
   localStorage.setItem('ib.stDock', v); const sel = $('#stDockSel'); if (sel) sel.value = v;
@@ -114,20 +114,27 @@ $('#noteDock').onclick = () => {
 };
 
 // opt (sermon pages, sermons.js): {title, head(el) fills a header above the text, onClose(), onDelete()}.
-// `page` is then a stand-in with changed() that saves the sermon.
+// `page` is then a stand-in with changed() that saves the sermon. In a tab of its own (tabs.js): {tab: {close(), side()}}
+// fills the screen; toTab() is what the header's Tab button does otherwise.
 export function openNote(page, n, opt = {}) {
   closeNote();
   $('#noteTitle').textContent = opt.title || `Note · ${refName(page.b, page.c)}${n.a ? ':' + n.a.v : ''}`;
+  panel.classList.toggle('tabfull', !!opt.tab); $('#noteDock').hidden = !!opt.tab;
+  $('#noteTab').hidden = !opt.tab && !opt.toTab;
+  $('#noteTab').innerHTML = opt.tab ? '◨<span>To side</span>' : '⧉<span>To tab</span>';
+  $('#noteTab').title = opt.tab ? 'Show this beside the Bible instead of in its own tab' : 'Open in its own full-screen tab, to flip between it and the Bible';
   panel.classList.toggle('sermon', !!opt.head); $('#noteDel').hidden = false;
   body.innerHTML = `${opt.head ? '<div class="shead"></div>' : ''}<textarea class="ntext" placeholder="Type here…" spellcheck="true"></textarea>
     <div class="nink"><svg class="nsvg" width="${NOTE_W}" height="${n.h}" viewBox="0 0 ${NOTE_W} ${n.h}"><g class="nhl"></g><g class="npen"></g></svg></div>
     <button class="nmore">More space ↓</button>`;
   const ta = body.querySelector('.ntext'), svg = body.querySelector('.nsvg');
-  const gHl = svg.querySelector('.nhl'), gPen = svg.querySelector('.npen');
   // The undo target for this note's drawing (same shape as a page: strokes, addStrokeEl, changed).
   const target = {
     page, strokes: n.s,
-    addStrokeEl(s, live) { const el = makePath(s, live); (s.t === 'hl' ? gHl : gPen).append(el); els.set(s, el); return el; },
+    addStrokeEl(s, live) {
+      const el = makePath(s, live), now = open && open.n === n ? open.svg : svg;   // undo after closing and reopening draws in the new panel
+      now.querySelector(s.t === 'hl' ? '.nhl' : '.npen').append(el); els.set(s, el); return el;
+    },
     changed() { page.changed(); updateIcon(n); },
   };
   open = { page, n, target, svg, opt };
@@ -155,9 +162,21 @@ export function closeNote() {
   body.replaceChildren();
   if (opt && opt.onClose) opt.onClose();
   else if (n && isEmpty(n)) removeNote(page, n);
+  emit('noteClosed');
 }
+// The open note was changed from outside (a sync): draw it again in place.
+export function refreshNote(n) {
+  if (!open || open.n !== n) return;
+  const { page, opt } = open, hidden = panel.hidden, y = body.scrollTop;
+  open = null; openNote(page, n, opt);
+  if (hidden) show('note', false); else body.scrollTop = y;
+}
+// A sermon tab out of view: the panel only hides, so its place, drawing and undo are still there on return.
+export function parkNote() { if (open) { clearTimeout(holdT); cur = null; swipe = null; show('note', false); } }
+export function unparkNote(n) { if (!open || open.n !== n || !panel.hidden || !open.opt.tab) return false; show('note'); return true; }
 export const openNoteId = () => open && open.n.id;
-$('#noteClose').onclick = closeNote;
+$('#noteClose').onclick = () => open && open.opt.tab ? open.opt.tab.close() : closeNote();
+$('#noteTab').onclick = () => { if (open) open.opt.tab ? open.opt.tab.side() : open.opt.toTab(); };
 $('#noteDel').onclick = async () => {
   if (!open || open.readOnly) return;
   const { page, n, opt } = open;

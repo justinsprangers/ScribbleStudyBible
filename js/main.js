@@ -21,6 +21,7 @@
 //   sync.js      Google sign-in + Firebase sync across devices (firebase-config.js)
 //   ui.js        toolbar, menu, picker, keys, backup
 //   layout.js    screen layout options (Settings → Layout, top bar Layout menu)
+//   tabs.js      tabs: several places in the Bible and full-screen sermon pages to flip between
 //   tour.js      intro tour of the customization options (first run + Settings → Help & about)
 import { st, device } from './core.js';
 import { layout, open } from './viewer.js';
@@ -40,6 +41,7 @@ import './custom.js';
 import { setTool, applySide } from './ui.js';
 import './layout.js';
 import './tour.js';
+import { startTabs } from './tabs.js';
 
 setTool(device() === 'tablet' ? 'pen' : 'hl');   // phone and computer have no pen
 applySide();
@@ -48,6 +50,7 @@ layout();
 const pageFonts = document.fonts ? Promise.all(['21px "Scribble Serif"', 'italic 21px "Scribble Serif"', '600 34px "Scribble Serif"', '700 12px "Scribble Sans"'].map(f => document.fonts.load(f, 'Aa'))).catch(() => {}) : null;
 Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(async ([, , t]) => {
   await (t ? open(t.b, t.c, t.v) : open(st.b, st.c));
+  await startTabs(!!t);
   if (device() === 'computer' && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer: Study beside the page
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

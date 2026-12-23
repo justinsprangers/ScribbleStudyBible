@@ -49,7 +49,7 @@ bindSelect('ruling', 'ruling', 'lines', v => {
 
 // Top bar "Pick buttons…": hides the buttons you switch off (Settings always stays).
 const BUTTONS = [
-  ['back', 'Back / Forward (← →)', '#hopBtns'], ['nb', 'Notebook / translation', '#nbBtn'], ['turn', 'Previous / next chapter', '#prev, #next'],
+  ['back', 'Back / Forward (← →)', '#hopBtns'], ['nb', 'Notebook / translation', '#nbBtn'], ['turn', 'Previous / next chapter', '#prev, #next'], ['tabs', 'New tab', '#tabBtn'],
   ['search', 'Search box', '#searchForm'],
   ['pen', 'Pen', '#tools [data-tool="pen"]'], ['hl', 'Highlighter', '#tools [data-tool="hl"]'], ['erase', 'Eraser', '#tools [data-tool="erase"]'],
   ['lasso', 'Lasso', '#tools [data-tool="lasso"]'], ['text', 'Text box', '#tools [data-tool="text"]'], ['note', 'Sticky note', '#tools [data-tool="note"]'],

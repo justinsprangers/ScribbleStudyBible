@@ -36,16 +36,27 @@ function setReadUI(on) {
   document.body.classList.toggle('readonly', on);
   $('#readBar').hidden = !on;
 }
-export async function justRead(tr) {
-  await saveAll();
+function enterRead(tr) {
   if (!st.readOnly) lastNb = st.nb;
   const t = trById(tr);
   st.nb = '__read'; st.nbTr = tr; st.nbLabel = `${t.name} · just reading`;
   setReadUI(true);
   $('#nbBtn').innerHTML = `${esc(t.name)} <span class="caret">▾</span>`;
   $('#nbBtn').title = `Just reading the ${t.full} (no notebook, notes off). Tap to switch.`;
+}
+export async function justRead(tr) {
+  await saveAll();
+  enterRead(tr);
   emit('notebook');
   await reload();
+}
+// Tabs: make a tab's notebook (or "just read" translation) current. The caller loads the pages.
+// last = the notebook that tab's "Back to my notes" returns to.
+export const readReturn = () => lastNb;
+export function useNotebook(id, tr, last) {
+  if (id === st.nb && (id !== '__read' || tr === st.nbTr)) { if (st.readOnly && last) lastNb = last; return; }
+  if (id === '__read') { enterRead(tr); if (last) lastNb = last; } else { st.nb = id; applyCurrent(); }
+  emit('notebook');
 }
 $('#readBack').onclick = () => switchTo(nbById(lastNb) ? lastNb : 'main');
 $('#readMake').onclick = () => create(st.nbTr);

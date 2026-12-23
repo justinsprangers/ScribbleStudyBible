@@ -444,7 +444,7 @@ body #study.full, body.docked #study.full, body.docked-bottom #study.full { posi
 .nbapi { margin-top: 10px; }
 .nbacts { display: flex; gap: 8px; } .nbacts .add { flex: 1; }
 #readBar { display: flex; align-items: center; gap: 4px; }
-#readBar[hidden], body.readonly #tools { display: none; }
+#readBar[hidden], body.readonly:not(.sermontab) #tools { display: none; }
 #readBar button { border: 1px solid var(--line); font-size: 13px; padding: 4px 8px; }
 .nbapi summary { cursor: pointer; }
 .trbadge { font: 700 11px system-ui, sans-serif; background: var(--accent); color: var(--c-fff); border-radius: 8px; padding: 2px 6px; }
@@ -1234,3 +1234,33 @@ body.docked.notedock:not(.simple) #study:not(.full) { width: var(--bothW); top: 
 body.docked-bottom.notedock-bottom:not(.simple) #stage { bottom: 50vh; }
 body.docked-bottom.notedock-bottom:not(.simple) #note { width: 50vw; right: auto; }
 body.docked-bottom.notedock-bottom:not(.simple) #study:not(.full) { width: 50vw; left: auto; height: 50vh; border-left: 1px solid var(--line); }
+
+/* Tabs (tabs.js): a strip hanging under the top bar, only with two or more */
+#tabs { position: absolute; top: 100%; left: 0; right: 0; height: 36px; display: flex; align-items: flex-end; gap: 3px; padding: 3px 8px 0; background: var(--bar); border-bottom: 1px solid var(--line); }
+#tabs[hidden] { display: none; }
+body.hastabs #bar { border-bottom-color: transparent; }
+#tabs .tab { display: flex; align-items: center; flex: 0 1 240px; min-width: 0; height: 32px; border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; opacity: .75; }
+#tabs .tab.on { opacity: 1; background: var(--c-fff); box-shadow: inset 0 2px 0 var(--accent); }
+#bar #tabs button { min-height: 0; height: 100%; min-width: 0; border: 0; border-radius: 8px; padding: 0 8px; background: none; box-shadow: none; }
+#bar #tabs [data-t] { flex: 1; display: flex; align-items: center; gap: 6px; text-align: left; font-size: 14px; }
+#tabs b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tabs .on b { font-weight: 650; }
+#tabs small { color: var(--c-777); font-size: 11px; flex: none; }
+#tabs svg, #tabMenu svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#bar #tabs .tabx { flex: none; width: 32px; padding: 0; font-size: 12px; color: var(--c-777); }
+#bar #tabs #tabAdd { flex: none; width: 40px; height: 32px; font-size: 18px; }
+body.hastabs #tabBtn, body.simple #tabBtn { display: none !important; }
+body.autohide.barhid:not(.simple) #bar { transform: translateY(calc(-100% - 40px)); }
+@media (max-width: 599px) { #tabs small, #tabs svg { display: none; } #bar #tabs [data-t] { padding: 0 2px 0 8px; } #tabs { padding: 3px 4px 0; } #bar #tabs .tabx { width: 28px; } }
+#tabMenu { max-width: min(340px, calc(100vw - 16px)); }
+#tabMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 8px; font-size: 15px; }
+#tabMenu .tmh { margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+#tabMenu small { color: var(--c-777); }
+
+/* A sermon in its own tab fills the screen (Study can still sit beside or below it) */
+#note.tabfull { left: 0; right: 0; width: auto; max-width: none; z-index: 5; box-shadow: none; }
+#note.tabfull #noteBody { padding-left: max(14px, calc((100% - 860px) / 2)); padding-right: max(14px, calc((100% - 860px) / 2)); }
+body.docked #note.tabfull { right: var(--stW, min(420px, 100vw)); }
+body.docked-bottom #note.tabfull { bottom: var(--stH, 45vh); }
+#note .dhead [hidden] { display: none; }
+@media (max-width: 599px) { #tabs .tab:not(.on) .tabx { display: none; } #tabs .tab { flex-shrink: 1; } #tabs .tab.on { flex-shrink: .6; } #bar #tabs [data-t] { font-size: 13px; padding-right: 6px; } }

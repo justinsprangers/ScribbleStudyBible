@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-18, v126 committed; v125 live on GitHub Pages)
+## Status (2026-12-23, v127 committed; v126 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- **Tabs (user's idea, next release; not started):** swap between screens like GoodNotes, each at its own place in the Bible; a tab can also be a full-screen sermon page. Decided 2026-12-23: tabs stay on the device (never synced); usually 2 open, 4 at most.
+- On the real tablet and phone, try v127 tabs: flipping between a passage and a full-screen sermon, writing with the pen in the sermon tab.
 - On the real tablet, check v126: highlighter starting at the pen tip, the "Finished …?" bar, sermon notes with Study open.
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
@@ -25,11 +25,13 @@
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
 
 ## Decisions
+- Tabs (2026-12-23, user): they stay on the device, never synced; usually 2 open, 4 at most.
 - Sermons (2026-12-17): Scribble owns sermon notes; BibleNotes stays the library for everything else (books, resources, topical). Fields from paper notes: date, church, speaker, title, series, Text (passage preached → page marker), related verses (links only), notes typed as written with [?] for unclear words. Photos are not kept (space). Reading photos = AI one-off; no in-app OCR (handwriting + layout too unreliable).
 - Device modes (2026-12-17, user's design): Tablet = primary, full UI; Phone = no pen, finger highlights by default, everything else kept (right-hand buttons under ⋯ More), scroll by strip + two fingers; Computer = no pen, typed text boxes with the T tool as before, Study open by default. Read/Study/Write and saved layouts removed; layout settings reset to defaults once (user chose reset). Docked pen tools stay as a setting.
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v127 (2026-12-23): tabs (`tabs.js`): up to 4 screens, each a Bible place with its own notebook and Back/Forward, or a sermon filling the screen; strip under the top bar with two or more; New tab button (⋯ More on phone), To tab / To side in a sermon, Alt+1–4. Also: an open sermon now takes over changes synced from another device, and closing it only saves real edits (before, it could overwrite newer notes). Tested in the preview (tablet and phone sizes, simulated pen).
 - v126 (2026-12-23, user's list): Forward button beside Back, clearer pair with captions and destinations in the tooltips; pen/highlighter keep the same color pair; highlighter color starts and ends exactly at the pen (tiny ones dropped); auto mark-as-read now asks first; Study and sermon/sticky notes share the space instead of overlapping; one-chapter-at-a-time setting removed; Study opens at your current place after a jump. Tested in the preview with simulated pen input.
 - v125 (2026-12-18): My Stuff colors just the marked words in live-translation notebooks too (user's NIV notebook showed whole verses): the listed chapters' live text is fetched like Parallel (in memory while the drawer is open, credit line at the end, BSB + whole verse if offline). Search still matches the BSB text there.
 - v124 (2026-12-18): Copy verses: first verse is a dropdown too (`#cpStart`, 1..last); the through-verse list starts at it and moves up if needed.

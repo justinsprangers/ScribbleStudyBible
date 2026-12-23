@@ -146,7 +146,7 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
 
   // Phone: ⋯ More holds the buttons from the right end of the bar (they stay in the DOM, hidden by CSS;
   // the menu items just click them, so every handler keeps working).
-  const MORE = ['studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'layoutBtn', 'menuBtn'];
+  const MORE = ['tabBtn', 'studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'layoutBtn', 'menuBtn'];
   const menu = document.createElement('div');
   menu.id = 'moreMenu'; menu.className = 'popmenu'; menu.hidden = true; menu.setAttribute('role', 'menu');
   document.body.append(menu);

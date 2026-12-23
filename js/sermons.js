@@ -3,7 +3,7 @@
 // "_sermon/<id>", so backups and sync include them. Older sermons come in once through Import… (a .json file).
 import { $, B, st, esc, on, emit, show, toast, ask, offX } from './core.js';
 import { getPrefix, putMeta, getMeta, deleteKeys } from './store.js';
-import { openNote } from './notes.js';
+import { openNote, openNoteId, closeNote, refreshNote } from './notes.js';
 import { markSources } from './marks.js';
 import { findBook } from './search.js';
 import { open as openAt } from './viewer.js';
@@ -69,8 +69,18 @@ const refresh = () => { emit('marks'); emit('sermons'); };
 
 // ---- your sermon pages
 export async function loadSermons() {
+  const recs = (await getPrefix('_sermon/')) || [];
+  // The open sermon keeps its object (its panel saves through it), but takes over what another device changed,
+  // unless there are edits here still to be saved.
+  const live = sermons.find(s => s.id === openNoteId()), rec = live && recs.find(s => s.id === live.id);
+  const mine = live && (pending === live || (!rec && !live.updated));      // unsaved edits, or new and never saved
   sermons.length = 0;
-  for (const s of (await getPrefix('_sermon/')) || []) sermons.push(s);
+  for (const s of recs) if (s !== rec) sermons.push(s);
+  if (live && (rec || mine)) sermons.push(live);
+  if (live && !mine) {
+    if (!rec) closeNote();                                                  // deleted on another device
+    else if (rec.updated !== live.updated) { Object.assign(live, rec); refreshNote(live); }
+  }
   // The BibleNotes link was removed in v116: clear what it left on this device.
   if (localStorage.getItem('ib.bnUrl') != null || await getMeta('_bnotes')) {
     localStorage.removeItem('ib.bnUrl'); localStorage.removeItem('ib.bnToken'); await deleteKeys(['_bnotes']);
@@ -79,25 +89,35 @@ export async function loadSermons() {
 }
 const plain = s => ({ id: s.id, title: s.title, date: s.date, speaker: s.speaker, church: s.church, series: s.series || '', text: s.text || '', refs: s.refs, t: s.t, s: s.s, h: s.h, updated: Date.now() });
 const blank = s => !s.title.trim() && !(s.text || '').trim() && !s.refs.trim() && !s.t.trim() && !s.s.length;
-let saveT;
-function saveSoon(s) { clearTimeout(saveT); saveT = setTimeout(() => saveNow(s), 600); }
+let saveT, pending = null;                      // pending = the sermon with edits not saved yet
+function saveSoon(s) { pending = s; clearTimeout(saveT); saveT = setTimeout(() => saveNow(s), 600); }
 async function saveNow(s) {
-  clearTimeout(saveT);
+  clearTimeout(saveT); saveT = 0;
   if (!sermons.includes(s)) return;
-  await putMeta('_sermon/' + s.id, plain(s));
+  const rec = plain(s), t = s.updated = rec.updated;
+  await putMeta('_sermon/' + s.id, rec);
+  if (pending === s && s.updated === t && !saveT) pending = null;
 }
 
-export function newSermon() {
+// Tabs (tabs.js fills these in; it imports this module): has(id), show(s) -> true if a tab holds it, add(s).
+export const tabHook = { has: () => false, show: () => false, add: () => { } };
+export async function dropBlank(s) {
+  if (!blank(s)) return;
+  const i = sermons.indexOf(s); if (i >= 0) sermons.splice(i, 1);
+  await deleteKeys(['_sermon/' + s.id]);
+}
+export function newSermon(openIt = openSermon) {
   const last = sermons.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
   const s = { id: Date.now().toString(36), title: '', date: today(), speaker: '', church: last ? last.church : '', series: '', text: '', refs: '', t: '', s: [], h: 1400 };
   sermons.push(s);
-  openSermon(s);
+  openIt(s);
 }
-export function openSermon(s) {
+export function openSermon(s, tab) {
+  if (!tab && tabHook.show(s)) return;            // already open in a tab: go there
   // Stand-in for a chapter page: the note panel calls changed() after every edit.
   const host = { b: st.b, c: st.c, changed: () => saveSoon(s), fit() {} };
   openNote(host, s, {
-    title: 'Sermon',
+    title: 'Sermon', tab, toTab: () => tabHook.add(s),
     head: el => {
       el.innerHTML = `<input class="stitle" placeholder="Title" value="${esc(s.title)}">
         <div class="srow2"><label>Date <input type="date" class="sdate" value="${esc(s.date || '')}"></label>
@@ -120,15 +140,15 @@ export function openSermon(s) {
         chipRow('.srp', hasText(s) ? relatedOf(s) : passagesOf(s), s.refs || '', 'Other verses it mentions (links only).');
       };
       const bind = (cls, key, after) => el.querySelector(cls).addEventListener('input', e => { s[key] = e.target.value; saveSoon(s); if (after) after(); });
-      bind('.stitle', 'title'); bind('.sdate', 'date'); bind('.sspeaker', 'speaker'); bind('.schurch', 'church'); bind('.sseries', 'series');
+      bind('.stitle', 'title', () => emit('sermonTitle')); bind('.sdate', 'date'); bind('.sspeaker', 'speaker'); bind('.schurch', 'church'); bind('.sseries', 'series');
       let rt; const refsChanged = () => { chips(); clearTimeout(rt); rt = setTimeout(refresh, 500); };
       bind('.stext', 'text', refsChanged); bind('.srefs', 'refs', refsChanged);
       chips();
       if (blank(s)) setTimeout(() => el.querySelector('.stitle').focus(), 50);
     },
     onClose: async () => {
-      if (blank(s)) { sermons.splice(sermons.indexOf(s), 1); await deleteKeys(['_sermon/' + s.id]); }
-      else await saveNow(s);
+      if (blank(s) && !tabHook.has(s.id)) await dropBlank(s);
+      else if (pending === s) await saveNow(s);
       refresh();
     },
     onDelete: async () => {
@@ -173,4 +193,4 @@ export async function importSermons(json) {
   return { added, skipped };
 }
 
-loadSermons();
+export const sermonsReady = loadSermons();

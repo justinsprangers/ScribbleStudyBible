@@ -19,6 +19,7 @@
   <button id="nav" class="ref" title="Choose book, chapter and verse">John 1</button>
   <button id="prev" title="Previous chapter">‹</button>
   <button id="next" title="Next chapter">›</button>
+  <button id="tabBtn" class="nb" title="New tab: keep another passage or a sermon open and flip between them" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M12 11v6M9 14h6"/></svg><span>New tab</span></button>
   <button id="searchBtn" class="cap" title="Search or go to a verse" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search</span></button>
   <form id="searchForm" autocomplete="off">
     <input id="q" type="search" list="qHist" autocomplete="off" placeholder="Search or go to (e.g. love one another, Jn 3:16)"><datalist id="qHist"></datalist>
@@ -79,7 +80,7 @@
 </aside>
 
 <aside id="note" class="drawer right wide" hidden>
-  <div class="dhead"><b id="noteTitle">Note</b><button id="noteDock" class="cap" title="Move the panel: right side or bottom"></button><button id="noteDel" class="cap" title="Delete this note">🗑<span>Delete</span></button><button id="noteClose" class="close" title="Close">✕</button></div>
+  <div class="dhead"><b id="noteTitle">Note</b><button id="noteTab" class="cap" hidden></button><button id="noteDock" class="cap" title="Move the panel: right side or bottom"></button><button id="noteDel" class="cap" title="Delete this note">🗑<span>Delete</span></button><button id="noteClose" class="close" title="Close">✕</button></div>
   <div id="noteBody"></div>
 </aside>
 
@@ -160,6 +161,7 @@
     <p><b>Notebooks (top left, e.g. "BSB ▾"):</b> each notebook is a translation with its own ink, text boxes and sticky notes. Pick a translation at the top of the sheet to see its notebooks; ⋯ on a notebook renames it, starts a <i>New read-through</i> (a clean copy; the old one is kept) or deletes it. <i>Just read</i> shows a translation without making a notebook: writing is off and nothing is saved, and the bar at the top lets you make a notebook or go back to your notes. My Stuff lists and searches every notebook.</p>
     <p><b>Dark mode and red letter:</b> Settings ⚙. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
     <p><b>Lasso (L):</b> circle ink to select it (strokes at least half inside the loop). Drag inside the dashed box to move it, drag the round corner to resize it, or use the menu above it to change its color, copy it, or delete it (Delete key works too). Ctrl+Z undoes each change. Text boxes and sticky notes aren't selected.</p>
+    <p><b>Tabs:</b> <i>New tab</i> (top; on a phone under <i>⋯ More</i>) keeps up to 4 screens open: other places in the Bible, each with its own notebook and Back / Forward, or a sermon page filling the screen. A strip of tabs then shows under the top bar: tap one to flip to it (or Alt+1 to Alt+4), ✕ closes it, ＋ adds one. In an open sermon, <i>To tab</i> moves it to its own tab and <i>To side</i> puts it back beside the Bible. Tabs stay on this device.</p>
     <p><b>Sermons:</b> My Stuff → Sermons → <i>New sermon</i>. Fill in the title, date, speaker, church and passages (e.g. <i>John 3:1-21; Romans 5:8</i>), then type and write below. Each sermon gets a small microphone marker beside its passages in your Bible; tap it to open the sermon. To bring in sermons from a file, use <i>Import…</i> on that tab.</p>
     <p><b>Copy a verse for someone:</b> tap the verse number, then <i>Copy</i> in the Study panel. Choose the translation and how many verses, then <i>Copy</i> (or <i>Share…</i> on a phone). For part of a verse, delete what you don't need in the box first.</p>
     <p><b>Thickness:</b> the three dots next to the colors (pen and highlighter each remember their own). <b>Straight lines:</b> draw, then hold the pen still for a moment: the line snaps straight (level if it's nearly level); keep moving before you lift to place the end.</p>

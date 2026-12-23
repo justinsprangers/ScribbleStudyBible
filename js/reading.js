@@ -299,6 +299,7 @@ function askRead(k) {
 }
 setInterval(() => {
   if (document.hidden) return;
+  if (document.body.classList.contains('sermontab')) return askRead(null);   // a sermon tab covers the page
   if (localStorage.getItem('ib.autoLog') === '0') return askRead(null);
   if (asking && (run || readOn(asking, today()) || !pages.some(p => chapKey(p.b, p.c) === asking && (p.el.offsetTop + p.el.offsetHeight) * st.k > scroller.scrollTop && p.el.offsetTop * st.k < scroller.scrollTop + scroller.clientHeight))) askRead(null);   // logged elsewhere, or scrolled away
   const top = scroller.scrollTop, bot = top + scroller.clientHeight;
