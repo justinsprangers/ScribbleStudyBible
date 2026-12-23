@@ -50,9 +50,27 @@ layout();
 const pageFonts = document.fonts ? Promise.all(['21px "Scribble Serif"', 'italic 21px "Scribble Serif"', '600 34px "Scribble Serif"', '700 12px "Scribble Sans"'].map(f => document.fonts.load(f, 'Aa'))).catch(() => {}) : null;
 Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(async ([, , t]) => {
   await (t ? open(t.b, t.c, t.v) : open(st.b, st.c));
-  await startTabs(!!t);
+  window.scribbleUp = true;                          // tells the start-up check in index.html all is well
+  await startTabs(!!t).catch(e => console.warn('Tabs', e));
   if (device() === 'computer' && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer: Study beside the page
 });
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const sw = navigator.serviceWorker, had = !!sw.controller, t0 = Date.now();
+  let touched = false, fresh = false, asked = Date.now();
+  addEventListener('pointerdown', () => touched = true, { capture: true, once: true });
+  addEventListener('keydown', () => touched = true, { capture: true, once: true });
+  // A new version took over: reload into it right away if you haven't done anything yet, else the next time the app
+  // is in the background (not with a sticky note or side sermon open).
+  const busy = () => { const n = document.querySelector('#note'); return !n.hidden && !document.body.classList.contains('sermontab'); };
+  sw.addEventListener('controllerchange', () => {
+    if (!had) return;                                  // first install, nothing to replace
+    if (!touched && Date.now() - t0 < 60000) location.reload(); else fresh = true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (fresh) setTimeout(() => { if (document.hidden && !busy()) location.reload(); }, 2000); }
+    else if (Date.now() - asked > 3600000) { asked = Date.now(); sw.getRegistration().then(r => r && r.update()).catch(() => {}); }
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn('Offline copy not available', e));
+}
 // Measure the words under older highlights for My Stuff (once; quietly, after the page is up).
 setTimeout(() => import('./hlupdate.js').then(m => m.updateHighlights()).catch(e => console.warn('Highlight update failed', e)), 6000);

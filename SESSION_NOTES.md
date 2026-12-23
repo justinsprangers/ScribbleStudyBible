@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v127 live on GitHub Pages)
+## Status (2026-12-23, v128 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -8,7 +8,7 @@
   - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
   - **Sync and safety:** Firebase sync with conflict merge; Trash with Restore; automatic daily backups.
   - **Look and devices:** device modes Tablet / Phone / Computer (auto-detected, Settings override); full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); dark mode, print/PDF, side by side, hide margin.
-- Self-test page (`test.html`, Settings → Help & about → Run self-test): 39 checks, all passing.
+- Self-test page (`test.html`, Settings → Help & about → Run self-test): 40 checks, all passing.
 - Intro tour (v111, reworked v112 per device mode); *Replay tour* in Help & about.
 - **Not yet on real devices:** v111–v112 (tour, device modes, phone word snap, two-finger scroll while highlighting, More menu). Detection was only checked in the desktop emulator (touch tablet emulation isn't available there; Tablet tested via the override).
 - User tested v95–v106 on the tablet (all good) and confirmed the phone eraser works after v110.
@@ -31,6 +31,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v128 (2026-12-23): user got a blank screen right after v127 went live. Likely cause (reproduced, not confirmed on the device): old page file + new code while GitHub Pages was still refreshing. Updates are now all-or-nothing (fingerprints from `release.py`), and a failed start repairs itself once, then shows a message with the error.
 - v127 (2026-12-23): tabs (`tabs.js`): up to 4 screens, each a Bible place with its own notebook and Back/Forward, or a sermon filling the screen; strip under the top bar with two or more; New tab button (⋯ More on phone), To tab / To side in a sermon, Alt+1–4. Also: an open sermon now takes over changes synced from another device, and closing it only saves real edits (before, it could overwrite newer notes). Tested in the preview (tablet and phone sizes, simulated pen).
 - v126 (2026-12-23, user's list): Forward button beside Back, clearer pair with captions and destinations in the tooltips; pen/highlighter keep the same color pair; highlighter color starts and ends exactly at the pen (tiny ones dropped); auto mark-as-read now asks first; Study and sermon/sticky notes share the space instead of overlapping; one-chapter-at-a-time setting removed; Study opens at your current place after a jump. Tested in the preview with simulated pen input.
 - v125 (2026-12-18): My Stuff colors just the marked words in live-translation notebooks too (user's NIV notebook showed whole verses): the listed chapters' live text is fetched like Parallel (in memory while the drawer is open, credit line at the end, BSB + whole verse if offline). Search still matches the BSB text there.

@@ -10,6 +10,38 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script>
+// Start-up check: if the app doesn't come up (say, a broken update), fetch every file fresh and try again once; if it
+// still fails, say so instead of showing a blank page. Notes live in IndexedDB and are never touched here.
+(function () {
+  var err = '', done = false;
+  function bad(m) { if (!window.scribbleUp) { err = err || String(m || ''); setTimeout(check, 300); } }
+  addEventListener('error', function (e) { if (e.message) bad(e.message); else if (e.target && e.target.tagName === 'SCRIPT') bad('A file did not load: ' + e.target.src); }, true);
+  addEventListener('unhandledrejection', function (e) { bad(e.reason && e.reason.message || e.reason); });
+  setTimeout(check, 20000);
+  async function repair() {
+    try {
+      if (navigator.serviceWorker) for (var r of await navigator.serviceWorker.getRegistrations()) if (location.href.indexOf(r.scope) === 0) await r.unregister();
+      if (window.caches) for (var k of await caches.keys()) if (k.indexOf('scribble-v') === 0) await caches.delete(k);
+      var urls = [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (x) { return x.name; }).filter(function (u) { return u.indexOf(location.origin) === 0 && /\.(js|css)$/.test(u.split('?')[0]); }));
+      await Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () { }); }));
+    } catch (e) { }
+    location.reload();
+  }
+  function check() {
+    if (window.scribbleUp || done) return;
+    done = true;
+    var tried = 0; try { tried = +sessionStorage.getItem('ib.repair') || 0; } catch (e) { }
+    if (err && navigator.onLine && Date.now() - tried > 60000) { try { sessionStorage.setItem('ib.repair', Date.now()); return repair(); } catch (e) { } }
+    var d = document.createElement('div'); d.id = 'startFail';
+    d.innerHTML = '<p><b>Scribble didn\u2019t start.</b> Your notes are safe on this device. If it was just updated, wait a few minutes and try again.</p><p class="fine"></p><button>Try again</button>';
+    d.querySelector('.fine').textContent = err || 'It is taking unusually long.';
+    d.querySelector('button').onclick = function () { this.textContent = 'Getting fresh files\u2026'; navigator.onLine ? repair() : location.reload(); };
+    document.body.append(d);
+    var t = setInterval(function () { if (window.scribbleUp) { d.remove(); clearInterval(t); } }, 1000);
+  }
+})();
+</script>
 </head>
 <body>
 <header id="bar">

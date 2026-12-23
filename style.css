@@ -1264,3 +1264,7 @@ body.docked #note.tabfull { right: var(--stW, min(420px, 100vw)); }
 body.docked-bottom #note.tabfull { bottom: var(--stH, 45vh); }
 #note .dhead [hidden] { display: none; }
 @media (max-width: 599px) { #tabs .tab:not(.on) .tabx { display: none; } #tabs .tab { flex-shrink: 1; } #tabs .tab.on { flex-shrink: .6; } #bar #tabs [data-t] { font-size: 13px; padding-right: 6px; } }
+
+/* Start-up check (index.html) */
+#startFail { position: fixed; z-index: 60; top: 30%; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); padding: 14px 18px; background: var(--c-fff); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 16px var(--c-0003); }
+#startFail button { border-color: var(--line); padding: 8px 16px; }

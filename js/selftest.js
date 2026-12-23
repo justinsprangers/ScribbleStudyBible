@@ -88,6 +88,17 @@ const asyncTests = [
     if (bad.length) throw new Error('missing or empty: ' + bad.join(', '));
     return true;
   }],
+  ['Offline files', 'fingerprints in sw.js match the files (run release.py before pushing)', async () => {
+    const src = await (await fetch('sw.js', { cache: 'no-store' })).text();
+    const sums = JSON.parse(src.match(/const SUMS = (\{[^}]*\});/)[1]), bad = [];
+    await Promise.all(Object.entries(sums).map(async ([f, want]) => {
+      const b = new Uint8Array(await (await fetch(f, { cache: 'no-store' })).arrayBuffer()).filter(x => x !== 13);
+      const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+      if (got !== want) bad.push(f);
+    }));
+    if (bad.length || Object.keys(sums).length < 40) throw new Error('out of date: ' + bad.join(', '));
+    return true;
+  }],
   ['Word definitions', 'the lexicon has ἀγάπη (G26) and אָהֵב (H157)', async () => {
     const g = (await (await fetch('texts/lex/G0.json')).json()).G26, h = (await (await fetch('texts/lex/H1.json')).json()).H157;
     return g && g[0] === 'love' && h && /love/.test(h[0]);

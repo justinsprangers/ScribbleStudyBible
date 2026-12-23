@@ -1,4 +1,7 @@
-// Offline cache. App files: network first (so updates show up), cached copy when offline.
+// Offline cache. App files: all served from this version's cache, which is filled in one go when the version installs,
+// so old and new files never mix (GitHub Pages refreshes each file separately for ~10 minutes after a push; a mix
+// blanked the app right after v127). A new version installs in the background; main.js reloads into it.
+// On localhost: network first, so edits show up at once.
 // The AI library from cdn.jsdelivr.net and the Firebase SDK from gstatic (pinned versions): cache first, kept across app updates.
 // Study texts (texts/<tr>/<BOOK>.json) are cached the first time each book is opened.
 // Commentaries not on the device load from bible.helloao.org, cached in scribble-comm.
@@ -6,14 +9,19 @@
 // An empty app file from the server (a bad GitHub Pages deploy once served some files as 0 bytes, which blanked
 // the app) is never cached and never used: the cached copy is served instead, and an update with an empty file
 // doesn't install, so the last good version keeps running.
-const VERSION = 'scribble-v127';
+const VERSION = 'scribble-v128';
 const LIB = 'scribble-lib';
 const COMM = 'scribble-comm';      // commentary chapters loaded online (public domain), kept across app updates
 const FILES = ['./', 'index.html', 'style.css', 'fonts/NotoSerif-latin.woff2', 'fonts/NotoSerif-latin-ext.woff2', 'fonts/NotoSerif-Italic-latin.woff2', 'fonts/NotoSerif-Italic-latin-ext.woff2', 'fonts/Roboto-Bold-latin.woff2', 'fonts/Roboto-Bold-latin-ext.woff2', 'js/core.js', 'js/store.js', 'js/geometry.js', 'js/page.js', 'js/textboxes.js', 'js/notes.js', 'js/marks.js', 'js/sermons.js', 'js/mystuff.js', 'js/viewer.js', 'js/lasso.js', 'js/ink.js', 'js/search.js', 'js/apibible.js', 'js/translations.js', 'js/notebooks.js', 'js/words.js', 'js/commentary.js', 'js/parallels.js', 'js/theme.js', 'js/study.js', 'js/sync.js', 'js/merge.js', 'js/trash.js', 'js/compare.js', 'js/print.js', 'js/handwriting.js', 'js/hwworker.js', 'js/backup.js', 'js/tags.js', 'js/dict.js', 'js/images.js', 'js/custom.js', 'js/olivetree.js', 'js/layout.js', 'js/tour.js', 'js/tabs.js', 'js/otparse.js', 'js/copy.js', 'js/hlupdate.js', 'test.html', 'js/selftest.js', 'js/reading.js', 'js/firebase-config.js', 'js/ui.js', 'js/main.js', 'bible.js', 'topics.js', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const SUMS = {"./": "0b04181fe41cb674", "index.html": "0b04181fe41cb674", "style.css": "977b22dd6ad24bc8", "fonts/NotoSerif-latin.woff2": "764b9acf65e84ed7", "fonts/NotoSerif-latin-ext.woff2": "2c90fbe04c7015cf", "fonts/NotoSerif-Italic-latin.woff2": "979d44e966e81c9f", "fonts/NotoSerif-Italic-latin-ext.woff2": "03757469041fc735", "fonts/Roboto-Bold-latin.woff2": "bb35d6080171a2af", "fonts/Roboto-Bold-latin-ext.woff2": "dcf2bbbeb259432b", "js/core.js": "aacf3a084a665141", "js/store.js": "e158840354e11d2f", "js/geometry.js": "4c051aabddc9084f", "js/page.js": "48eccf0521377936", "js/textboxes.js": "f9fc04a21978b8ab", "js/notes.js": "c77c6e1b9472cda3", "js/marks.js": "93608f311cf47fa5", "js/sermons.js": "d8995fcdcb31fd96", "js/mystuff.js": "ead62112bcbbbc76", "js/viewer.js": "6f2a35ff7d99cedb", "js/lasso.js": "fe8c831087f868e5", "js/ink.js": "3079b62ddb0194ea", "js/search.js": "2415ab6181656ded", "js/apibible.js": "cb864f53593ce768", "js/translations.js": "5b8c689e4621f3e3", "js/notebooks.js": "4245938f2a6f4c80", "js/words.js": "1b0e092fbfc21510", "js/commentary.js": "d4dd6180c6c9b184", "js/parallels.js": "96cd2ced496f9324", "js/theme.js": "971ea24d4cccd2ec", "js/study.js": "1f0d32e3a71ae364", "js/sync.js": "023655e679c6f9c8", "js/merge.js": "b46d69b29bb88449", "js/trash.js": "2066700c2bee1a3d", "js/compare.js": "d7e276b79a96f53c", "js/print.js": "d24fb06c2f3116f6", "js/handwriting.js": "44b2080c3c82a5c4", "js/hwworker.js": "f3095bac8b1561c9", "js/backup.js": "563412003decabf2", "js/tags.js": "18f26538727849b7", "js/dict.js": "355fa6caffd918f0", "js/images.js": "e4f3fbea9cd6aca5", "js/custom.js": "bb0bc8fb76268d57", "js/olivetree.js": "5461068a97399824", "js/layout.js": "bbbe4eaf5de20883", "js/tour.js": "9d2105f9fe6bd735", "js/tabs.js": "de7cf8b40a8ab784", "js/otparse.js": "2883e7a968324550", "js/copy.js": "e7ba3d4a1a162c2c", "js/hlupdate.js": "90fdf67119691142", "test.html": "fb1687eba36331a8", "js/selftest.js": "2cbcbc83dfba9f51", "js/reading.js": "517c8fba58755262", "js/firebase-config.js": "f6ed43fbf40756cb", "js/ui.js": "82050c1e3bcfdd1a", "js/main.js": "e7db0c48d021c7b4", "bible.js": "5076947231896fa7", "topics.js": "55e9abf9a9beb856", "manifest.json": "279ddc8419cde65e", "icon.svg": "978b9bba573a1607", "icons/icon-192.png": "403ba70a97a0a83a", "icons/apple-touch-icon.png": "535ad6d558aad2d4"};
+const sum = async r => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(await r.clone().arrayBuffer()).filter(b => b !== 13)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+const DEV = location.hostname === 'localhost';
+const APP = new Set(FILES.map(f => new URL(f, location.href).pathname));
 const empty = async r => r.headers.get('content-length') === '0' || !(await r.clone().blob()).size;
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(async f => {
-  const r = await fetch(f, { cache: 'no-cache' });
-  if (!r.ok || await empty(r)) throw new Error('bad file from the server: ' + f);   // keep the old version
+  const r = await fetch(f, { cache: 'reload' });
+  // SUMS (release.py): a file that isn't this version's yet stops the update; the browser tries again later.
+  if (!r.ok || await empty(r) || (!DEV && await sum(r) !== SUMS[f])) throw new Error('bad file from the server: ' + f);   // keep the old version
   await c.put(f, r);
 }))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
@@ -38,6 +46,10 @@ self.addEventListener('fetch', e => {
   }
   if (u.origin !== location.origin) return;   // API.Bible, the model host, etc. go straight to the network
   const cached = () => caches.match(e.request, { ignoreSearch: true });
+  if (!DEV && APP.has(u.pathname)) {
+    e.respondWith(caches.open(VERSION).then(c => c.match(e.request, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));
+    return;
+  }
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(async r => {
     if (r.ok && await empty(r)) return (await cached()) || r;
     if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
