@@ -1273,3 +1273,12 @@ body.searchicon #searchBtn { display: inline-flex; margin-right: auto; }
 body.searchicon:not(.searching) #searchForm { display: none; }
 body.searchicon.searching #tools, body.searchicon.searching #searchBtn { display: none; }
 body.searchicon #nav .full { display: none; } body.searchicon #nav .short { display: inline; }
+
+/* Full-screen views in a tab of their own (tabs.js VIEWS): under the top bar and the tab strip */
+#gpWide.astab, #cmp.astab, .drawer.full.astab, body #study.full.astab, body.docked #study.full.astab, body.docked-bottom #study.full.astab { inset: var(--barH, 52px) 0 0 0; width: auto; height: auto; max-width: none; z-index: 4; box-shadow: none; }
+#gpWide.astab .sheet.wide, #cmp.astab .sheet.wide { height: 100%; }
+body.docked .astab:not(#study) { right: var(--stW, min(420px, 100vw)) !important; }
+body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
+.astab [data-close], .astab .fsbtn, .astab .totab, #study.astab #studyClose, #study.astab #stDock { display: none !important; }
+.drawer:not(.full) .totab { display: none !important; }
+#tabMenu .tmcols { display: grid; grid-template-columns: 1fr 1fr; }

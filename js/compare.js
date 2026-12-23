@@ -3,7 +3,7 @@
 // Read-only text (your ink stays on the page); "Open on page" jumps the Bible there. Opened from the Study panel
 // header (⇆) and from each cross-reference (⇆). Remembers the last two passages in localStorage "ib.cmp".
 // Live translations follow the same rules as the Parallel tab: fetched live, never saved, credit shown.
-import { $, B, st, esc, refName, show } from './core.js';
+import { $, B, st, esc, refName, show, emit } from './core.js';
 import { translations, chapterVerses, textAttrs } from './translations.js';
 import { viaHtml } from './apibible.js';
 import { parseRef } from './search.js';
@@ -12,7 +12,8 @@ import { open } from './viewer.js';
 const modal = $('#cmp');
 let panes = [];                          // [{b, c, v, v2, tr}, {...}]
 
-const save = () => localStorage.setItem('ib.cmp', JSON.stringify(panes));
+const save = () => { localStorage.setItem('ib.cmp', JSON.stringify(panes)); emit('viewChange'); };
+export const compareState = () => ({ p: panes, t: panes.map(label).join(' ⇆ ') });      // tabs.js
 const label = p => `${refName(p.b, p.c)}${p.v ? ':' + p.v + (p.v2 && p.v2 !== p.v ? '–' + p.v2 : '') : ''}`;
 
 // "Rom 3:21-26", "Gal 2", "jn 3:16" -> {b, c, v, v2} or null.
@@ -105,4 +106,4 @@ $('#cmpSmaller').onclick = () => setFs(fs() - 1.5);
 $('#cmpBigger').onclick = () => setFs(fs() + 1.5);
 $('#cmpSwap').onclick = () => { panes.reverse(); save(); draw(); };
 setFs(fs());
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden && !e.target.closest('input, select')) show('cmp', false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden && !modal.classList.contains('astab') && !e.target.closest('input, select')) show('cmp', false); });

@@ -47,9 +47,10 @@ function closeStudy() { localStorage.setItem('ib.stShut', '1'); show('study', fa
 // by side (portrait tablet, phone) it takes the bottom part of the screen and the page shrinks above it.
 // Settings "Study panel" (ib.stDock): auto (by width), right or bottom; the header button swaps right/bottom.
 const dockPref = () => localStorage.getItem('ib.stDock') || 'auto';
-function dock() {
+const inTab = () => panel.classList.contains('astab');      // Study filling a tab of its own (tabs.js)
+function dock(quiet) {
   const pref = dockPref(), wide = pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= 1000;
-  const side = isOpen() && wide, bottom = isOpen() && !side, cl = document.body.classList;
+  const side = isOpen() && !inTab() && wide, bottom = isOpen() && !inTab() && !side, cl = document.body.classList;
   $('#stDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
   $('#stDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
@@ -58,7 +59,7 @@ function dock() {
   requestAnimationFrame(() => {
     // Beside the page, the page keeps its size and scrolls sideways: line up the Bible text (not the margin).
     if (side) scroller.scrollLeft = st.side === 'right' || marginHidden() ? 0 : Math.max(0, 420 * st.k - 8);
-    if (focus) showFocus();
+    if (focus && quiet !== true) showFocus();
   });
 }
 // Keep the focused verse on screen after the page area shrinks.
@@ -73,7 +74,7 @@ addEventListener('resize', dock);
 // back to the side (still full next time); on a phone there's only room for one, so Study closes.
 on('noteOpen', () => {
   if (!isOpen()) return;
-  if (panel.classList.contains('full')) { const keep = localStorage.getItem('ib.stFull'); setFull(false); localStorage.setItem('ib.stFull', keep); }
+  if (panel.classList.contains('full') && !inTab()) { const keep = localStorage.getItem('ib.stFull'); setFull(false); localStorage.setItem('ib.stFull', keep); }
   if (document.body.classList.contains('simple')) { show('study', false); $('#studyBtn').classList.remove('on'); dock(); }
 });
 on('openDict', k => { setDictEntry(k); openStudy('dict'); });   // from Search → Mine
@@ -100,11 +101,11 @@ function setFull(f) {
     if (!f && document.fullscreenElement === panel) document.exitFullscreen().catch(() => { });
   } catch (e) { }
 }
-$('#stFull').onclick = () => setFull(!panel.classList.contains('full'));
+$('#stFull').onclick = () => inTab() ? emit('studyToSide') : setFull(!panel.classList.contains('full'));
 // ⇆ side by side: the verse you're on at the left; the right keeps whatever it showed last time.
-$('#stCmp').onclick = () => { if (panel.classList.contains('full')) setFull(false); openCompare({ ...(focus || here()) }); };
+$('#stCmp').onclick = () => { if (panel.classList.contains('full') && !inTab()) setFull(false); openCompare({ ...(focus || here()) }); };
 // Leaving the browser's full screen (Esc, back gesture) leaves the full view too; closing the panel exits both.
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && panel.classList.contains('full')) setFull(false); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && panel.classList.contains('full') && !inTab()) setFull(false); });
 new MutationObserver(() => {
   if (panel.hidden && panel.classList.contains('full')) {
     panel.classList.remove('full'); $('#stFull').innerHTML = '⛶<span>Full</span>';
@@ -117,6 +118,26 @@ const setZ = v => { v = Math.round(Math.min(2, Math.max(0.8, v)) * 100) / 100; l
 $('#stSmaller').onclick = () => setZ(stz() - 0.1);
 $('#stBigger').onclick = () => setZ(stz() + 0.1);
 setZ(stz());
+// ---- tabs (tabs.js): each tab keeps its own Study: open or closed (o), which Study tab (t), the verse (f), and
+// whether that verse was tapped (p: stays until you scroll away), full screen (u).
+export const studyState = () => ({ o: isOpen(), t: tab, f: focus, p: pinned != null, u: panel.classList.contains('full') && !inTab() });
+export function putStudy(s, own) {
+  if (s.t && s.t !== tab) setTab(s.t, false);
+  const full = own || !!(s.u && s.o);
+  panel.classList.toggle('astab', !!own); panel.classList.toggle('full', full);
+  $('#stFull').innerHTML = own ? '◨<span>To side</span>' : full ? '✕<span>Exit full</span>' : '⛶<span>Full</span>';
+  $('#stFull').title = own ? 'Show Study beside the Bible instead of in its own tab' : full ? 'Back to the panel beside the page' : 'Full screen (any tab)';
+  show('study', s.o); $('#studyBtn').classList.toggle('on', s.o);
+  pinned = null;
+  if (s.f) { if (!focus || focus.b !== s.f.b || focus.c !== s.f.c || focus.v !== s.f.v) { wordSel = null; xrefShowAll = false; gpAlt = 0; } focus = s.f; }
+  dock(true);
+  return s.o ? render(false) : null;
+}
+// After the tab's chapter is loaded.
+export function studySettle(tapped) {
+  if (!focus || !pageFor(focus.b, focus.c)) setFocus(here());
+  else if (tapped) pinned = scroller.scrollTop;
+}
 // The toolbar's NIV button opens Parallel with the NIV turned on.
 
 function setTab(t, draw = true) {
@@ -141,9 +162,10 @@ function setFocus(f, opts = {}) {
 }
 let srq = 0;
 scroller.addEventListener('scroll', () => {
-  if (!isOpen() || srq) return;
+  if (!isOpen() || inTab() || srq) return;            // in its own tab Study keeps its verse
   srq = setTimeout(() => {
     srq = 0;
+    if (inTab()) return;
     if (pinned != null && Math.abs(scroller.scrollTop - pinned) < scroller.clientHeight) return;
     pinned = null;
     setFocus(here());
@@ -172,14 +194,16 @@ async function render(force) {
   if (!focus) return;
   $('#stRef').textContent = `${refName(focus.b, focus.c)}:${focus.v}`;
   renderTagBar($('#stTags'), focus);
+  if (inTab()) emit('viewChange');
   const key = tab === 'dict' ? 'dict' : `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v + xrefShowAll : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
   if (force || key !== shown) {
     shown = key;
+    const late = () => shown !== key && (render(true), true);   // finished after you moved on, and drew over what's up now
     if (tab === 'par') await renderParallel(key);
-    else if (tab === 'words') await renderWords(key);
-    else if (tab === 'comm') { await renderCommentary(body, focus, comm, links); commFocus(body, focus.v, true); return; }
-    else if (tab === 'gp') { await renderGospels(body, focus, gpAlt, links); body.scrollTop = 0; return; }
-    else if (tab === 'dict') { await renderDict(body, focus, links); return; }
+    else if (tab === 'words') { await renderWords(key); if (late()) return; }
+    else if (tab === 'comm') { await renderCommentary(body, focus, comm, links); if (late()) return; commFocus(body, focus.v, true); return; }
+    else if (tab === 'gp') { await renderGospels(body, focus, gpAlt, links); if (late()) return; body.scrollTop = 0; return; }
+    else if (tab === 'dict') { await renderDict(body, focus, links); late(); return; }
     else await renderXref(key);
   }
   if (tab === 'par') markFocus();
@@ -261,7 +285,7 @@ async function renderParallel(key) {
     }
   }));
   const fn = await fnp;
-  if (shown !== key) return;                     // moved on while loading
+  if (shown !== key || !body.querySelector('.par')) return;                     // moved on while loading
   const vs = Object.keys(verseCount(b, c)).map(Number);
   const get = (id, v) => (data[id] || {})[v] || '';
   const one = trs.length === 1;

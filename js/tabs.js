@@ -1,15 +1,22 @@
-// Tabs: up to 4 screens to flip between, each a place in the Bible (with its own notebook and Back/Forward) or
-// a sermon page shown full screen. Kept on this device only (localStorage ib.tabs), never synced.
+// Tabs: up to 4 screens to flip between, each a place in the Bible (with its own notebook and Back/Forward),
+// a sermon page shown full screen, or a full-screen view (VIEWS: Gospel parallels, side by side, Study, Reading, My Stuff). Kept on this device only (localStorage ib.tabs), never synced.
 // The strip sits under the top bar and only shows with two or more tabs.
 //   { id, k: 'b', b, c, v, y, nb, tr, back, fwd }   a place in the Bible (y = scroll offset inside the chapter)
 //   { id, k: 's', s, y }                            a sermon page (s = its id, y = its scroll)
-// `cur` = the tab on screen; `bib` = the Bible tab whose pages are loaded. With a sermon tab on screen, the last
+//   { id, k: 'v', p, v, y }                         a full-screen view (p = which, v = what it shows, y = its scrolls)
+// Every tab also has st, its own Study panel: open or closed, Study tab and verse (study.js studyState).
+// `cur` = the tab on screen; `bib` = the Bible tab whose pages are loaded. With another kind of tab on screen, the last
 // Bible tab stays loaded underneath, so flipping between the two is instant.
-import { $, st, esc, on, emit, refName, toast } from './core.js';
-import { place, goPlace, scrollToY, setStacks } from './viewer.js';
+import { $, st, esc, on, emit, show, refName, toast } from './core.js';
+import { here, place, goPlace, scrollToY, setStacks } from './viewer.js';
 import { nbById, useNotebook, readReturn } from './notebooks.js';
 import { trById } from './translations.js';
 import { sermons, sermonsReady, sermonList, openSermon, newSermon, dropBlank, tabHook } from './sermons.js';
+import { studyState, putStudy, studySettle } from './study.js';
+import { openSynopsis, synopsisState, synopsisAt } from './parallels.js';
+import { openCompare, compareState } from './compare.js';
+import { openReading } from './reading.js';
+import { openStuff } from './mystuff.js';
 import { closeNote, parkNote, unparkNote, openNoteId } from './notes.js';
 
 const MAX = 4, cl = document.body.classList;
@@ -17,8 +24,57 @@ let tabs = [], cur = null, bib = null, working = false, ready = false, seq = 0;
 const tab = id => tabs.find(t => t.id === id);
 const newId = () => Date.now().toString(36) + (seq++);
 const sermonOf = t => sermons.find(s => s.id === t.s);
+const view = t => t && t.k === 'v' ? VIEWS[t.p] : null;
 const onSermon = () => { const t = tab(cur); return !!t && t.k === 's'; };
 const full = () => { if (tabs.length < MAX) return false; toast(`That's the most tabs (${MAX}). Close one first.`); return true; };
+
+// ---- full-screen views. get() = what it shows now (t = its name), put(v) shows it again, sc = what scrolls.
+const VIEWS = {
+  gp: { el: 'gpWide', name: 'Gospel parallels', get: synopsisState, sc: ['#gpWideBody', '#gwList'],
+    put: v => { if (v.i === synopsisState().i && $('#gpWideBody .gpcol')) { show('gpWide'); $('#gpWide').classList.add('full'); } else return openSynopsis(v.i); } },
+  cmp: { el: 'cmp', name: 'Side by side', get: () => JSON.parse(JSON.stringify(compareState())), sc: ['#cmpBody .cpane:first-child .ctext', '#cmpBody .cpane:last-child .ctext'],
+    put: v => { if (JSON.stringify(v.p) === JSON.stringify(compareState().p) && $('#cmpBody .cv')) show('cmp'); else openCompare(v.p && v.p[0], v.p && v.p[1]); } },
+  study: { el: 'study', name: 'Study', get: () => { const s = studyState(), b = $('#sttabs .on'); return { t: `${b ? b.textContent : 'Study'}${s.f ? ' · ' + refName(s.f.b, s.f.c) + ':' + s.f.v : ''}` }; }, sc: ['#studyBody'], put: () => { } },   // shown by applyStudy
+  reading: { el: 'reading', name: 'Reading', get: () => ({}), sc: ['#rlistR'], put: openReading, one: true },
+  stuff: { el: 'stuff', name: 'My Stuff', get: () => ({}), sc: ['#slist'], put: openStuff, one: true },
+};
+const fullPref = p => (localStorage.getItem('ib.full.' + p) ?? (p === 'reading' ? '1' : '0')) === '1';
+let settled = null, entry = 0;                      // the view whose scroll is back in place; before that its scroll isn't recorded
+const scrolls = V => V.sc.map(q => ($(q) || {}).scrollTop || 0);
+function enterView(t) {
+  settled = null; const mine = ++entry;
+  const V = VIEWS[t.p], el = $('#' + V.el);
+  cl.add('viewtab'); cl.remove('barhid');
+  if (t.p !== 'study') { el.classList.add('astab'); if (V.one) el.classList.add('full'); }
+  Promise.resolve(V.put(t.v || {})).then(() => {
+    const back = () => { if (mine === entry) V.sc.forEach((q, i) => { const e = $(q); if (e && t.y && t.y[i]) e.scrollTop = t.y[i]; }); };
+    requestAnimationFrame(async () => { if (t.p === 'study') await studyDrawn; back(); setTimeout(() => { back(); if (mine === entry) settled = t.id; }, 250); });      // again once text that loads has come in
+  });
+}
+function leaveView(t) {
+  const V = VIEWS[t.p], el = $('#' + V.el);
+  if (document.fullscreenElement === el) document.exitFullscreen().catch(() => { });
+  t.v = V.get(); if (!el.hidden && settled === t.id) t.y = scrolls(V);
+  settled = null; entry++;
+  show(V.el, false); el.classList.remove('astab'); cl.remove('viewtab');
+  if (V.one) el.classList.toggle('full', fullPref(t.p));
+}
+// Leave whatever covers the Bible page.
+function leave() {
+  keepStudy();
+  const t = tab(cur);
+  if (onSermon()) leaveSermon(); else if (view(t)) leaveView(t);
+}
+// ---- each tab's own Study panel
+let studyDrawn = null;                   // resolves when Study has drawn what the tab shows
+let studyFor = null;                     // the tab whose Study is on screen
+function keepStudy() { const t = tab(cur); if (t && studyFor === cur) t.st = { ...studyState(), ...(t.p === 'study' ? { o: true } : {}) }; }
+function applyStudy() {
+  const t = tab(cur); if (!ready || !t || studyFor === cur) return;
+  studyFor = cur;
+  const own = t.p === 'study';
+  studyDrawn = putStudy({ ...(t.st || {}), o: own || !!(t.st && t.st.o) }, own);
+}
 
 function capture() {
   const t = tab(bib), p = t && place();
@@ -26,7 +82,7 @@ function capture() {
 }
 function save() {
   if (!ready) return;
-  if (!working) capture();
+  if (!working) { capture(); keepStudy(); const t = tab(cur), V = view(t); if (V && !$('#' + V.el).hidden) { t.v = V.get(); if (settled === cur) t.y = scrolls(V); } }
   localStorage.setItem('ib.tabs', JSON.stringify({ tabs, cur, bib }));
 }
 
@@ -39,12 +95,16 @@ const queue = fn => line = line.then(async () => {
 export const select = id => queue(() => go(id));
 async function go(id) {
   const t = tab(id); if (!t || id === cur) return;
-  if (onSermon()) leaveSermon();
+  leave();
+  if (t.k === 'v') { cur = id; enterView(t); return; }
   if (t.k === 's') { cur = id; if (!enterSermon(t)) { tabs = tabs.filter(x => x !== t); cur = bib; } return; }
   cur = id;
   if (bib !== id) { capture(); bib = id; draw(); await load(t); }
 }
-const load = t => goPlace(t, () => { useNotebook(t.nb, t.tr, t.last); setStacks(t.back, t.fwd); });
+const load = async t => {
+  await goPlace(t, () => { useNotebook(t.nb, t.tr, t.last); setStacks(t.back, t.fwd); });
+  studySettle(t.st && t.st.p);
+};
 function enterSermon(t) {
   const s = sermonOf(t); if (!s) return false;
   cl.add('sermontab'); cl.remove('barhid');
@@ -56,12 +116,15 @@ function leaveSermon() {
   const t = tab(cur); if (t) t.y = $('#noteBody').scrollTop;
   parkNote(); cl.remove('sermontab');
 }
-// Something opened a passage (a link, search, Back, a notebook…) while a sermon tab was up: show the Bible tab.
-function toBible() { if (working || !onSermon()) return; leaveSermon(); cur = bib; save(); draw(); }
+// Something opened a passage (a link, search, Back, a notebook…) while another tab was up: show the Bible tab.
+function toBible() { if (working || !ready || cur === bib) return; leave(); cur = bib; draw(); save(); }
 on('beforeOpen', toBible);
 on('notebook', () => { toBible(); if (!working) { save(); draw(); } });
+// A view was closed by its own means (a link in it, its button in the bar): its tab stays, the Bible tab shows.
+for (const V of Object.values(VIEWS)) new MutationObserver(() => { const v = view(tab(cur)); if (v === V && $('#' + V.el).hidden) toBible(); })
+  .observe($('#' + V.el), { attributes: true, attributeFilter: ['hidden'] });
 // The sermon on screen was closed from elsewhere (e.g. restoring a backup).
-on('noteClosed', () => { if (working || !onSermon()) return; cl.remove('sermontab'); cur = bib; save(); draw(); });
+on('noteClosed', () => { if (working || !onSermon()) return; cl.remove('sermontab'); cur = bib; draw(); save(); });
 // A sermon was deleted (here or on another device).
 on('sermons', () => {
   if (!ready) return;
@@ -73,12 +136,11 @@ on('sermons', () => {
 // ---- opening and closing tabs
 export function addBible() {
   if (full()) return;
-  capture();
+  capture(); leave();
   const t = { ...tab(bib), id: newId(), back: [], fwd: [] };
-  if (onSermon()) leaveSermon();
   tabs.splice(tabs.findIndex(x => x.id === bib) + 1, 0, t);
   bib = cur = t.id; setStacks([], []);               // same place as before, already on screen
-  save(); draw();
+  draw(); save();
   $('#nav').click();                                  // and pick where to go
 }
 export function addSermon(s) {
@@ -92,9 +154,39 @@ export function addSermon(s) {
     await go(t.id);
   });
 }
+// A full-screen view in a tab. from: opened with its own "To tab" button, so it leaves the tab it was in.
+export function addView(p, v, from) {
+  const has = VIEWS[p].one && tabs.find(t => t.p === p);
+  if (has) { show(p, false); return select(has.id); }
+  if (full()) return;
+  const el = $('#' + VIEWS[p].el), t = { id: newId(), k: 'v', p, v: v || VIEWS[p].get() };
+  if (from) t.y = scrolls(VIEWS[p]);
+  if (p === 'study') t.st = { ...studyState(), ...(from ? {} : { f: here() || studyState().f }), o: true, u: false };
+  tabs.splice(tabs.findIndex(x => x.id === cur) + 1, 0, t);
+  return queue(async () => {
+    if (from && document.fullscreenElement === el) await document.exitFullscreen().catch(() => { });
+    const was = tab(cur);
+    if (from && p !== 'study') show(VIEWS[p].el, false);
+    await go(t.id);
+    if (from && p === 'study' && was && was.st) { was.st.o = was.st.u = false; localStorage.setItem('ib.stFull', '0'); }      // it moved: no longer beside the tab it came from
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.totab'); if (b) return addView(b.dataset.totab, null, true);
+  // Reading / My Stuff buttons go to their tab when they have one.
+  const r = e.target.closest('#readBtn, #stuffBtn'), t = r && tabs.find(x => x.p === (r.id === 'readBtn' ? 'reading' : 'stuff'));
+  if (t) { e.stopPropagation(); e.preventDefault(); select(t.id === cur ? bib : t.id); }
+}, true);
+on('studyToSide', () => { const id = cur; queue(async () => {
+  const t = tab(id); if (!t || t.p !== 'study') return;
+  leave(); tabs = tabs.filter(x => x !== t); cur = bib;
+  tab(bib).st = { ...t.st, o: true, u: false };
+}); });
 export const close = id => queue(async () => {
   const t = tab(id), i = tabs.indexOf(t);
   if (!t || (t.k === 'b' && tabs.filter(x => x.k === 'b').length < 2)) return;
+  if (t.k === 'v') { if (cur === id) { leave(); cur = bib; } tabs.splice(i, 1); return; }
+  if (cur === id) keepStudy();
   if (t.k === 's') {
     tabs.splice(i, 1);
     if (openNoteId() === t.s) closeNote(); else { const s = sermonOf(t); if (s) await dropBlank(s); }
@@ -122,17 +214,20 @@ strip.id = 'tabs'; strip.hidden = true; strip.setAttribute('role', 'tablist'); s
 $('#bar').append(strip);
 const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2ZM12 6v14"/></svg>';
 const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>';
+const GRID = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>';
 function nameOf(t) {
+  if (t.k === 'v') { const V = VIEWS[t.p], v = t.id === cur && !working && !$('#' + V.el).hidden ? V.get() : t.v; return [v && v.t || V.name, v && v.t ? V.name : '']; }
   if (t.k === 's') { const s = sermonOf(t); return [s && s.title.trim() ? s.title.trim() : 'New sermon', '']; }
   const live = t.id === bib && !working, nb = live ? st.nb : t.nb, tr = trById(live ? st.nbTr : (nbById(nb) || t).tr);
   return [live ? refName(st.b, st.c) : refName(t.b, t.c), tr ? tr.name : ''];
 }
 let drawn = '';
 function draw() {
+  applyStudy();
   const many = tabs.length > 1, oneB = tabs.filter(t => t.k === 'b').length < 2;
   const html = !many ? '' : tabs.map(t => {
     const [n, sub] = nameOf(t), sel = t.id === cur;
-    return `<div class="tab${sel ? ' on' : ''}"><button role="tab" aria-selected="${sel}" data-t="${t.id}" title="${esc(n)}${sub ? ' · ' + esc(sub) : ''}">${t.k === 's' ? MIC : BOOK}<b>${esc(n)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>${
+    return `<div class="tab${sel ? ' on' : ''}"><button role="tab" aria-selected="${sel}" data-t="${t.id}" title="${esc(n)}${sub ? ' · ' + esc(sub) : ''}">${t.k === 's' ? MIC : t.k === 'v' ? GRID : BOOK}<b>${esc(n)}</b>${sub && t.k === 'b' ? `<small>${esc(sub)}</small>` : ''}</button>${
       t.k === 'b' && oneB ? '' : `<button class="tabx" data-x="${t.id}" title="Close this tab" aria-label="Close ${esc(n)}">✕</button>`}</div>`;
   }).join('') + (tabs.length < MAX ? '<button id="tabAdd" title="New tab" aria-label="New tab">＋</button>' : '');
   if (html === drawn) return;
@@ -153,7 +248,7 @@ function openMenu(by) {
   if (!menu.hidden) { menu.hidden = true; return; }
   if (full()) return;
   const recent = sermonList('').map(x => x.s).filter(s => !tabHook.has(s.id)).slice(0, 5);
-  menu.innerHTML = `<p class="fine">New tab</p><button role="menuitem" data-n="b">${BOOK}Bible passage…</button><button role="menuitem" data-n="s">${MIC}New sermon</button>` +
+  menu.innerHTML = `<p class="fine">New tab</p><button role="menuitem" data-n="b">${BOOK}Bible passage…</button><button role="menuitem" data-n="s">${MIC}New sermon</button><p class="fine tmh">Full-screen views</p><div class="tmcols">${Object.entries(VIEWS).filter(([p, V]) => !V.one || !tabs.some(t => t.p === p)).map(([p, V]) => `<button role="menuitem" data-v="${p}">${GRID}${V.name}</button>`).join('')}</div>` +
     (recent.length ? `<p class="fine tmh">Open a sermon</p>${recent.map(s => `<button role="menuitem" data-s="${esc(s.id)}">${MIC}<span>${esc(s.title || 'Untitled')}${s.date ? ` <small>${esc(s.date)}</small>` : ''}</span></button>`).join('')}` : '');
   const at = by.offsetParent ? by : $('#moreBtn'), r = at.getBoundingClientRect();
   menu.hidden = false;
@@ -164,8 +259,15 @@ menu.onclick = e => {
   menu.hidden = true;
   if (b.dataset.n === 'b') addBible();
   else if (b.dataset.n === 's') newSermon(addSermon);
+  else if (b.dataset.v) newView(b.dataset.v);
   else { const s = sermons.find(x => x.id === b.dataset.s); if (s) addSermon(s); }
 };
+async function newView(p) {
+  const h = here() || { b: st.b, c: st.c, v: 1 };
+  if (p === 'gp') addView(p, { i: await synopsisAt(h.b, h.c, h.v).catch(() => 0) });
+  else if (p === 'cmp') addView(p, { p: [{ b: h.b, c: h.c, v: h.v }] });
+  else addView(p);
+}
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#tabAdd, #tabBtn')) menu.hidden = true; });
 $('#tabBtn').onclick = e => openMenu(e.currentTarget);
 // Alt+1 … Alt+4
@@ -176,22 +278,30 @@ const soon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
 on('chapter', () => { if (!working) { draw(); soon(); } });
 on('back', () => { if (!working) soon(); });
 on('sermonTitle', draw);
+on('viewChange', () => { if (!working && ready && view(tab(cur))) { draw(); soon(); } });
+on('studyOpen', soon); on('studyDock', () => { if (!working) soon(); });
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
 // After the first chapter is up (main.js). The Bible tab that was open last takes whatever start-up opened;
-// planned = start-up went to today's reading, so stay on the Bible even if a sermon tab was up.
+// planned = start-up went to today's reading, so stay on the Bible even if another tab was up.
+// Returns true when the tab has set its Study panel (else main.js decides).
 export async function startTabs(planned) {
   let s = null;
   try { s = JSON.parse(localStorage.getItem('ib.tabs')); } catch (e) { }
-  tabs = (s && Array.isArray(s.tabs) ? s.tabs : []).filter(t => t && t.id && (t.k === 's' ? t.s : t.k === 'b' && t.b >= 0 && t.c >= 0)).slice(0, MAX);
+  tabs = (s && Array.isArray(s.tabs) ? s.tabs : []).filter(t => t && t.id && (t.k === 's' ? t.s : t.k === 'v' ? VIEWS[t.p] : t.k === 'b' && t.b >= 0 && t.c >= 0)).slice(0, MAX);
   if (!tabs.some(t => t.k === 'b')) tabs.unshift({ id: newId(), k: 'b', back: [], fwd: [] });
   const first = tabs.find(t => s && t.id === s.bib && t.k === 'b') || tabs.find(t => t.k === 'b');
   bib = cur = first.id;
   setStacks(first.back, first.fwd);
   if (!planned && first.b === st.b && first.c === st.c) await scrollToY(first);   // the exact spot, not just the chapter
   await sermonsReady;
-  tabs = tabs.filter(t => t.k === 'b' || sermonOf(t));
-  ready = true; save(); draw();
-  if (!planned && s && s.cur !== cur && (tab(s.cur) || {}).k === 's') await select(s.cur);
+  tabs = tabs.filter(t => t.k !== 's' || sermonOf(t));
+  if (tabs.length < 2) delete first.st;                // one tab: Study starts the way it always has
+  const own = !!first.st, there = s && s.cur !== cur && !planned && tab(s.cur);
+  ready = true;
+  if (!own) studyFor = cur;
+  draw(); studySettle(first.st && first.st.p); save();
+  if (there && there.k !== 'b') { await select(there.id); return true; }
+  return own;
 }

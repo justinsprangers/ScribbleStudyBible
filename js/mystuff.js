@@ -51,6 +51,7 @@ on('chapter', p => {
 });
 
 // ---- drawer
+export const openStuff = () => { show('stuff'); recs = null; render(); };      // tabs.js
 $('#stuffBtn').onclick = () => { const on = $('#stuff').hidden; show('stuff', on); if (on) { recs = null; render(); } };
 document.querySelectorAll('#stabs [data-st]').forEach(b => b.onclick = () => { tab = b.dataset.st; localStorage.setItem('ib.stab', tab); recs = null; render(); });
 on('marks', () => { if (!$('#stuff').hidden && tab === 'marks') render(); });

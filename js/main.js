@@ -51,8 +51,8 @@ const pageFonts = document.fonts ? Promise.all(['21px "Scribble Serif"', 'italic
 Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(async ([, , t]) => {
   await (t ? open(t.b, t.c, t.v) : open(st.b, st.c));
   window.scribbleUp = true;                          // tells the start-up check in index.html all is well
-  await startTabs(!!t).catch(e => console.warn('Tabs', e));
-  if (device() === 'computer' && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer: Study beside the page
+  const own = await startTabs(!!t).catch(e => console.warn('Tabs', e));   // true: the tab already set its Study panel
+  if (!own && device() === 'computer' && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer: Study beside the page
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const sw = navigator.serviceWorker, had = !!sw.controller, t0 = Date.now();

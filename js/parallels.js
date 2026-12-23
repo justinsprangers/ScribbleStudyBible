@@ -205,6 +205,15 @@ export async function renderGospels(el, f, idx, nav) {
 // ---- Full synopsis (columns), any passage
 let cur = 0, navGo = null;
 export function setSynopsisNav(go) { navGo = go; }
+// Tabs (tabs.js): the passage shown, and the one nearest a place in the Bible.
+export const synopsisState = () => ({ i: cur, t: table && Array.isArray(loaded) ? loaded[cur].t : '' });
+export async function synopsisAt(b, c, v) {
+  if (!isGospel(b)) return cur;
+  const all = await load(), hit = f => all.findIndex(p => p.r[b - MT].some(f));
+  const i = hit(x => inRange(x, c + 1, v || 1));
+  return i >= 0 ? i : Math.max(0, hit(x => x[0] <= c + 1 && c + 1 <= x[2]));
+}
+let loaded = null;
 export async function openSynopsis(i) {
   cur = i; show('gpWide');
   wide.classList.add('full');                     // always the full layout: passage list + columns
@@ -212,8 +221,9 @@ export async function openSynopsis(i) {
   await drawSynopsis();
 }
 async function drawSynopsis() {
-  const all = await load(), p = all[cur], id = textId(), greek = id === 'grk';
+  const all = loaded = await load(), p = all[cur], id = textId(), greek = id === 'grk';
   const body = $('#gpWideBody');
+  emit('viewChange');
   let sect = '', opts = '';
   all.forEach((x, i) => { if (x.s !== sect) { opts += `${sect ? '</optgroup>' : ''}<optgroup label="${esc(x.s)}">`; sect = x.s; } opts += `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(x.t)}</option>`; });
   body.innerHTML = `<div class="gpbar"><button class="mini" id="gwPrev" title="Previous passage (←)">‹</button>

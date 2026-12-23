@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v129 live on GitHub Pages)
+## Status (2026-12-23, v129 live on GitHub Pages; v130 committed, not pushed)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- On the real tablet and phone, try v130: Study open in one tab and closed in another; Gospel parallels in its own tab.
 - On the real tablet and phone, try v127 tabs: flipping between a passage and a full-screen sermon, writing with the pen in the sermon tab.
 - On the real tablet, check v126: highlighter starting at the pen tip, the "Finished …?" bar, sermon notes with Study open.
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
@@ -31,6 +32,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v130 (2026-12-23, user): each tab keeps its own Study panel (open/closed, Study tab, verse); full-screen views (Gospel parallels, side by side, Study, Reading, My Stuff) can be tabs (*To tab*, or New tab menu). Fixed an old race where a slow Study load drew over what you'd moved on to. Preview tested only (tablet, phone sizes).
 - v129 (2026-12-23, user): decluttered top bar: right-hand buttons in ⋯ More (Study stays), ‹ › removed, tools no longer shift between pen and highlighter, search box about 3x wider at 1280 px (a Search button on narrower tablets). User confirmed v128 opens fine.
 - v128 (2026-12-23): user got a blank screen right after v127 went live. Likely cause (reproduced, not confirmed on the device): old page file + new code while GitHub Pages was still refreshing. Updates are now all-or-nothing (fingerprints from `release.py`), and a failed start repairs itself once, then shows a message with the error.
 - v127 (2026-12-23): tabs (`tabs.js`): up to 4 screens, each a Bible place with its own notebook and Back/Forward, or a sermon filling the screen; strip under the top bar with two or more; New tab button (⋯ More on phone), To tab / To side in a sermon, Alt+1–4. Also: an open sermon now takes over changes synced from another device, and closing it only saves real edits (before, it could overwrite newer notes). Tested in the preview (tablet and phone sizes, simulated pen).

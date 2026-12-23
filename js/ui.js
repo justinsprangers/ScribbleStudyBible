@@ -204,10 +204,11 @@ $('#hlSnap').onchange = () => localStorage.setItem('ib.hlSnap', $('#hlSnap').che
 $('#scribbleErase').onchange = () => localStorage.setItem('ib.scribble', { off: '0', loose: 'loose', strict: 'strict' }[$('#scribbleErase').value]);
 
 // ---- keys
+const body0 = document.body.classList;
 addEventListener('keydown', e => {
   if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); return back(); }
   if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); return forward(); }
-  if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal, #reading').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
+  if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal:not(.astab), #reading:not(.astab)').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
   if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); return setZoom(st.zoom * 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); return setZoom(st.zoom / 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '0') { e.preventDefault(); return setZoom(1); }
@@ -222,6 +223,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'n') setTool('note');
   else if (e.key === 'l') setTool('lasso');
   else if ((e.key === 'Delete' || e.key === 'Backspace') && hasSelection()) deleteSelection();
+  else if (body0.contains('viewtab')) return;                  // the arrows belong to what's on screen
   else if (e.key === 'ArrowLeft') step(-1);
   else if (e.key === 'ArrowRight') step(1);
 });
@@ -230,7 +232,7 @@ addEventListener('keydown', e => {
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => {
   show(b.dataset.close, false);
 });
-document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.hidden = true; }));
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m && !m.classList.contains('astab')) m.hidden = true; }));
 $('#menuBtn').onclick = () => show('menu');
 // Full screen / sidebar switch for Reading (full by default) and My Stuff (sidebar by default).
 for (const b of document.querySelectorAll('[data-full]')) {

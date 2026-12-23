@@ -299,7 +299,7 @@ function askRead(k) {
 }
 setInterval(() => {
   if (document.hidden) return;
-  if (document.body.classList.contains('sermontab')) return askRead(null);   // a sermon tab covers the page
+  if (document.body.matches('.sermontab, .viewtab')) return askRead(null);   // another tab covers the page
   if (localStorage.getItem('ib.autoLog') === '0') return askRead(null);
   if (asking && (run || readOn(asking, today()) || !pages.some(p => chapKey(p.b, p.c) === asking && (p.el.offsetTop + p.el.offsetHeight) * st.k > scroller.scrollTop && p.el.offsetTop * st.k < scroller.scrollTop + scroller.clientHeight))) askRead(null);   // logged elsewhere, or scrolled away
   const top = scroller.scrollTop, bot = top + scroller.clientHeight;
@@ -319,6 +319,7 @@ setInterval(() => {
 // ---- panel
 let tab = localStorage.getItem('ib.readTab') || 'today', openBook = null, logDate = null;
 let openPlan = null, openDays = new Set(), planFilter = 'all', jumpToday = false;   // the plan page (Plans tab)
+export const openReading = () => { show('reading'); render(); };      // tabs.js
 $('#readBtn').onclick = () => { const on = $('#reading').hidden; show('reading', on); if (on) { show('stuff', false); render(); } };
 $('#stuffBtn').addEventListener('click', () => show('reading', false));   // both are left-side drawers
 document.querySelectorAll('#readTabs [data-rt]').forEach(b => b.onclick = () => { tab = b.dataset.rt; localStorage.setItem('ib.readTab', tab); openBook = null; openPlan = null; render(); });

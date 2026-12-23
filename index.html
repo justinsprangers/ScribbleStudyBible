@@ -49,7 +49,7 @@
   <button id="nbBtn" title="Notebook (translation)">BSB</button>
   <span id="readBar" hidden><span class="fine">Just reading, notes off</span><button id="readMake">Make a notebook</button><button id="readBack">Back to my notes</button></span>
   <button id="nav" class="ref" title="Choose book, chapter and verse">John 1</button>
-  <button id="tabBtn" class="nb" title="New tab: keep another passage or a sermon open and flip between them" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M12 11v6M9 14h6"/></svg><span>New tab</span></button>
+  <button id="tabBtn" class="nb" title="New tab: keep another passage, a sermon or a full-screen view open and flip between them" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M12 11v6M9 14h6"/></svg><span>New tab</span></button>
   <button id="searchBtn" class="cap" title="Search or go to a verse" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search</span></button>
   <form id="searchForm" autocomplete="off">
     <input id="q" type="search" list="qHist" autocomplete="off" placeholder="Search or go to (e.g. love one another, Jn 3:16)"><datalist id="qHist"></datalist>
@@ -99,12 +99,12 @@
 
 <aside id="reading" class="drawer left" hidden>
   <div class="set-head rhead"><button class="set-back" data-close="reading" aria-label="Close reading">‹ Back</button><b>Reading</b>
-    <span id="readTabs" class="seg"><button data-rt="today">Today</button><button data-rt="plans">Plans</button><button data-rt="progress">Progress</button><button data-rt="stats">Stats</button></span><button class="fsbtn" data-full="reading" title="Switch between full screen and a sidebar"></button></div>
+    <span id="readTabs" class="seg"><button data-rt="today">Today</button><button data-rt="plans">Plans</button><button data-rt="progress">Progress</button><button data-rt="stats">Stats</button></span><button class="cap totab" data-totab="reading" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button><button class="fsbtn" data-full="reading" title="Switch between full screen and a sidebar"></button></div>
   <div id="rlistR"></div>
 </aside>
 <aside id="stuff" class="drawer left" hidden>
   <div class="dhead"><span id="stabs"><button data-st="marks">Bookmarks</button><button data-st="notes">Notes</button><button data-st="sermons">Sermons</button><button data-st="tags">Tags</button><button data-st="hist">History</button><button data-st="trash">Trash</button></span>
-    <button class="fsbtn" data-full="stuff" title="Switch between full screen and a sidebar"></button><button class="close" data-close="stuff">✕</button></div>
+    <button class="cap totab" data-totab="stuff" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button><button class="fsbtn" data-full="stuff" title="Switch between full screen and a sidebar"></button><button class="close" data-close="stuff">✕</button></div>
   <input id="sfilter" type="search" placeholder="Search notes, marked verses, color names" hidden>
   <div id="slist"></div>
 </aside>
@@ -122,6 +122,7 @@
     <span class="stsize"><button id="stSmaller" class="mini" title="Smaller text">A−</button><button id="stBigger" class="mini" title="Bigger text">A+</button></span>
     <button id="stCmp" class="mini lbtn" title="Show this passage next to another one">⇆<span>Compare</span></button>
     <button id="stDock" class="mini lbtn" title="Move the panel: right side or bottom"></button>
+    <button class="mini lbtn totab" data-totab="study" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button>
     <button id="stFull" class="mini lbtn" title="Full screen (any tab)">⛶<span>Full</span></button>
     <button id="studyClose" class="close" title="Close">✕</button></div>
   <div id="stTags" class="tagbar"></div>
@@ -192,7 +193,7 @@
     <p><b>Dark mode and red letter:</b> Settings ⚙. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
     <p><b>Lasso (L):</b> circle ink to select it (strokes at least half inside the loop). Drag inside the dashed box to move it, drag the round corner to resize it, or use the menu above it to change its color, copy it, or delete it (Delete key works too). Ctrl+Z undoes each change. Text boxes and sticky notes aren't selected.</p>
     <p><b>⋯ More</b> (top right) holds Reading, My Stuff, Margin, Full screen, Fit width, Layout and Settings (on a phone also Study and New tab).</p>
-    <p><b>Tabs:</b> <i>New tab</i> (top; on a phone under <i>⋯ More</i>) keeps up to 4 screens open: other places in the Bible, each with its own notebook and Back / Forward, or a sermon page filling the screen. A strip of tabs then shows under the top bar: tap one to flip to it (or Alt+1 to Alt+4), ✕ closes it, ＋ adds one. In an open sermon, <i>To tab</i> moves it to its own tab and <i>To side</i> puts it back beside the Bible. Tabs stay on this device.</p>
+    <p><b>Tabs:</b> <i>New tab</i> (top; on a phone under <i>⋯ More</i>) keeps up to 4 screens open: other places in the Bible, each with its own notebook and Back / Forward, a sermon page, or a full-screen view (Gospel parallels, side by side, Study, Reading, My Stuff). A strip of tabs then shows under the top bar: tap one to flip to it (or Alt+1 to Alt+4), ✕ closes it, ＋ adds one. In an open sermon, <i>To tab</i> moves it to its own tab and <i>To side</i> puts it back beside the Bible. Full-screen views have the same <i>To tab</i> button. Each tab remembers whether its Study panel is open. Tabs stay on this device.</p>
     <p><b>Sermons:</b> My Stuff → Sermons → <i>New sermon</i>. Fill in the title, date, speaker, church and passages (e.g. <i>John 3:1-21; Romans 5:8</i>), then type and write below. Each sermon gets a small microphone marker beside its passages in your Bible; tap it to open the sermon. To bring in sermons from a file, use <i>Import…</i> on that tab.</p>
     <p><b>Copy a verse for someone:</b> tap the verse number, then <i>Copy</i> in the Study panel. Choose the translation and how many verses, then <i>Copy</i> (or <i>Share…</i> on a phone). For part of a verse, delete what you don't need in the box first.</p>
     <p><b>Thickness:</b> the three dots next to the colors (pen and highlighter each remember their own). <b>Straight lines:</b> draw, then hold the pen still for a moment: the line snaps straight (level if it's nearly level); keep moving before you lift to place the end.</p>
@@ -240,6 +241,7 @@
   <div class="dhead"><b>Side by side</b>
     <span class="gwsize"><button class="mini" id="cmpSmaller" title="Smaller text">A−</button><button class="mini" id="cmpBigger" title="Bigger text">A+</button></span>
     <button class="mini" id="cmpSwap" title="Swap the two sides">⇄ Swap</button>
+    <button class="cap totab" data-totab="cmp" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button>
     <button class="close" data-close="cmp" title="Close">✕</button></div>
   <div id="cmpBody"></div>
 </div></div>
@@ -247,6 +249,7 @@
   <div class="dhead"><button class="mini cap" id="gwSide" title="Show or hide the passage list">☰<span>Passages</span></button><b>Gospel parallels</b>
     <span class="gwsize"><button class="mini" id="gwSmaller" title="Smaller text">A−</button><button class="mini" id="gwBigger" title="Bigger text">A+</button></span>
     <button class="mini" id="gwFull" title="Full screen: hide everything else on the screen">⛶ Full screen</button>
+    <button class="cap totab" data-totab="gp" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button>
     <button class="close" data-close="gpWide">✕</button></div>
   <div class="gwmain"><nav id="gwList" aria-label="Passages"></nav><div id="gpWideBody"></div></div>
 </div></div>
