@@ -217,7 +217,7 @@ body.addEventListener('pointerdown', e => {
   const [x, y] = toNote(e);
   if (st.tool === 'erase' || penButton(e)) { cur = { erase: true, removed: [], last: null }; eraseAt(x, y); return; }
   const t = st.tool === 'hl' ? 'hl' : 'pen';
-  cur = { t, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(x), r1(y), r2(pressureOf(e))], ...(t === 'hl' ? { f: 1 } : {}) };
+  cur = { t, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(x), r1(y), r2(pressureOf(e))], ...(t === 'hl' ? { f: 2 } : {}) };
   open.target.addStrokeEl(cur, true);
   draw();
 });

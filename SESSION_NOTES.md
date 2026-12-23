@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v132 live on GitHub Pages)
+## Status (2026-12-23, v132 live on GitHub Pages; v133 committed, not pushed)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -17,7 +17,7 @@
 ## Next steps
 - On the real tablet and phone, try v130: Study open in one tab and closed in another; Gospel parallels in its own tab.
 - On the real tablet and phone, try v127 tabs: flipping between a passage and a full-screen sermon, writing with the pen in the sermon tab.
-- On the real tablet, check v126: highlighter starting at the pen tip, the "Finished …?" bar, sermon notes with Study open.
+- On the real tablet, check v133's highlighter ends and v126: the "Finished …?" bar, sermon notes with Study open.
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
@@ -32,6 +32,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v133 (user): highlighter color reaches a quarter of its width past the pen, halfway between the old ends and v126's exact ones (which felt like starting too far behind). New highlights only.
 - v132 (2026-12-23, user): no more 4-tab limit; the tab strip scrolls sideways, ＋ stays at the right end.
 - v131 (2026-12-23, user): the "Finished …?" bar waits until the chapter has nearly scrolled off the top (was: last verse at the bottom of the screen), and stays up into the next chapter.
 - v130 (2026-12-23, user): each tab keeps its own Study panel (open/closed, Study tab, verse); full-screen views (Gospel parallels, side by side, Study, Reading, My Stuff) can be tabs (*To tab*, or New tab menu). Fixed an old race where a slow Study load drew over what you'd moved on to. Preview tested only (tablet, phone sizes).

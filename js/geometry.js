@@ -50,12 +50,22 @@ export function penD(p, size) {
     `A${rs} ${rs} 0 0 1 ${f1(L[0][0])} ${f1(L[0][1])}Z`;
 }
 // Highlighter: a smoothed center line, drawn with a wide stroke under the text.
-export function hlD(p) {
+// reach = how far the color goes past the pen at both ends.
+export function hlD(p, reach = 0) {
   const P = smooth(p);
-  if (P.length < 2) return `M${f1(P[0][0])} ${f1(P[0][1])}l0.1 0`;
+  if (P.length < 2) return `M${f1(P[0][0] - reach)} ${f1(P[0][1])}l${f1(Math.max(0.1, reach * 2))} 0`;
+  if (reach) {
+    // Direction at an end: from a point a few units in, so a wobble at the tip doesn't turn it.
+    const out = (e, rest) => { const q = rest.find(q => Math.hypot(e[0] - q[0], e[1] - q[1]) > 4) || rest[rest.length - 1], d = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1; return [e[0] + (e[0] - q[0]) / d * reach, e[1] + (e[1] - q[1]) / d * reach, ...e.slice(2)]; };
+    const n = P.length, a = out(P[0], P.slice(1)), b = out(P[n - 1], P.slice(0, -1).reverse());
+    P[0] = a; P[n - 1] = b;
+  }
   return `M${f1(P[0][0])} ${f1(P[0][1])}` + curve(P);
 }
-export const strokeD = s => s.t === 'hl' ? hlD(s.p) : penD(s.p, s.w);
+// Highlighter ends (s.f): none = square caps, half the width past the pen (before v126); 1 = exactly at the pen
+// (v126-v132, and phone highlights snapped to words); 2 = a quarter of the width past it (v133+).
+export const hlReach = s => s.f === 2 ? s.w / 4 : 0;
+export const strokeD = s => s.t === 'hl' ? hlD(s.p, hlReach(s)) : penD(s.p, s.w);
 
 export function bbox(p) {
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -68,7 +78,7 @@ export function makePath(s, live) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   if (s.t === 'hl') {
     el.setAttribute('fill', 'none'); el.setAttribute('stroke', inkColor(s.c, true)); el.setAttribute('stroke-width', s.w);
-    el.setAttribute('stroke-linecap', s.f ? 'butt' : 'square'); el.setAttribute('stroke-linejoin', 'round');   // flat ends; s.f (v126+) stops exactly at the pen, older ones reach half the width further
+    el.setAttribute('stroke-linecap', s.f ? 'butt' : 'square'); el.setAttribute('stroke-linejoin', 'round');   // flat ends; how far they reach: hlReach
   } else el.setAttribute('fill', inkColor(s.c));
   if (!live) el.setAttribute('d', strokeD(s));
   return el;

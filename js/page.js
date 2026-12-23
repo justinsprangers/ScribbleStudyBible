@@ -5,7 +5,7 @@
 import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } from './core.js';
 import { chapterVerses, trById, isRtl, langOf, loadBook } from './translations.js';
 import { viaHtml } from './apibible.js';
-import { makePath, segDist, bbox } from './geometry.js';
+import { makePath, segDist, bbox, hlReach } from './geometry.js';
 import { loadRecord, saveRecord } from './store.js';
 import { addTextEl, placeText, plainText } from './textboxes.js';
 import { addNoteEl, placeNote, plainNote, ICON } from './notes.js';
@@ -274,13 +274,13 @@ export class ChapterPage {
     const dy = this.dyOf(s), dx = offX('t'), lh = this.lineH || 30, P = [];
     for (let i = 0; i < s.p.length; i += 3) P.push([s.p[i] + dx, s.p[i + 1] + dy]);
     if (P.length === 1) P.push(P[0]);
-    const bb = s.bb || bbox(s.p), pad = s.t === 'hl' ? s.w / 2 + 2 : lh * 0.35;
+    const bb = s.bb || bbox(s.p), pad = s.t === 'hl' ? s.w / 2 + 2 : lh * 0.35, tol = Math.max(2, hlReach(s));
     const near = (x, y) => { for (let i = 1; i < P.length; i++) if (segDist(x, y, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) <= pad) return true; return false; };
     const out = [];
     for (const w of words) {
       const y = s.t === 'hl' ? w.y : w.bot;
       if (w.x < bb[0] + dx - pad || w.x > bb[2] + dx + pad || y < bb[1] + dy - pad || y > bb[3] + dy + pad || !near(w.x, y)) continue;
-      if (s.t === 'hl' && s.f && (w.x < bb[0] + dx - 2 || w.x > bb[2] + dx + 2)) continue;   // exact ends: half of the word must be colored
+      if (s.t === 'hl' && s.f && (w.x < bb[0] + dx - tol || w.x > bb[2] + dx + tol)) continue;   // half of the word must be colored
       const last = out[out.length - 1];
       if (last && last[0] === w.v && last[3] === w.i - 1) { last[1] += ' ' + w.t; last[3] = w.i; } else out.push([w.v, w.t, w.i, w.i]);
     }

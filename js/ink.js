@@ -59,13 +59,14 @@ scroller.addEventListener('pointerdown', e => {
   const under = snapY != null && localStorage.getItem('ib.hlStyle') === 'under';
   if (under) snapY = r1(snapY + (page.lineH || 30) * 0.36);
   cur = { t, z, c: st.color[t], w: under ? 7 : t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
-  if (t === 'hl') cur.f = 1;                               // color starts and stops right at the pen (makePath)
+  if (t === 'hl') cur.f = 2;                               // color reaches a little past the pen (hlReach)
   if (snapY != null) cur.snapY = snapY;
   // Phone: the highlight's ends snap to whole words (Settings #hlWords), as a fingertip easily cuts a word.
   if (snapY != null && document.body.classList.contains('simple') && localStorage.getItem('ib.hlWords') !== '0') {
     const lineY = page.lineMidAt(y), dx = offX('t');
     cur._words = lineY == null ? [] : page.wordEdgesAt(lineY).map(([a, b]) => [a - dx, b - dx]);
     cur._x0 = cur.p[0];
+    if (cur._words.length) cur.f = 1;                      // ends exactly on the word edges
     if (cur._words.length) cur.p[0] = r1(snapSpan(cur._words, cur._x0, cur._x0)[0]);
   }
   if (e.pointerType === 'touch') { cur._tid = e.pointerId; cur._tf = { id: e.pointerId, x: e.clientX, y: e.clientY }; }

@@ -2,7 +2,7 @@
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
 import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice } from './core.js';
-import { hasScribble, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
+import { strokeD, hasScribble, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
 const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
@@ -31,6 +31,7 @@ t('Device', 'mouse = computer, small touch screen = phone (also sideways), big t
 const WORDS = [[100, 140], [150, 200], [210, 260], [270, 300]];
 t('Highlighters', 'phone word snap: ends go out to whole words', () => eq(snapSpan(WORDS, 160, 230), [150, 260]) && eq(snapSpan(WORDS, 155, 158), [150, 200]));
 t('Highlighters', 'phone word snap: right-to-left and between words', () => eq(snapSpan(WORDS, 240, 120), [260, 100]) && eq(snapSpan(WORDS, 207, 267), [210, 300]) && eq(snapSpan([], 5, 9), [5, 9]));
+t('Highlighters', 'color reaches a quarter of the width past the pen (older strokes keep their ends)', () => { const p = [100, 50, .5, 200, 50, .5], xs = f => strokeD({ t: 'hl', w: 24, p, f }).match(/-?[\d.]+/g).map(Number); const n = xs(2), o = xs(1); return n[0] === 94 && n[n.length - 2] === 206 && o[0] === 100 && o[o.length - 2] === 200; });
 t('Highlighters', 'a tap or slip of the highlighter is dropped, a one-letter word is kept', () => tinyHl({ t: 'hl', p: [100, 50, .5, 103, 50, .5] }) && !tinyHl({ t: 'hl', p: [100, 50, .5, 108, 50, .5] }) && !tinyHl({ t: 'pen', p: [100, 50, .5] }));
 
 // ---- dark mode colors keep their hue (pink used to turn orange)
