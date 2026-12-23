@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v129 live on GitHub Pages; v130 committed, not pushed)
+## Status (2026-12-23, v129 live on GitHub Pages; v130–v131 committed, not pushed)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -32,6 +32,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v131 (2026-12-23, user): the "Finished …?" bar waits until the chapter has nearly scrolled off the top (was: last verse at the bottom of the screen), and stays up into the next chapter.
 - v130 (2026-12-23, user): each tab keeps its own Study panel (open/closed, Study tab, verse); full-screen views (Gospel parallels, side by side, Study, Reading, My Stuff) can be tabs (*To tab*, or New tab menu). Fixed an old race where a slow Study load drew over what you'd moved on to. Preview tested only (tablet, phone sizes).
 - v129 (2026-12-23, user): decluttered top bar: right-hand buttons in ⋯ More (Study stays), ‹ › removed, tools no longer shift between pen and highlighter, search box about 3x wider at 1280 px (a Search button on narrower tablets). User confirmed v128 opens fine.
 - v128 (2026-12-23): user got a blank screen right after v127 went live. Likely cause (reproduced, not confirmed on the device): old page file + new code while GitHub Pages was still refreshing. Updates are now all-or-nothing (fingerprints from `release.py`), and a failed start repairs itself once, then shows a message with the error.

@@ -277,8 +277,8 @@ function lastRead() {
   return best;
 }
 
-// ---- read prompt: dwell time on each chapter + its end scrolled into view
-const dwell = {}, declined = new Set();   // 'JHN.3 2026-12-23': "Not yet" (asked again another day)
+// ---- read prompt: dwell time on each chapter, then its end scrolled up to near the top of the screen
+const dwell = {}, ended = new Set(), declined = new Set();   // 'JHN.3 2026-12-23': "Not yet" (asked again another day)
 let asking = null;
 function askRead(k) {
   let bar = $('#askRead');
@@ -301,18 +301,22 @@ setInterval(() => {
   if (document.hidden) return;
   if (document.body.matches('.sermontab, .viewtab')) return askRead(null);   // another tab covers the page
   if (localStorage.getItem('ib.autoLog') === '0') return askRead(null);
-  if (asking && (run || readOn(asking, today()) || !pages.some(p => chapKey(p.b, p.c) === asking && (p.el.offsetTop + p.el.offsetHeight) * st.k > scroller.scrollTop && p.el.offsetTop * st.k < scroller.scrollTop + scroller.clientHeight))) askRead(null);   // logged elsewhere, or scrolled away
-  const top = scroller.scrollTop, bot = top + scroller.clientHeight;
+  const top = scroller.scrollTop, bot = top + scroller.clientHeight, H = bot - top;
+  const endOf = p => (p.el.offsetTop + p.textEnd) * st.k;      // where the chapter's text ends
+  if (asking) {                                                // logged elsewhere, back up in the chapter, or well into the next one
+    const p = pages.find(p => chapKey(p.b, p.c) === asking), y = p && endOf(p);
+    if (run || readOn(asking, today()) || !p || y > bot || y < top - 1.5 * H) askRead(null);
+  }
   for (const p of pages) {
     const y0 = p.el.offsetTop * st.k, y1 = (p.el.offsetTop + p.el.offsetHeight) * st.k;
     const seen = Math.min(y1, bot) - Math.max(y0, top);       // only the chapter you're looking at counts, not a sliver of the next one
-    if (seen < Math.min(0.35 * (bot - top), 0.8 * (y1 - y0))) continue;
-    const k = chapKey(p.b, p.c);
-    dwell[k] = (dwell[k] || 0) + 1;
-    const vs = Object.keys(p.vy).map(Number), last = vs.length ? Math.max(...vs) : 0;
-    const endY = (p.el.offsetTop + (p.vy[last] ?? 0)) * st.k;
+    const k = chapKey(p.b, p.c), endY = endOf(p);
+    if (seen >= Math.min(0.35 * H, 0.8 * (y1 - y0))) dwell[k] = (dwell[k] || 0) + 1;
+    if (endY > top && endY < bot) ended.add(k);                // its end was on screen (not jumped over)
+    const past = endY < top + 0.2 * H && endY > top - H;       // nearly all of it has scrolled off the top
+    const stuck = p === pages[pages.length - 1] && endY < bot && bot > scroller.scrollHeight - 4;   // Revelation 22: nothing below to scroll to
     const need = Math.min(120, Math.max(15, weight(k) / 5.5 / 250 * 60 * 0.4));   // 40% of reading time at 250 wpm
-    if (endY < bot && dwell[k] >= need && !run && !readOn(k, today()) && !declined.has(k + ' ' + today())) askRead(k);   // the plan bar has its own ✓
+    if ((past || stuck) && ended.has(k) && dwell[k] >= need && !run && !readOn(k, today()) && !declined.has(k + ' ' + today())) askRead(k);   // the plan bar has its own ✓
   }
 }, 1000);
 

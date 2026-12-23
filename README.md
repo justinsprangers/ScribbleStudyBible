@@ -79,7 +79,7 @@ The **Reading** button (calendar icon) has three tabs:
 - **Full screen or sidebar:** the ⛶ / ◧ button at the top switches Reading (and My Stuff) between full screen and a sidebar beside the page.
 - **Progress:** each read-through (whole Bible, OT, NT) and every book; tap a book for a chapter grid shaded by how often you've read each chapter, and tap chapters to log them (pick a date to log past reading). At the bottom, import a BibleTracker backup (*Export backup* in BibleTracker).
 
-Chapters are logged automatically when you reach the end of one after spending a fair share of its reading time on it (about 40% of the time at 250 words a minute, between 15 seconds and 2 minutes). Turn this off in Settings. Plans and the log sync with your account.
+A small bar asks whether you finished a chapter once you've scrolled nearly all the way past it after spending a fair share of its reading time on it (about 40% of the time at 250 words a minute, between 15 seconds and 2 minutes). Turn this off in Settings. Plans and the log sync with your account.
 
 ## Running it
 - **Online:** https://justinsprangers.github.io/ScribbleStudyBible/ (GitHub Pages, from this repo's `main` branch).
