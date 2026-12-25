@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v133 live on GitHub Pages)
+## Status (2026-12-23, v133 live on GitHub Pages; v134 committed, not pushed)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -8,7 +8,7 @@
   - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
   - **Sync and safety:** Firebase sync with conflict merge; Trash with Restore; automatic daily backups.
   - **Look and devices:** device modes Tablet / Phone / Computer (auto-detected, Settings override); full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); dark mode, print/PDF, side by side, hide margin.
-- Self-test page (`test.html`, Settings → Help & about → Run self-test): 40 checks, all passing.
+- Self-test page (`test.html`, Settings → Help & about → Run self-test): 43 checks, all passing.
 - Intro tour (v111, reworked v112 per device mode); *Replay tour* in Help & about.
 - **Not yet on real devices:** v111–v112 (tour, device modes, phone word snap, two-finger scroll while highlighting, More menu). Detection was only checked in the desktop emulator (touch tablet emulation isn't available there; Tablet tested via the override).
 - User tested v95–v106 on the tablet (all good) and confirmed the phone eraser works after v110.
@@ -32,6 +32,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v134 (2026-12-25, user): lettered cross-references like Olive Tree's: a, b, c in the verse (panel and page), references grouped by phrase, strongest group first. 84% of references carry a letter; the rest are under "More for this verse". Tested in the preview (BSB, WEB, NIV, phone size).
 - v133 (user): highlighter color reaches a quarter of its width past the pen, halfway between the old ends and v126's exact ones (which felt like starting too far behind). New highlights only.
 - v132 (2026-12-23, user): no more 4-tab limit; the tab strip scrolls sideways, ＋ stays at the right end.
 - v131 (2026-12-23, user): the "Finished …?" bar waits until the chapter has nearly scrolled off the top (was: last verse at the bottom of the screen), and stays up into the next chapter.

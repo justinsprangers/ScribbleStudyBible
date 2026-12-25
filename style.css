@@ -1284,3 +1284,12 @@ body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
 .astab [data-close], .astab .fsbtn, .astab .totab, #study.astab #studyClose, #study.astab #stDock { display: none !important; }
 .drawer:not(.full) .totab { display: none !important; }
 #tabMenu .tmcols { display: grid; grid-template-columns: 1fr 1fr; }
+
+/* Lettered cross-references (xletters.js) */
+.vtext-focus .xl { min-height: 0; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0 1px 0 2px; font: 700 12px system-ui, sans-serif; color: var(--accent); vertical-align: super; line-height: 1; cursor: pointer; }
+.xrg { border-radius: 8px; }
+.xrg h4 { display: flex; align-items: baseline; gap: 8px; margin: 14px 2px 2px; font: 600 14px/1.35 Georgia, serif; }
+.xlb { flex: none; min-width: 22px; text-align: center; border-radius: 6px; background: var(--c-fdf3dc); color: var(--accent); font: 700 13px/22px system-ui, sans-serif; }
+.xrg.flash h4 { animation: xrflash 1.2s; } @keyframes xrflash { from { background: var(--c-fdf3dc); } }
+.xlt { position: absolute; z-index: 3; transform: translate(-85%, -4px); font: italic 700 14px/1 'Scribble Sans', sans-serif; color: var(--accent); pointer-events: none; }
+@media print { .xlt { display: none; } }

@@ -2,6 +2,7 @@
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
 import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice } from './core.js';
+import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
@@ -25,6 +26,10 @@ t('Page layout', 'right margin: margin shown at the right edge', () => { const s
 t('Page layout', 'old items without a column get one from their middle', () => zoneOf({ bb: [10, 0, 100, 5] }) === 'm' && zoneOf({ bb: [400, 0, 600, 5] }) === 't' && zoneOf({ x: 380, w: 100 }) === 't');
 t('Page layout', 'below the text is one full-width area that never shifts', () => { const s = st.side, pg = { textEnd: 500 }; let ok = zoneAt(pg, 50, 600) === 'x' && zoneAt(pg, 50, 400) !== 'x' && ZONE.x[1] <= PAGE_W; for (const sd of ['left', 'right']) { st.side = sd; ok = ok && offX('x') === 0; } st.side = s; return ok; });
 t('Page layout', 'the column split on screen sits between margin and text', () => { const s = st.side; st.side = 'left'; const r = zoneAtScreen(410) === 'm' && zoneAtScreen(430) === 't'; st.side = s; return r; });
+
+// ---- lettered cross-references
+t('Cross-references', 'letters go with their words, strongest reference first, the rest without a letter', () => { const g = groupRefs([[0, 1, [2]], [3, 4, [0, 1]]], [['a', 9], ['b', 5], ['c', 3], ['d', 1]], 'He stayed there: “Out of Egypt.”'); return g.length === 3 && g[0].l === 'b' && g[0].phrase === 'Out of …' && g[1].l === 'a' && g[2].l === '' && eq(g[2].refs, [3]); });
+t('Cross-references', 'a phrase is found again in another translation, or left out', () => { const A = 'and was there: “Out of Egypt I called my son.”'.split(' '), W = 'This was to fulfill: “Out of Egypt I have called my son.”'.split(' '); return findPhrase(W, A, 3, 5) === 4 && findPhrase(A, A, 3, 5) === 3 && findPhrase(['Nothing', 'here'], A, 3, 5) === -1; });
 
 // ---- device modes and the phone's word snap
 t('Device', 'mouse = computer, small touch screen = phone (also sideways), big touch screen = tablet', () => pickDevice({ short: 900, fine: true, hover: true }) === 'computer' && pickDevice({ short: 390, fine: false, hover: false }) === 'phone' && pickDevice({ short: 800, fine: false, hover: false }) === 'tablet' && pickDevice({ short: 1200, fine: true, hover: false }) === 'tablet');

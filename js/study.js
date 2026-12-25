@@ -14,6 +14,7 @@ import { renderVerseWords, verseWords, rowForToken, lxxOn } from './words.js';
 import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
 import { openCompare } from './compare.js';
+import { groupRefs, letteredHtml, drawLetters, clearLetters } from './xletters.js';
 import { renderTagBar } from './tags.js';
 import { renderDict, dictVerse, setDictEntry } from './dict.js';
 
@@ -23,7 +24,7 @@ let trs = (() => { try { return JSON.parse(localStorage.getItem('ib.trs')) || ['
 let focus = null;                        // {b, c, v}
 let shown = null;                        // "b.c.tab.trs" of what's rendered
 let pinned = null;                       // scrollTop when a verse was tapped (stops following until you scroll away)
-let xrefShowAll = false;
+let xr = null;                            // cross-references on screen: {b, c, v, text, groups, list}
 let comm = localStorage.getItem('ib.comm') || 'matthew-henry', gpAlt = 0;
 let wordSel = null;                      // selected word (row in BSB order) in the Words tab
 
@@ -49,6 +50,7 @@ function closeStudy() { localStorage.setItem('ib.stShut', '1'); show('study', fa
 const dockPref = () => localStorage.getItem('ib.stDock') || 'auto';
 const inTab = () => panel.classList.contains('astab');      // Study filling a tab of its own (tabs.js)
 function dock(quiet) {
+  pageLetters();
   const pref = dockPref(), wide = pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= 1000;
   const side = isOpen() && !inTab() && wide, bottom = isOpen() && !inTab() && !side, cl = document.body.classList;
   $('#stDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
@@ -129,7 +131,7 @@ export function putStudy(s, own) {
   $('#stFull').title = own ? 'Show Study beside the Bible instead of in its own tab' : full ? 'Back to the panel beside the page' : 'Full screen (any tab)';
   show('study', s.o); $('#studyBtn').classList.toggle('on', s.o);
   pinned = null;
-  if (s.f) { if (!focus || focus.b !== s.f.b || focus.c !== s.f.c || focus.v !== s.f.v) { wordSel = null; xrefShowAll = false; gpAlt = 0; } focus = s.f; }
+  if (s.f) { if (!focus || focus.b !== s.f.b || focus.c !== s.f.c || focus.v !== s.f.v) { wordSel = null; gpAlt = 0; } focus = s.f; }
   dock(true);
   return s.o ? render(false) : null;
 }
@@ -143,6 +145,7 @@ export function studySettle(tapped) {
 function setTab(t, draw = true) {
   tab = t; localStorage.setItem('ib.stTab', t);
   document.querySelectorAll('#sttabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  pageLetters();
   if (draw) render(true);
 }
 document.querySelectorAll('#sttabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -153,7 +156,7 @@ function setTrs(list) { trs = translations().map(t => t.id).filter(id => list.in
 function setFocus(f, opts = {}) {
   if (!f) return;
   const same = focus && focus.b === f.b && focus.c === f.c && focus.v === f.v;
-  if (!focus || focus.v !== f.v || focus.c !== f.c || focus.b !== f.b) { xrefShowAll = false; wordSel = null; gpAlt = 0; }
+  if (!focus || focus.v !== f.v || focus.c !== f.c || focus.b !== f.b) { wordSel = null; gpAlt = 0; }
   focus = f;
   $('#stRef').textContent = `${refName(f.b, f.c)}:${f.v}`;
   if (!isOpen()) return;
@@ -195,7 +198,7 @@ async function render(force) {
   $('#stRef').textContent = `${refName(focus.b, focus.c)}:${focus.v}`;
   renderTagBar($('#stTags'), focus);
   if (inTab()) emit('viewChange');
-  const key = tab === 'dict' ? 'dict' : `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v + xrefShowAll : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
+  const key = tab === 'dict' ? 'dict' : `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
   if (force || key !== shown) {
     shown = key;
     const late = () => shown !== key && (render(true), true);   // finished after you moved on, and drew over what's up now
@@ -221,7 +224,7 @@ setSynopsisNav(links.go);
 // "Word study" from a Greek word in the synopsis: open the Words tab on that word.
 on('wordStudy', f => {
   pinned = scroller.scrollTop;
-  focus = { b: f.b, c: f.c, v: f.v }; wordSel = f.row; xrefShowAll = false;
+  focus = { b: f.b, c: f.c, v: f.v }; wordSel = f.row;
   setTab('words', false);
   if (!isOpen()) openStudy(); else render(true);
 });
@@ -242,7 +245,7 @@ on('wordTap', async f => {
   pinned = scroller.scrollTop;
   let sel = null;
   if (st.nbTr === 'bsb' && !lxxOn(f.b)) { try { sel = rowForToken(await verseWords(f.b, f.c, f.v), f.text, f.k); } catch (e) { } }
-  focus = { b: f.b, c: f.c, v: f.v }; wordSel = sel; xrefShowAll = false;
+  focus = { b: f.b, c: f.c, v: f.v }; wordSel = sel;
   if (tab !== 'words') setTab('words', false);
   if (!isOpen()) openStudy(); else render(true);
 });
@@ -328,31 +331,63 @@ function targetText(r) {
   return out.join(' ') + (last > r.v + 2 || (r.b2 != null && r.c2 !== r.c) ? ' …' : '');
 }
 
+// The letters over the page: only while Cross-refs is open beside it, on the verse it shows.
+function pageLetters() {
+  if (!xr || !isOpen() || inTab() || tab !== 'xref' || !focus || focus.b !== xr.b || focus.c !== xr.c || focus.v !== xr.v) return clearLetters();
+  drawLetters(pageFor(xr.b, xr.c), xr.v, xr.text, xr.groups);
+}
+on('chapter', () => { if (xr && tab === 'xref') setTimeout(pageLetters, 300); });
+on('theme', () => { if (xr && tab === 'xref') setTimeout(pageLetters, 600); });      // pages are drawn anew
+
+const XR_SHOW = 6;                       // references shown per phrase before "more"
+function xrRow(i) {
+  const r = parseTarget(xr.list[i][0]);
+  return `<div class="xrrow"><div class="xrh"><button class="xr xrref" data-i="${i}">${targetLabel(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(xr.b, xr.c)}:${xr.v}">⇆ Compare</button></div><button class="xr xrbody" data-i="${i}">${targetText(r)}</button></div>`;
+}
 async function renderXref(key) {
   const { b, c, v } = focus;
-  body.innerHTML = '<p class="fine">Loading…</p>';
-  let list;
+  clearLetters(); body.innerHTML = '<p class="fine">Loading…</p>';
+  let list, parts = null;
+  const pp = loadBook('xrefp', b).catch(() => null);      // the phrases; without them it's one plain list
   try { list = ((await loadBook('xref', b))[c] || {})[v] || []; }
   catch (e) { body.innerHTML = '<p class="fine">Couldn\'t load cross-references (they download the first time you open each book).</p>'; return; }
+  const all = await pp; parts = all && (all[c] || {})[v];
   if (shown !== key) return;
-  const LIMIT = 25, rows = xrefShowAll ? list : list.slice(0, LIMIT);
-  body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${esc(bsbVerse(b, c, v) || '')}</p>` +
-    (list.length ? rows.map((x, i) => { const r = parseTarget(x[0]); return `<div class="xrrow"><div class="xrh"><button class="xr xrref" data-i="${i}">${targetLabel(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(b, c)}:${v}">⇆ Compare</button></div><button class="xr xrbody" data-i="${i}">${targetText(r)}</button></div>`; }).join('')
+  const text = bsbVerse(b, c, v) || '', groups = groupRefs(parts, list, text), many = groups.some(g => g.l);
+  xr = { b, c, v, text, groups, list };
+  const show = many ? XR_SHOW : 25;
+  body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${letteredHtml(text, groups)}</p>` +
+    (list.length ? groups.map((g, n) => `<section class="xrg" data-g="${g.l}">` +
+      (many ? `<h4>${g.l ? `<b class="xlb">${g.l}</b><span>${esc(g.phrase)}</span>` : '<span>More for this verse</span>'}</h4>` : '') +
+      g.refs.slice(0, show).map(xrRow).join('') +
+      (g.refs.length > show ? `<button class="add xrmore" data-n="${n}">Show ${g.refs.length - show} more${g.l ? ` for <b>${g.l}</b>` : ''}</button>` : '') + '</section>').join('')
       : '<p class="fine">No cross-references for this verse.</p>') +
-    (list.length > LIMIT && !xrefShowAll ? `<button class="add" id="xrAll">Show all ${list.length}</button>` : '') +
-    '<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes. Tap one to go there; ← Back comes back.</p>';
-  body.querySelectorAll('.xr').forEach(el => el.onclick = () => {
-    const r = parseTarget(rows[+el.dataset.i][0]);
+    `<p class="fine">Cross-references from OpenBible.info (CC BY), most helpful first by reader votes.${many ? ' Letters show the words they go with, from the <i>Treasury of Scripture Knowledge</i>.' : ''} Tap one to go there; ← Back comes back.</p>`;
+  body.scrollTop = 0;
+  pageLetters();
+}
+// One listener for the whole list (it also covers rows added by "Show more").
+body.addEventListener('click', e => {
+  if (tab !== 'xref' || !xr) return;
+  const t = e.target.closest('.xl, .xr, .xrcmp, .xrmore'); if (!t) return;
+  const { b, c, v } = xr;
+  if (t.matches('.xl')) {
+    const g = body.querySelector(`.xrg[data-g="${t.dataset.xl}"]`); if (!g) return;
+    body.scrollTop += g.getBoundingClientRect().top - body.getBoundingClientRect().top - 4;
+    g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
+  } else if (t.matches('.xrmore')) {
+    const g = xr.groups[+t.dataset.n], n = t.parentElement.querySelectorAll('.xrrow').length;
+    t.insertAdjacentHTML('beforebegin', g.refs.slice(n).map(xrRow).join('')); t.remove();
+  } else {
+    const r = parseTarget(xr.list[+t.dataset.i][0]);
+    if (t.matches('.xrcmp')) {
+      const same = r.b2 == null || (r.b2 === r.b && r.c2 === r.c);
+      return openCompare({ b, c, v, v2: v }, { b: r.b, c: r.c - 1, v: r.v, v2: same && r.v2 ? r.v2 : r.v });
+    }
     if (innerWidth < 1000) closeStudy();
     open(r.b, r.c - 1, r.v);
-  });
-  body.querySelectorAll('.xrcmp').forEach(el => el.onclick = () => {
-    const r = parseTarget(rows[+el.dataset.i][0]);
-    const same = r.b2 == null || (r.b2 === r.b && r.c2 === r.c);
-    openCompare({ b, c, v, v2: v }, { b: r.b, c: r.c - 1, v: r.v, v2: same && r.v2 ? r.v2 : r.v });
-  });
-  const all = $('#xrAll'); if (all) all.onclick = () => { xrefShowAll = true; render(true); };
-}
+  }
+});
 on('translations', () => { if (isOpen() && tab === 'par') render(true); });
 
 on('tags', () => { if (isOpen() && focus) renderTagBar($('#stTags'), focus); });

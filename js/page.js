@@ -260,7 +260,7 @@ export class ChapterPage {
         for (const m of n.data.matchAll(/[^\s\u2014]+/g)) {
           rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
           const r = rg.getClientRects()[0], wi = i++; if (!r || r.width < 1) continue;
-          out.push({ x: ((r.left + r.right) / 2 - left) / k, y: ((r.top + r.bottom) / 2 - top) / k, bot: (r.bottom - top) / k, v, i: wi, t: m[0] });
+          out.push({ x: ((r.left + r.right) / 2 - left) / k, y: ((r.top + r.bottom) / 2 - top) / k, bot: (r.bottom - top) / k, x0: (r.left - left) / k, top: (r.top - top) / k, v, i: wi, t: m[0] });
         }
       }
     }
