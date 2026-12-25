@@ -24,6 +24,7 @@
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
+- Later (user, 2026-12-25): a "how to use it" tour (writing, search, Study, tags), since today's tour covers settings. Do it after v137 has had a week or two on the real devices, and before sharing the app with others.
 - Maybe later (user's idea): word snap on tablet/computer too.
 - Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
