@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v136 (2026-12-25, committed, **not pushed yet**): adding a color is only in Settings (no + on the toolbar); reopening search brings the last results back (tab, opened topic, scroll place) while the box still holds that search. The scroll place is saved on the tap that closes the list, since a hidden list forgets it. Checked in the preview at phone, 1000 px and 1400 px widths; try it on the tablet and phone.
 - On the real tablet, check v134–v135 (only simulated touch so far): dragging tabs with finger and pen (few tabs, and a full strip with a hold first); Study never moving the page; cross-reference letters readable on the page (Matthew 2:15), also in the live NIV.
 - On the real tablet and phone, try v130: Study open in one tab and closed in another; Gospel parallels in its own tab.
 - On the real tablet and phone, try v127 tabs: flipping between a passage and a full-screen sermon, writing with the pen in the sermon tab.

@@ -50,15 +50,8 @@ function renderSwatches() {
     };
     box.append(b);
   }
-  // + : add a color to this tool's palette (the device's color picker), and use it.
-  const add = document.createElement('label');
-  add.className = 'sw swadd'; add.title = `Add a ${kind === 'hl' ? 'highlighter' : 'pen'} color (change or remove them in Settings ⚙)`;
-  add.innerHTML = '+<input type="color" class="vh">';
-  const inp = add.querySelector('input'); inp.value = kind === 'hl' ? '#ffe15a' : '#1f2a44';
-  inp.onchange = () => { addColor(kind, inp.value); st.color[kind] = inp.value; prefs(); renderSwatches(); };
-  box.append(add);
   // The pen and highlighter palettes can differ in length: keep the longer one's room.
-  for (let i = Math.max(HL_COLORS.length, PEN_COLORS.length) - box.children.length + 1; i > 0; i--) {
+  for (let i = Math.max(HL_COLORS.length, PEN_COLORS.length) - box.children.length; i > 0; i--) {
     const gap = document.createElement('button'); gap.className = 'sw swgap'; gap.disabled = true; gap.setAttribute('aria-hidden', 'true'); box.append(gap);
   }
   // Thickness: three sizes, one tap each (pen and highlighter keep their own).
@@ -141,10 +134,15 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
   for (const q of ['(pointer: fine)', '(hover: hover)']) matchMedia(q).addEventListener('change', applyDevice);
   const applyRail = () => { const v = localStorage.getItem('ib.rail') || 'right'; railSel.value = v; $('#scrollRail').classList.toggle('left', v === 'left'); body.classList.toggle('railleft', v === 'left'); dispatchEvent(new Event('resize')); };
   railSel.onchange = () => { localStorage.setItem('ib.rail', railSel.value); applyRail(); };
-  $('#searchBtn').onclick = () => { const on = body.classList.toggle('searching'); if (on) $('#q').focus(); };
+  $('#searchBtn').onclick = () => {
+    if ($('#results').hidden) { emit('searchopen'); if (!$('#results').hidden) { body.classList.add('searching'); return; } }   // last search is back: no focus, so the keyboard doesn't cover it
+    const on = body.classList.toggle('searching'); if (on) $('#q').focus();
+  };
   const shut = () => { body.classList.remove('searching'); if (document.activeElement === $('#q')) $('#q').blur(); emit('barfit'); };
   $('#q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement === $('#q')) return; if (!$('#q').value || !body.classList.contains('simple')) shut(); }, 200));
   document.addEventListener('pointerdown', e => { if ((body.classList.contains('searching') || document.activeElement === $('#q')) && !body.classList.contains('simple') && !e.target.closest('#searchForm, #searchBtn')) shut(); }, true);   // the page keeps focus where it was, so a tap there wouldn't close it
+  // Results closed (a verse was opened, or ✕): the search box folds away with them, unless you're typing in it.
+  new MutationObserver(() => { if ($('#results').hidden && body.classList.contains('searching') && document.activeElement !== $('#q')) shut(); }).observe($('#results'), { attributes: true, attributeFilter: ['hidden'] });
   $('#searchForm').addEventListener('submit', () => setTimeout(() => { $('#q').blur(); shut(); }, 0));
   applyDevice(); applyRail();
 
@@ -424,11 +422,6 @@ function savePalette(pen, hl) {
   marks.palette = { pen, hl, at: Date.now() };
   saveMarks();                                   // also applies it (setPalette) and redraws the swatches
   renderPalette();
-}
-function addColor(kind, c) {
-  const pen = [...PEN_COLORS], hl = [...HL_COLORS], list = kind === 'hl' ? hl : pen;
-  if (!list.includes(c)) list.push(c);
-  savePalette(pen, hl);
 }
 function renderPalette() {
   const box = $('#palBox'); if (!box) return;

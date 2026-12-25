@@ -384,6 +384,19 @@ $('#searchForm').onsubmit = e => {
   if (ref) { show('results', false); open(ref.b, ref.c, ref.v); $('#q').blur(); return; }
   search(q); $('#q').blur();
 };
+// Opening search again brings the last search back as you left it (tab, opened topic, scroll place), as long as
+// the box still holds it. A hidden list loses its scroll place, so it's kept here.
+let listTop = 0, reopened = false;
+$('#results').addEventListener('click', () => listTop = $('#rlist').scrollTop, true);   // a tap (a verse, or ✕) is what closes it
+function reopenResults() {
+  if (!lastQ || !$('#results').hidden || $('#q').value.trim() !== lastQ) return false;
+  const top = listTop;
+  show('results'); $('#rlist').scrollTop = top;
+  return true;
+}
+on('searchopen', reopenResults);                               // the Search button (ui.js)
+$('#q').addEventListener('focus', () => { reopened = reopenResults(); });
+$('#q').addEventListener('click', () => { if (reopened) { reopened = false; $('#q').select(); } });   // typing starts a new search
 let lastScope = $('#scope').value;
 $('#scope').onchange = async () => {
   if ($('#scope').value === 'custom') {

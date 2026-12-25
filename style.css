@@ -815,8 +815,7 @@ body[data-tool="lasso"] .pimg { pointer-events: auto; cursor: move; touch-action
 .imgbtn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
 :root[data-theme="dark"] .pimg img { filter: brightness(.9); }
 
-/* Color palette: toolbar + and Settings editor (ui.js renderPalette) */
-.sw.swadd { display: inline-flex; align-items: center; justify-content: center; border: 1.5px dashed var(--line); background: none; color: var(--c-999); font-size: 16px; cursor: pointer; }
+/* Color palette: Settings editor (ui.js renderPalette) */
 .palrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
 .palrow > .fine { width: 6.5em; }
 .palsw { position: relative; display: inline-block; }
@@ -825,7 +824,7 @@ body[data-tool="lasso"] .pimg { pointer-events: auto; cursor: move; touch-action
 .palsw button { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; padding: 0; border-radius: 50%; font-size: 9px; line-height: 1; border: 1px solid var(--line); background: var(--c-fff); }
 #palReset { display: inline-block; width: auto; margin: 6px 0 0; padding: 3px 10px; }
 .vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.sw.swadd, .palsw label, .paladd { position: relative; }
+.palsw label, .paladd { position: relative; }
 #palBox .palsw button { min-width: 0; min-height: 0; width: 18px; height: 18px; top: -6px; right: -6px; }
 
 /* Small caps in live texts (LORD in YouVersion Bibles, apibible.js parseYv) */
