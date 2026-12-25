@@ -7,6 +7,7 @@
 //   notes.js     sticky notes (icon on the page + panel with typing and handwriting)
 //   marks.js     bookmarks and ribbons
 //   mystuff.js   My Stuff drawer (bookmarks, notes list, history) and the Back button
+//   tagview.js   My Stuff → Tags: groups, subgroups, editing, sorting file (data in tags.js)
 //   viewer.js    scrolling/zoom, continuous chapters, opening chapters
 //   lasso.js     lasso select: move, resize, recolor, copy, delete ink
 //   sermons.js   sermon pages, markers beside their passages

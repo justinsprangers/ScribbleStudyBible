@@ -1297,3 +1297,13 @@ body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
 #tabs .tab { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #tabs.fits, #tabs.fits * { touch-action: none; }
 #tabs .tab.drag { position: relative; z-index: 2; opacity: 1; background: var(--c-fff); box-shadow: 0 2px 10px #0006; cursor: grabbing; }
+
+/* Tag groups (My Stuff → Tags, tagview.js) */
+.tgroup { border-bottom: 1px solid var(--line); }
+.tgroup > summary { padding: 12px 4px; font-size: 16px; cursor: pointer; }
+.tgroup .tagcloud { padding: 0 0 12px 14px; }
+.tagchip.all { background: var(--accent); color: var(--c-fff); } .tagchip.all i { color: inherit; }
+.tgedit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 10px 14px; }
+.tgedit .mini { border: 1px solid var(--line); border-radius: 14px; padding: 5px 12px; }
+.tgedit select { max-width: 190px; }
+.tgtag > summary { padding: 8px 0; cursor: pointer; }

@@ -3,6 +3,7 @@ import { $, B, NT_START, st, esc, show, toast, on, emit, offX, ask } from './cor
 import { open, pageFor, scroller } from './viewer.js';
 import { loadBook } from './translations.js';
 import { allRecords } from './store.js';
+import { tagName } from './tags.js';
 import { hwEnabled, hwTurnOn, hwRun, hwSearch, hwState } from './handwriting.js';
 
 const ALIAS = { jn: 'JHN', jhn: 'JHN', mt: 'MAT', mk: 'MRK', mr: 'MRK', lk: 'LUK', ps: 'PSA', pss: 'PSA', psalm: 'PSA',
@@ -454,7 +455,7 @@ async function mineSearch(q) {
     for (const x of rec.texts || []) { const sc = match(x.t); if (sc) out.notes.push({ sc, kind: 'text', b, c, v: x.a ? x.a.v : null, nb, snippet: snip(x.t) }); }
   }
   for (const [k, list] of Object.entries(all._tags || {})) {
-    const hit = list.filter(t => has(t.replace(/-/g, ' ')) || has(t)); if (!hit.length) continue;
+    const hit = list.filter(t => has(t.replace(/-/g, ' ')) || has(t) || has(tagName(t))); if (!hit.length) continue;
     const [code, c, v] = k.split('.'), b = bookIx[code];
     if (b != null && inScope(b)) out.tags.push({ kind: 'tag', b, c: +c - 1, v: +v, tags: hit });
   }
@@ -479,7 +480,7 @@ async function renderMine(q) {
   list.innerHTML = `<p class="fine">Your own notes, sermons and tags${$('#scope').value !== 'all' ? ' (notes and tags in the chosen books)' : ''}, and People &amp; places. Handwriting is under <i>Ink</i>. Commentaries can't be searched: they load a chapter at a time.</p>` +
     sec('Sticky notes &amp; text boxes', r.notes, it => `<b>${ref(it)}</b><span class="fine">${it.kind === 'note' ? 'sticky note' : 'text box'}${it.nb !== 'main' ? ' · other notebook' : ''}${it.sc < 1 ? ' · close match' : ''}</span><br>${hl(it.snippet)}`) +
     sec('Sermons', r.sermons, it => `<b>${esc(it.label)}</b><span class="fine">${esc(it.sub)}${it.sc < 1 ? ' · close match' : ''}</span><br>${hl(it.snippet)}`) +
-    sec('Tagged verses', r.tags, it => `<b>${ref(it)}</b><span class="fine">${it.tags.map(t => '#' + esc(t)).join(' ')}</span><br>${esc(verseText(it.b, it.c + 1, it.v) || '')}`) +
+    sec('Tagged verses', r.tags, it => `<b>${ref(it)}</b><span class="fine">${it.tags.map(t => esc(tagName(t))).join(' · ')}</span><br>${esc(verseText(it.b, it.c + 1, it.v) || '')}`) +
     sec('People &amp; places', r.dict, it => `<b>${esc(it.label)}</b><span class="fine">${esc(it.sub)}</span>`) +
     (r.count ? '' : `<p class="fine">Nothing of yours matches "${esc(q)}".</p>`);
   list.querySelectorAll('.hit').forEach(el => el.onclick = async () => {

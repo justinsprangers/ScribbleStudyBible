@@ -92,7 +92,7 @@ export async function restoreSnap(id) {
 }
 async function reloadApp() {
   const [{ loadMarks }, { loadNotebooks }, { setMode }, { st }] = await Promise.all([import('./marks.js'), import('./notebooks.js'), import('./viewer.js'), import('./core.js')]);
-  await loadMarks(); await loadNotebooks(); setMode(st.mode);
+  await loadMarks(); await loadNotebooks(); await (await import('./tags.js')).loadTags(); setMode(st.mode);
 }
 export async function downloadSnap(id) {
   const snap = await run('snap', 'readonly', s => s.get(id));

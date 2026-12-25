@@ -119,6 +119,12 @@ const asyncTests = [
     const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
+  ['Tags', 'a sorting file replaces only the old tags it names, and leaves verses you changed since', async () => {
+    const { sortTags } = await import('./tags.js');
+    const have = { 'JHN.3.16': ['faith', 'mine'], 'ROM.8.28': ['new'], 'GEN.1.1': ['old'] };
+    const r = sortTags(have, { verses: { 'JHN.3.16': { from: ['faith'], to: ['grace'] }, 'ROM.8.28': { from: ['trials'], to: ['x'] }, 'GEN.1.1': { from: ['old'], to: [] }, 'LUK.5.6': { to: ['miracles'] }, 'BAD.1.1': { to: ['x'] } } });
+    return eq(r, { tags: { 'JHN.3.16': ['grace', 'mine'], 'ROM.8.28': ['new'], 'LUK.5.6': ['miracles'] }, changed: 3, left: 1 });
+  }],
   ['Ink search', 'two written lines are grouped as two lines, an underline is left out', async () => {
     const { lineGroups } = await import('./handwriting.js');
     const word = (x, y) => Array.from({ length: 6 }, (_, i) => ({ t: 'pen', z: 'm', p: [x + i * 12, y, .5, x + i * 12 + 8, y + 20, .5, x + i * 12 + 10, y + 5, .5, x + i * 12 + 4, y + 18, .5], bb: [x + i * 12, y, x + i * 12 + 10, y + 20] }));

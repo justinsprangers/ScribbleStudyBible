@@ -129,7 +129,7 @@ export function toast(msg) {
 }
 
 // In-app yes/no or text dialog (native confirm/prompt are blocked in some app windows).
-// ask('Delete?') -> true/false;  ask('Name:', { input: 'default' }) -> string or null.
+// ask('Delete?') -> true/false;  ask('Name:', { input: 'default' }) -> string or null.  list: suggestions for the input.
 export function ask(msg, opts = {}) {
   return new Promise(res => {
     const d = $('#dialog'), inp = $('#dlgInput');
@@ -137,6 +137,7 @@ export function ask(msg, opts = {}) {
     $('#dlgOk').textContent = opts.ok || 'OK';
     $('#dlgCancel').hidden = !!opts.alert;
     inp.hidden = opts.input == null; inp.value = opts.input ?? '';
+    $('#dlgList').innerHTML = (opts.list || []).map(x => `<option value="${esc(x)}">`).join('');
     d.hidden = false;
     setTimeout(() => (opts.input != null ? inp : $('#dlgOk')).focus(), 0);
     const done = v => { d.hidden = true; $('#dlgOk').onclick = $('#dlgCancel').onclick = inp.onkeydown = null; res(v); };

@@ -91,7 +91,16 @@ export async function eachChapterOffscreen(jobs, fn) {
 export async function beforeImport(what) {
   const [{ saveAll }, { closeNote }, { snapshot }] = await Promise.all([import('./viewer.js'), import('./notes.js'), import('./backup.js')]);
   await saveAll(); closeNote();
-  await snapshot('Before ' + what, 'pre-' + new Date().toISOString().slice(0, 16));
+  await snapshot('Before ' + what, 'pre-' + new Date().toISOString().slice(0, 19));   // to the second: two quick edits keep both
+}
+
+// Add sticky notes [{b, c, v, id, t}] to the main notebook (one already there is skipped).
+export async function addNotes(notes) {
+  const work = new Map(), counts = { hl: 0, notes: 0, dup: 0, miss: [] };
+  for (const { b, c, v, id, t } of notes) { const k = chapIdx(b, c); if (!work.has(k)) work.set(k, { b, c, hl: [], notes: [] }); work.get(k).notes.push({ id, v, t }); }
+  await eachChapterOffscreen([...work.values()], (p, job) => addOliveTree(p, job, counts));
+  await (await import('./viewer.js')).reload();
+  return counts.notes;
 }
 
 // What's new on this chapter from the Olive Tree export.
