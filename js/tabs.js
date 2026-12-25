@@ -218,7 +218,7 @@ function nameOf(t) {
   return [live ? refName(st.b, st.c) : refName(t.b, t.c), tr ? tr.name : ''];
 }
 let drawn = '';
-let shownTab = '';
+let shownTab = '', drag = null, press = null;
 function draw() {
   applyStudy();
   const many = tabs.length > 1, oneB = tabs.filter(t => t.k === 'b').length < 2;
@@ -228,6 +228,7 @@ function draw() {
       t.k === 'b' && oneB ? '' : `<button class="tabx" data-x="${t.id}" title="Close this tab" aria-label="Close ${esc(n)}">✕</button>`}</div>`;
   }).join('') + '<button id="tabAdd" title="New tab" aria-label="New tab">＋</button>';
   if (html === drawn) return;
+  if (drag) return;                      // redrawn when the tab is dropped
   drawn = html; const x = strip.scrollLeft; strip.innerHTML = html;
   if (strip.hidden === many) { strip.hidden = !many; cl.toggle('hastabs', many); emit('barsize'); dispatchEvent(new Event('resize')); }
   // keep the strip where it was, and the open tab in view when it changes
@@ -237,6 +238,7 @@ function draw() {
 }
 function reveal() {
   const on = strip.querySelector('.tab.on');
+  strip.classList.toggle('fits', strip.scrollWidth <= strip.clientWidth + 1);      // nothing to scroll: a finger can drag at once (below)
   if (on && !strip.hidden) {
     const s = strip.getBoundingClientRect(), r = on.getBoundingClientRect(), right = s.right - 52;      // 52: the ＋ stays on top of the right end
     if (r.left < s.left + 8) strip.scrollLeft += r.left - s.left - 8; else if (r.right > right) strip.scrollLeft += r.right - right;
@@ -244,6 +246,62 @@ function reveal() {
 }
 addEventListener('resize', () => requestAnimationFrame(reveal));
 strip.addEventListener('wheel', e => { if (!e.deltaX && e.deltaY) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+// ---- drag a tab to move it. When all tabs fit it moves at once; when the strip scrolls, a finger or pen holds
+// for a moment first (a quick swipe scrolls), a mouse never has to.
+// drag = {el, id, pid, x (pointer), grab (pointer - tab's left)}; press = held down, not moving yet
+let dropped = 0;
+const scrolls1 = () => strip.scrollWidth > strip.clientWidth + 1;
+function dragStart() {
+  const { el, x, id, pid } = press; press = null; if (!el.isConnected) return;
+  drag = { el, id: el.querySelector('[data-t]').dataset.t, x, pid, grab: id };
+  try { strip.setPointerCapture(pid); } catch (e) { }
+  el.classList.add('drag'); strip.classList.add('dragging');
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) { }
+  dragMove();
+}
+function dragMove() {
+  const { el, grab } = drag, s = strip.getBoundingClientRect(), all = [...strip.querySelectorAll('.tab')];
+  const w = el.offsetWidth, left = Math.max(s.left, Math.min(drag.x - grab, s.right - w));
+  const mid = left + w / 2;
+  // Natural places (without the dragged tab's own shift): put it before the first tab whose middle is past its middle.
+  el.style.transform = '';
+  const others = all.filter(t => t !== el), i = all.indexOf(el);
+  let to = others.findIndex((t, k) => { const r = t.getBoundingClientRect(), m = r.left + r.width / 2; return k < i ? left < m : left + w < m; });
+  if (to < 0) to = others.length;
+  if (to !== i) strip.insertBefore(el, others[to] || $('#tabAdd'));
+  el.style.transform = `translateX(${left - el.getBoundingClientRect().left}px)`;
+  // At either end of a full strip, scroll it along.
+  clearTimeout(drag.t);
+  const by = drag.x > s.right - 60 ? 12 : drag.x < s.left + 30 ? -12 : 0;
+  if (by && scrolls1()) drag.t = setTimeout(() => { if (!drag) return; const was = strip.scrollLeft; strip.scrollLeft += by; if (strip.scrollLeft !== was) dragMove(); }, 16);
+}
+function dragEnd() {
+  clearTimeout(press && press.t); press = null;
+  if (!drag) return;
+  clearTimeout(drag.t);
+  const order = [...strip.querySelectorAll('.tab [data-t]')].map(b => b.dataset.t), at = t => { const i = order.indexOf(t.id); return i < 0 ? 99999 : i; };
+  tabs = tabs.slice().sort((a, b) => at(a) - at(b));
+  strip.classList.remove('dragging'); drag = null; dropped = Date.now();
+  drawn = ''; draw(); save();
+}
+strip.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.tab'); if (!el || e.button || press || drag || e.target.closest('.tabx')) return;
+  const fits = !scrolls1();
+  press = { el, pid: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, id: e.clientX - el.getBoundingClientRect().left, free: fits || e.pointerType === 'mouse' };
+  if (!press.free) press.t = setTimeout(() => { if (press) dragStart(); }, 350);
+});
+strip.addEventListener('pointermove', e => {
+  if (drag && e.pointerId === drag.pid) { drag.x = e.clientX; return dragMove(); }
+  if (!press || e.pointerId !== press.pid) return;
+  const far = Math.abs(e.clientX - press.x0); press.x = e.clientX;
+  if (press.free) { if (far > 8) dragStart(); }
+  else if (Math.hypot(far, e.clientY - press.y0) > 10) { clearTimeout(press.t); press = null; }      // a swipe: the strip scrolls
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if ((drag || press || {}).pid === e.pointerId) dragEnd(); });
+strip.addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });      // held, then dragged: don't scroll
+strip.addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' || drag) e.preventDefault(); });
+strip.addEventListener('dragstart', e => e.preventDefault());
+strip.addEventListener('click', e => { if (Date.now() - dropped < 300) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);      // the drop isn't a tap
 strip.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.x) close(b.dataset.x); else if (b.dataset.t) select(b.dataset.t); else openMenu(b);

@@ -1293,3 +1293,8 @@ body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
 .xrg.flash h4 { animation: xrflash 1.2s; } @keyframes xrflash { from { background: var(--c-fdf3dc); } }
 .xlt { position: absolute; z-index: 3; transform: translate(-85%, -4px); font: italic 700 14px/1 'Scribble Sans', sans-serif; color: var(--accent); pointer-events: none; }
 @media print { .xlt { display: none; } }
+
+/* Dragging a tab (tabs.js) */
+#tabs .tab { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#tabs.fits, #tabs.fits * { touch-action: none; }
+#tabs .tab.drag { position: relative; z-index: 2; opacity: 1; background: var(--c-fff); box-shadow: 0 2px 10px #0006; cursor: grabbing; }

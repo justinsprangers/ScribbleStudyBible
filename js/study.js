@@ -49,27 +49,28 @@ function closeStudy() { localStorage.setItem('ib.stShut', '1'); show('study', fa
 // Settings "Study panel" (ib.stDock): auto (by width), right or bottom; the header button swaps right/bottom.
 const dockPref = () => localStorage.getItem('ib.stDock') || 'auto';
 const inTab = () => panel.classList.contains('astab');      // Study filling a tab of its own (tabs.js)
-function dock(quiet) {
+// Opening, closing or moving the panel never scrolls the page up or down (user's rule, v135).
+function dock() {
   pageLetters();
   const pref = dockPref(), wide = pref === 'right' ? innerWidth >= 600 : pref === 'auto' && innerWidth >= 1000;
   const side = isOpen() && !inTab() && wide, bottom = isOpen() && !inTab() && !side, cl = document.body.classList;
   $('#stDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
   $('#stDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
+  const wider = scroller.scrollWidth > scroller.clientWidth + 2;      // already zoomed in: leave the sideways spot alone too
   cl.toggle('docked', side); cl.toggle('docked-bottom', bottom);
   emit('studyDock'); emit('resized');
   requestAnimationFrame(() => {
     // Beside the page, the page keeps its size and scrolls sideways: line up the Bible text (not the margin).
-    if (side) scroller.scrollLeft = st.side === 'right' || marginHidden() ? 0 : Math.max(0, 420 * st.k - 8);
-    if (focus && quiet !== true) showFocus();
+    if (side && !wider) scroller.scrollLeft = st.side === 'right' || marginHidden() ? 0 : Math.max(0, 420 * st.k - 8);
   });
 }
-// Keep the focused verse on screen after the page area shrinks.
-function showFocus() {
+// Is the focused verse's number in view?
+function focusInView() {
   const p = pageFor(focus.b, focus.c), sup = p && p.el.querySelector(`sup[data-v="${focus.v}"]`);
-  if (!sup) return;
+  if (!sup) return false;
   const r = sup.getBoundingClientRect(), s = scroller.getBoundingClientRect();
-  if (r.top < s.top + 20 || r.bottom > s.bottom - 20) scroller.scrollTop += r.top - s.top - s.height * 0.25;
+  return r.bottom > s.top && r.top < s.bottom;
 }
 addEventListener('resize', dock);
 // A sermon or sticky note opened: it shares the space with Study. Full-screen Study would hide it, so that steps
@@ -86,7 +87,7 @@ $('#stDockSel').value = dockPref();
 $('#stDockSel').onchange = e => setDock(e.target.value);
 $('#studyBtn').onclick = () => {
   if (isOpen()) return closeStudy();
-  if (focus && !pageFor(focus.b, focus.c)) { focus = null; pinned = null; }   // you've moved on since it was closed: start where you are
+  if (focus && (pinned == null || !focusInView())) { focus = null; pinned = null; }   // you've moved on since it was closed: start where you are
   openStudy();
 };
 $('#stCopy').onclick = () => { if (focus) import('./copy.js').then(m => m.openCopy(focus)); };
@@ -132,7 +133,7 @@ export function putStudy(s, own) {
   show('study', s.o); $('#studyBtn').classList.toggle('on', s.o);
   pinned = null;
   if (s.f) { if (!focus || focus.b !== s.f.b || focus.c !== s.f.c || focus.v !== s.f.v) { wordSel = null; gpAlt = 0; } focus = s.f; }
-  dock(true);
+  dock();
   return s.o ? render(false) : null;
 }
 // After the tab's chapter is loaded.

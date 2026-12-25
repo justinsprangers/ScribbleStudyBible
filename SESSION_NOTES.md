@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v133 live on GitHub Pages; v134 committed, not pushed)
+## Status (2026-12-23, v133 live on GitHub Pages; v134–v135 committed, not pushed)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -32,6 +32,7 @@
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
+- v135 (2026-12-25, user): drag tabs to reorder; opening Study no longer scrolls the page (it used to pull its last verse back into view, measured 1,100 px after reading on) and it opens on the verse you're reading.
 - v134 (2026-12-25, user): lettered cross-references like Olive Tree's: a, b, c in the verse (panel and page), references grouped by phrase, strongest group first. 84% of references carry a letter; the rest are under "More for this verse". Tested in the preview (BSB, WEB, NIV, phone size).
 - v133 (user): highlighter color reaches a quarter of its width past the pen, halfway between the old ends and v126's exact ones (which felt like starting too far behind). New highlights only.
 - v132 (2026-12-23, user): no more 4-tab limit; the tab strip scrolls sideways, ＋ stays at the right end.
