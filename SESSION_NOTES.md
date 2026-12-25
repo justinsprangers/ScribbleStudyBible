@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-23, v135 live on GitHub Pages)
+## Status (2026-12-25, v135 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- On the real tablet, check v134–v135 (only simulated touch so far): dragging tabs with finger and pen (few tabs, and a full strip with a hold first); Study never moving the page; cross-reference letters readable on the page (Matthew 2:15), also in the live NIV.
 - On the real tablet and phone, try v130: Study open in one tab and closed in another; Gospel parallels in its own tab.
 - On the real tablet and phone, try v127 tabs: flipping between a passage and a full-screen sermon, writing with the pen in the sermon tab.
 - On the real tablet, check v133's highlighter ends and v126: the "Finished …?" bar, sermon notes with Study open.
@@ -29,6 +30,7 @@
 - Tabs (2026-12-23, user): they stay on the device, never synced; usually 2 open. No limit on the number (user, v132: the cap of 4 was "silly and inconvenient").
 - Sermons (2026-12-17): Scribble owns sermon notes; BibleNotes stays the library for everything else (books, resources, topical). Fields from paper notes: date, church, speaker, title, series, Text (passage preached → page marker), related verses (links only), notes typed as written with [?] for unclear words. Photos are not kept (space). Reading photos = AI one-off; no in-app OCR (handwriting + layout too unreliable).
 - Device modes (2026-12-17, user's design): Tablet = primary, full UI; Phone = no pen, finger highlights by default, everything else kept (right-hand buttons under ⋯ More), scroll by strip + two fingers; Computer = no pen, typed text boxes with the T tool as before, Study open by default. Read/Study/Write and saved layouts removed; layout settings reset to defaults once (user chose reset). Docked pen tools stay as a setting.
+- Cross-reference letters (2026-12-25): OpenBible votes keep deciding which references show and in what order; the Treasury of Scripture Knowledge only supplies the phrases. Strongest group first, so letters may run c, b, a.
 - Annotation scheme (Simple study): black/white + yellow notes & comprehension, red context (people, places, customs), blue questions, green themes, pink application. Names live in `_marks.colors` (user's data, not in the repo).
 
 ## Log
@@ -106,6 +108,7 @@
 - Live translations come through the Cloudflare Worker `scribble-bible`; never stored or cached; ESV text may not be processed by AI (check status codes/verse counts only).
 - Ink sits on the BSB (fixed layout, page 1080 wide, saved coordinates layout 2). Never change font/size/margins without bumping `LAYOUT`.
 - Finger scrolling is hand-made (`touch-action: none`) so the stylus never pans. Galaxy S Pen's button never reaches the browser, hence the thumb eraser.
+- The preview pane may never fire `requestAnimationFrame`, which hides scroll bugs (the Study jump measured 0 until it was replaced with a `setTimeout` version). Stub it before measuring movement.
 - Native `confirm/prompt/alert` answer Cancel in the desktop pane: always use `ask()`.
 - Nave's refs are KJV-based (a few off by one); Study-panel translations are matched by verse number.
 - Commentary data (~234 MB) is gitignored; missing books load live from bible.helloao.org.
