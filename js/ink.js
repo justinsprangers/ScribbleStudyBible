@@ -13,6 +13,8 @@ const undoStack = [], redoStack = [];
 const pressureOf = e => e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
 const fingerDraws = () => document.body.classList.contains('fingerink');   // phone mode (ui.js)
 
+const viewOnly = () => document.body.classList.contains('viewonly');       // phone, View button (ui.js)
+
 // Forget undo steps for chapters that were scrolled away and unloaded.
 // An undo step's target is a page or a sticky note's drawing (which has .page); both have
 // strokes, addStrokeEl() and changed().
@@ -25,7 +27,7 @@ on('undoPush', op => { undoStack.push(op); redoStack.length = 0; });
 
 scroller.addEventListener('pointerdown', e => {
   if (e.target.closest('.tb, .sticky, .lsel, .smark')) return;            // text boxes and sticky notes handle themselves
-  if (st.readOnly) { if (e.pointerType === 'touch') fingerDown(e); return; }   // "Just read": nothing to write on
+  if (st.readOnly || viewOnly()) { if (e.pointerType === 'touch') fingerDown(e); return; }   // "Just read" or the phone's View button: no marking
   if (e.pointerType === 'touch' && !fingerDraws()) return fingerDown(e);
   // Phone: a second finger while the first one highlights means scrolling, not ink. The stroke so far is
   // dropped and both fingers scroll/pinch from here (the first one is already captured by the scroller).
@@ -360,7 +362,8 @@ function fingerUp(e) {
     if (page) emit('verseTap', { b: page.b, c: page.c, v });
     return;
   }
-  if (tap && e.timeStamp - tap.t < 350 && st.tool !== 'text' && st.tool !== 'note') {   // finger tap on a word
+  if (tap && e.timeStamp - tap.t < 350 && (viewOnly() || (st.tool !== 'text' && st.tool !== 'note'))) {   // finger tap on a word
+    if (viewOnly() && !wordsOpen()) { tap = null; return; }                              // reading on the phone: a stray tap opens nothing
     const w = wordAtPoint(e.clientX, e.clientY), page = w && pageAtPoint(e.clientY); tap = null;
     if (page) emit('wordTap', { b: page.b, c: page.c, ...w });
     return;

@@ -185,6 +185,11 @@ body.fingerink:not(.readonly) #stage { right: 40px; }            /* the page mak
 body.fingerink.railleft:not(.readonly) #stage { right: 0; left: 40px; }
 body.fingerink.docked:not(.readonly) #stage { right: calc(var(--stW, min(420px, 100vw)) + 40px); }
 body.readonly #scrollRail { display: none; }
+/* Phone "View" button: view only. fingerink is off (one finger scrolls), the tools are away, boxes and pictures can't be moved. */
+#viewBtn.on { color: var(--accent); }
+#bar #viewBtn { display: none; } body.simple:not(.readonly) #bar #viewBtn { display: inline-flex; }
+body.viewonly:not(.sermontab) #tools, body.viewonly .page .xadd { display: none; }
+body.viewonly .page .tb, body.viewonly .page .pimg { pointer-events: none !important; }
 body.simple #searchBtn, body.simple #bar #moreBtn { display: inline-flex; }
 body.simple #moreBtn { margin-left: auto; }
 body.simple #thumbErase, body.simple #studyBtn { display: none; }

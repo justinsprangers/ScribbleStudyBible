@@ -41,7 +41,7 @@ export function addNoteEl(page, n) {
     const sx = e.clientX, sy = e.clientY;
     let moved = false, dx = 0, dy = 0;
     const mv = ev => {
-      if (st.tool !== 'note') return;
+      if (st.tool !== 'note' || document.body.classList.contains('viewonly')) return;
       dx = (ev.clientX - sx) / st.k; dy = (ev.clientY - sy) / st.k;
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
       moved = true;

@@ -126,11 +126,21 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
     body.classList.toggle('tablet', d === 'tablet');
     body.classList.toggle('simple', d === 'phone');
     body.classList.toggle('computer', d === 'computer');
-    body.classList.toggle('fingerink', d === 'phone');
+    const view = d === 'phone' && localStorage.getItem('ib.viewOnly') === '1';   // the View button: nothing gets marked, one finger scrolls
+    body.classList.toggle('viewonly', view);
+    body.classList.toggle('fingerink', d === 'phone' && !view);
+    $('#viewBtn').classList.toggle('on', view); $('#viewBtn').setAttribute('aria-pressed', view);
     if (d !== 'tablet' && st.tool === 'pen') setTool('hl');
     if (was && was !== d) { dispatchEvent(new Event('resize')); emit('device', d); }
   };
   sel.onchange = () => { localStorage.setItem('ib.device', sel.value); applyDevice(); toast(`Set up for: ${DEVICE_NAMES[body.dataset.device]}`); };
+  $('#viewBtn').onclick = () => {
+    const on = !body.classList.contains('viewonly');
+    localStorage.setItem('ib.viewOnly', on ? '1' : '0');
+    clearLasso(); if (document.activeElement && document.activeElement.closest('.tb')) document.activeElement.blur();
+    applyDevice(); dispatchEvent(new Event('resize'));
+    toast(on ? 'View only: one finger scrolls, nothing gets marked' : 'Highlighting is on');
+  };
   for (const q of ['(pointer: fine)', '(hover: hover)']) matchMedia(q).addEventListener('change', applyDevice);
   const applyRail = () => { const v = localStorage.getItem('ib.rail') || 'right'; railSel.value = v; $('#scrollRail').classList.toggle('left', v === 'left'); body.classList.toggle('railleft', v === 'left'); dispatchEvent(new Event('resize')); };
   railSel.onchange = () => { localStorage.setItem('ib.rail', railSel.value); applyRail(); };
@@ -584,7 +594,7 @@ new MutationObserver(() => { if (!$('#menu').hidden) renderPalette(); }).observe
   const close = () => { menu.hidden = true; at = null; };
   scroller.addEventListener('contextmenu', e => {
     const finger = e.pointerType === 'touch' && !document.body.classList.contains('fingerink');
-    if (!(finger || e.pointerType === 'mouse') || st.readOnly) return;
+    if (!(finger || e.pointerType === 'mouse') || st.readOnly || document.body.classList.contains('viewonly')) return;
     if (e.target.closest('.text, .tb, .sticky, .xadd, .smark, .lsel')) return;
     const page = pageAtPoint(e.clientY); if (!page) return;
     const [x, y] = page.toPage(e);
