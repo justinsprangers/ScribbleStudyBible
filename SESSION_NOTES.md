@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-25, v137 live on GitHub Pages)
+## Status (2026-12-29, v140 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,9 +15,9 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- v140 (2026-12-29, committed, **not pushed yet**): lasso *To notebook…* (move or copy to the same chapter in another notebook) and a lasso that carries on after running off the screen. Tested with simulated pen and touch; on the real tablet check that the pen coming back within 1.5 s is picked up at every edge (`WAIT` in lasso.js, `EDGE` in geometry.js to tune).
-- v139 (2026-12-29, committed, **not pushed yet**): Settings → Writing → *Match my pens* + *Pen thickness* slider (user's two tablets drew the same width differently; it's the pens' pressure). Simulated pens match exactly; the user still has to do it on the real tablets (good one first = model). Old thick ink stays: no record of which tablet drew it.
-- v138 (2026-12-28, committed, **not pushed yet**): phone **View** button (view only: one finger scrolls, tools away, nothing gets marked; remembered; off at first). Tested with simulated touch only; try it on the real phone.
+- v140 (2026-12-29, live): lasso *To notebook…* (move or copy to the same chapter in another notebook) and a lasso that carries on after running off the screen. Tested with simulated pen and touch; on the real tablet check that the pen coming back within 1.5 s is picked up at every edge (`WAIT` in lasso.js, `EDGE` in geometry.js to tune).
+- v139 (2026-12-29, live): Settings → Writing → *Match my pens* + *Pen thickness* slider (user's two tablets drew the same width differently; it's the pens' pressure). Simulated pens match exactly; the user still has to do it on the real tablets (good one first = model). Old thick ink stays: no record of which tablet drew it.
+- v138 (2026-12-28, live): phone **View** button (view only: one finger scrolls, tools away, nothing gets marked; remembered; off at first). Tested with simulated touch only; try it on the real phone.
 - v137 (2026-12-25, live): tag groups and subgroups in My Stuff → Tags (`tagview.js`), with rename, reorder, merge, delete and *Load a sorting file…*; Mine search and the Study tag bar use the shown names; restoring a backup reloads tags. Tested in the preview with the real Olive Tree export (331 tagged verses sorted, 0 mismatches). **User's step after pushing:** on one device, once it has synced, My Stuff → Tags → Edit groups → Load a sorting file… (`scribble-tags-sorted.json`, in Downloads, private); sync carries it to the others.
 - v136 (2026-12-25, live): adding a color is only in Settings (no + on the toolbar); reopening search brings the last results back (tab, opened topic, scroll place) while the box still holds that search. The scroll place is saved on the tap that closes the list, since a hidden list forgets it. Checked in the preview at phone, 1000 px and 1400 px widths; try it on the tablet and phone.
 - On the real tablet, check v134–v135 (only simulated touch so far): dragging tabs with finger and pen (few tabs, and a full strip with a hold first); Study never moving the page; cross-reference letters readable on the page (Matthew 2:15), also in the live NIV.
