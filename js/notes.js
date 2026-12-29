@@ -4,6 +4,7 @@
 import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneAt, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
 import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, tinyHl } from './geometry.js';
 import { toTrash } from './trash.js';
+import { pressureOf, penWidth } from './pen.js';
 
 export const ICON = 40;                  // icon size, page units
 const NOTE_W = 600, MORE = 400;
@@ -204,7 +205,6 @@ function straighten() {
   draw();
 }
 const toNote = e => { const r = open.svg.getBoundingClientRect(), f = NOTE_W / r.width; return [(e.clientX - r.left) * f, (e.clientY - r.top) * f]; };
-const pressureOf = e => e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
 
 body.addEventListener('pointerdown', e => {
   if (!open || !e.target.closest('.nsvg')) return;
@@ -217,7 +217,7 @@ body.addEventListener('pointerdown', e => {
   const [x, y] = toNote(e);
   if (st.tool === 'erase' || penButton(e)) { cur = { erase: true, removed: [], last: null }; eraseAt(x, y); return; }
   const t = st.tool === 'hl' ? 'hl' : 'pen';
-  cur = { t, c: st.color[t], w: t === 'hl' ? st.hlWidth : st.width, p: [r1(x), r1(y), r2(pressureOf(e))], ...(t === 'hl' ? { f: 2 } : {}) };
+  cur = { t, c: st.color[t], w: t === 'hl' ? st.hlWidth : penWidth(), p: [r1(x), r1(y), r2(pressureOf(e))], ...(t === 'hl' ? { f: 2 } : {}) };
   open.target.addStrokeEl(cur, true);
   draw();
 });

@@ -68,6 +68,7 @@ Scribble sets itself up for the device it's on (Settings → *Device & touch* �
 
 - **Tablet** (the main one): every tool. The pen writes, your finger scrolls and pinches.
 - **Phone:** no pen. Your finger highlights; with the straight highlighter, highlights snap to the line and to whole words (Settings → Writing). Scroll with the strip at the side of the page (Settings → *Scroll strip* picks the side) or drag with two fingers. Study, Reading, My Stuff, margin, full screen, Layout and Settings are under **⋯ More**; the tools sit in their own row.
+- **Two tablets, different line widths?** Pens report pressure differently. Settings → *Writing* → *Match my pens*: on the tablet that looks right, tap *Use this pen as the model* and write the line; on the other (same account), tap *Match this pen* and write it again. *Pen thickness* fine-tunes one tablet. New writing only; old ink stays as it is.
 - **Computer:** no pen. Type notes with the **T** text box (pick it, click in the margin). The Study panel opens beside the page (close it and it stays closed).
 
 ## Reading plans and tracker

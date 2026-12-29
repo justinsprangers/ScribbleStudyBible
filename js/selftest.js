@@ -119,6 +119,14 @@ const asyncTests = [
     const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
+  ['Pen', 'a pen that reports high pressure is matched to the model pen', async () => {
+    const { profile, correction } = await import('./penmath.js');
+    const soft = Array.from({ length: 101 }, (_, i) => 0.2 + i * 0.003), hard = soft.map(p => 0.6 + p * 0.7);   // same hand, two pens
+    const q = profile(hard), m = profile(soft), f = correction(q, m), at = [0.1, 0.5, 0.9].map(k => f(hard[Math.round(k * 100)]));
+    let up = true; for (let p = 0.01; p <= 1; p += 0.01) up = up && f(p) >= f(p - 0.01) - 1e-9 && f(p) <= 1;
+    const flat = correction([1, 1, 1], m), same = correction(m, m);
+    return up && at.every((v, i) => Math.abs(v - m[i]) < 0.01) && Math.abs(flat(1) - m[1]) < 0.01 && Math.abs(same(m[1]) - m[1]) < 1e-9;
+  }],
   ['Tags', 'a sorting file replaces only the old tags it names, and leaves verses you changed since', async () => {
     const { sortTags } = await import('./tags.js');
     const have = { 'JHN.3.16': ['faith', 'mine'], 'ROM.8.28': ['new'], 'GEN.1.1': ['old'] };

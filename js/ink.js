@@ -6,11 +6,11 @@ import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scrib
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
+import { pressureOf, penWidth } from './pen.js';
 import { scroller, setZoom, pageAtPoint } from './viewer.js';
 
 let cur = null, liveRq = 0, holdT = 0;
 const undoStack = [], redoStack = [];
-const pressureOf = e => e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
 const fingerDraws = () => document.body.classList.contains('fingerink');   // phone mode (ui.js)
 
 const viewOnly = () => document.body.classList.contains('viewonly');       // phone, View button (ui.js)
@@ -60,7 +60,7 @@ scroller.addEventListener('pointerdown', e => {
   // "Underline marker" style: a thin band just under the words instead of the whole line.
   const under = snapY != null && localStorage.getItem('ib.hlStyle') === 'under';
   if (under) snapY = r1(snapY + (page.lineH || 30) * 0.36);
-  cur = { t, z, c: st.color[t], w: under ? 7 : t === 'hl' ? st.hlWidth : st.width, p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
+  cur = { t, z, c: st.color[t], w: under ? 7 : t === 'hl' ? st.hlWidth : penWidth(), p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
   if (t === 'hl') cur.f = 2;                               // color reaches a little past the pen (hlReach)
   if (snapY != null) cur.snapY = snapY;
   // Phone: the highlight's ends snap to whole words (Settings #hlWords), as a fingertip easily cuts a word.

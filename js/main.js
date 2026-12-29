@@ -11,6 +11,7 @@
 //   viewer.js    scrolling/zoom, continuous chapters, opening chapters
 //   lasso.js     lasso select: move, resize, recolor, copy, delete ink
 //   sermons.js   sermon pages, markers beside their passages
+//   pen.js       pen pressure matching between tablets, pen thickness (Settings → Writing)
 //   ink.js       pen/highlighter/eraser input, finger gestures, undo
 //   search.js    references, Words / Topics / Meaning search
 //   apibible.js  live API.Bible fetch (NIV and others; never stored)
