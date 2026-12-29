@@ -119,6 +119,12 @@ const asyncTests = [
     const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
+  ['Lasso', 'a loop that leaves over one side and comes back over another goes around the corner', async () => {
+    const { edgeOf, around } = await import('./geometry.js');
+    return edgeOf(990, 300, 1000, 800) === 'right' && edgeOf(500, -4, 1000, 800) === 'top' && edgeOf(500, 400, 1000, 800) === null
+      && eq(around({ side: 'right', x: 990, y: 700 }, { side: 'bottom', x: 800, y: 795 }, 1000, 800), [[1060, 700], [1060, 860], [800, 860]])
+      && eq(around({ side: 'left', x: 5, y: 100 }, { side: 'left', x: 9, y: 400 }, 1000, 800), [[-60, 100], [-60, 400]]);
+  }],
   ['Pen', 'a pen that reports high pressure is matched to the model pen', async () => {
     const { profile, correction } = await import('./penmath.js');
     const soft = Array.from({ length: 101 }, (_, i) => 0.2 + i * 0.003), hard = soft.map(p => 0.6 + p * 0.7);   // same hand, two pens

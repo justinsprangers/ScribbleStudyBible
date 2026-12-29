@@ -1,10 +1,12 @@
 // Lasso (L): circle ink on a page to select it, then drag the box to move it, drag the round corner
 // handle to resize it, or use the little menu to recolor, copy or delete it. Works on one page at a time;
-// every change is one undo step. Text boxes and sticky notes aren't selected (they move on their own).
-import { st, PEN_COLORS, HL_COLORS, r1, offX, zoneOf, zoneAtScreen, els, emit, on, inkColor, SVGNS } from './core.js';
-import { bbox, strokeD } from './geometry.js';
+// every change is one undo step. Text boxes, sticky notes and pictures inside the loop are outlined: they can go
+// to another notebook with the ink (transfer.js), but move, resize, copy and delete are for ink only.
+import { st, PAGE_W, PEN_COLORS, HL_COLORS, r1, offX, zoneOf, zoneAtScreen, els, emit, on, inkColor, SVGNS } from './core.js';
+import { bbox, strokeD, edgeOf, around } from './geometry.js';
+import { noteEl, ICON } from './notes.js';
 
-let draw = null;   // the loop being drawn: { page, pts: [x, y, ...], el }
+let draw = null;   // the loop being drawn: { page, pts: [x, y, ...], el, last: recent screen points, out: where it left the screen }
 let sel = null;    // the selection: { page, items: [strokes], box: [x1, y1, x2, y2], el }
 
 // A stroke's points in page coordinates (stored points are column-relative and anchored to a verse).
@@ -33,19 +35,47 @@ export function lassoDown(page, x, y) {
   const el = document.createElementNS(SVGNS, 'path');
   el.setAttribute('class', 'lassoP');
   page.penL.append(el);
-  draw = { page, pts: [x, y], el };
+  draw = { page, pts: [x, y], el, last: [] };
 }
 export function lassoMove(e) {
   if (!draw) return;
+  draw.last.push([e.clientX, e.clientY, e.timeStamp]); if (draw.last.length > 5) draw.last.shift();
   const [x, y] = draw.page.toPage(e), p = draw.pts;
   if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) < 3) return;
   p.push(r1(x), r1(y));
   draw.el.setAttribute('d', 'M' + p.join(' ') + 'Z');
 }
-export function lassoEnd() {
+// Off the edge of the screen the tablet reports the pen as lifted. A loop that ends at an edge (or was heading
+// over it) therefore waits a moment: when the pen comes back it carries on, otherwise it closes as drawn.
+const WAIT = 1500;   // ms
+function leaving(e) {
+  if (!e || e.pointerType === 'mouse') return null;         // a mouse keeps reporting outside the window
+  const l = draw.last, z = l[l.length - 1]; if (!z) return null;
+  const [x, y, t] = z, a = l[0], dt = Math.max(1, t - a[2]), ahead = 50 / dt;   // where it would be 50 ms later
+  const side = edgeOf(x, y, innerWidth, innerHeight) || edgeOf(x + (x - a[0]) * ahead, y + (y - a[1]) * ahead, innerWidth, innerHeight, 0);
+  return side ? { side, x, y } : null;
+}
+export function lassoResume(e) {
+  if (!draw || !draw.out) return false;
+  const w = innerWidth, h = innerHeight, side = edgeOf(e.clientX, e.clientY, w, h, 160);
+  // On the bar or a panel only when it comes back where it left; otherwise that's a tap on a button.
+  if (!e.target.closest('#scroll') && side !== draw.out.side) { finish(); return false; }
+  clearTimeout(draw.timer);
+  for (const [x, y] of around(draw.out, { side, x: e.clientX, y: e.clientY }, w, h)) draw.pts.push(...draw.page.toPage({ clientX: x, clientY: y }).map(r1));
+  draw.out = null; draw.last = []; draw.el.classList.remove('waiting');
+  lassoMove(e);
+  return true;
+}
+export function lassoEnd(e) {
   if (!draw) return;
-  const { page, pts, el } = draw;
-  draw = null; el.remove();
+  const out = leaving(e);
+  if (out) { draw.out = out; draw.el.classList.add('waiting'); draw.timer = setTimeout(finish, WAIT); return; }
+  finish();
+}
+function finish() {
+  if (!draw) return;
+  const { page, pts, el, timer } = draw;
+  clearTimeout(timer); draw = null; el.remove();
   if (pts.length < 8) return;
   // A stroke is picked when at least half of it is inside the loop.
   const items = page.strokes.filter(s => {
@@ -54,25 +84,35 @@ export function lassoEnd() {
     for (let i = 0; i < a.length; i += step) { n++; if (inside(pts, a[i], a[i + 1])) k++; }
     return n && k / n >= 0.5;
   });
-  if (items.length) select(page, items);
+  const mid = (o, w, h) => inside(pts, o.x + offX(zoneOf(o)) + w / 2, o.y + page.dyOf(o) + h / 2);
+  const more = {
+    texts: page.texts.filter(t => { const b = textEl(page, t); return b && t.t.trim() && mid(t, t.w, b.offsetHeight); }),
+    notes: page.notes.filter(n => mid(n, ICON, ICON)),
+    imgs: page.imgs.filter(i => mid(i, i.w, i.h)),
+  };
+  if (items.length || more.texts.length || more.notes.length || more.imgs.length) select(page, items, more);
 }
+const textEl = (page, t) => [...page.boxL.children].find(b => b._t === t);
+const moreEls = (page, m) => [...m.texts.map(t => textEl(page, t)), ...m.notes.map(noteEl), ...m.imgs.map(i => page.imgL.querySelector(`[data-id="${i.id}"]`))].filter(Boolean);
 
 // ---- the selection box
-function select(page, items) {
+function select(page, items, more = { texts: [], notes: [], imgs: [] }) {
   clear();
   const el = document.createElement('div');
   el.className = 'lsel';
   el.innerHTML = '<div class="lbox"></div><div class="lgrip" title="Drag to resize"></div><div class="lmenu"></div>';
   page.el.append(el);
-  sel = { page, items, el };
+  sel = { page, items, el, more, marked: moreEls(page, more) };
+  for (const m of sel.marked) m.classList.add('lpick');
   menu();
   place();
+  if (!items.length) { el.classList.add('noink'); return; }   // nothing to drag
   dragger(el.querySelector('.lbox'), 'move');
   dragger(el.querySelector('.lgrip'), 'size');
 }
 function place() {
   const { page, items, el } = sel;
-  const bs = items.map(s => absBox(page, s));
+  const bs = items.length ? items.map(s => absBox(page, s)) : sel.marked.map(m => [m.offsetLeft, m.offsetTop, m.offsetLeft + m.offsetWidth, m.offsetTop + m.offsetHeight]);
   const b = sel.box = [Math.min(...bs.map(x => x[0])), Math.min(...bs.map(x => x[1])), Math.max(...bs.map(x => x[2])), Math.max(...bs.map(x => x[3]))];
   const pad = 6, k = st.k, box = el.querySelector('.lbox'), grip = el.querySelector('.lgrip'), m = el.querySelector('.lmenu');
   Object.assign(box.style, { left: b[0] - pad + 'px', top: b[1] - pad + 'px', width: b[2] - b[0] + 2 * pad + 'px', height: b[3] - b[1] + 2 * pad + 'px', borderWidth: 1.5 / k + 'px' });
@@ -80,7 +120,7 @@ function place() {
   Object.assign(grip.style, { left: b[2] + pad - g / 2 + 'px', top: b[3] + pad - g / 2 + 'px', width: g + 'px', height: g + 'px', borderWidth: 2 / k + 'px' });
   // The menu stays the same size on screen at any zoom: above the box, or below it near the page top.
   const above = b[1] - pad > 70 / k;
-  Object.assign(m.style, { left: Math.max(0, b[0] - pad) + 'px', top: (above ? b[1] - pad - 8 / k : b[3] + pad + 14 / k) + 'px',
+  Object.assign(m.style, { left: Math.max(0, Math.min(b[0] - pad, PAGE_W - m.offsetWidth / k - 4)) + 'px', top: (above ? b[1] - pad - 8 / k : b[3] + pad + 14 / k) + 'px',
     transform: `scale(${1 / k})${above ? ' translateY(-100%)' : ''}` });
 }
 function menu() {
@@ -88,13 +128,15 @@ function menu() {
   const kinds = new Set(sel.items.map(s => s.t));
   const row = (t, cols) => kinds.has(t) ? cols.map(c => `<button class="lc" data-t="${t}" data-c="${c}" style="background:${inkColor(c, t === 'hl')}" title="${t === 'hl' ? 'Highlighter' : 'Pen'} color"></button>`).join('') : '';
   m.innerHTML = row('pen', PEN_COLORS) + row('hl', HL_COLORS) +
-    `<span class="lsep"></span><button data-a="copy" title="Copy (a duplicate appears just below)">Copy</button><button data-a="del" title="Delete">Delete</button><button data-a="done" title="Done (Esc)" aria-label="Done">✓ Done</button>`;
+    (sel.items.length ? '<span class="lsep"></span><button data-a="copy" title="Copy (a duplicate appears just below)">Copy</button><button data-a="del" title="Delete">Delete</button>' : '') +
+    `<button data-a="send" title="Move or copy this to another notebook">To notebook…</button><button data-a="done" title="Done (Esc)" aria-label="Done">✓ Done</button>`;
   m.onpointerdown = e => e.stopPropagation();
   m.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.c) recolor(b.dataset.t, b.dataset.c);
     else if (b.dataset.a === 'copy') copy();
     else if (b.dataset.a === 'del') del();
+    else if (b.dataset.a === 'send') emit('lassoSend', { page: sel.page, strokes: sel.items.slice(), ...sel.more });
     else clear();
   };
 }
@@ -174,12 +216,12 @@ function del() {
 }
 
 export function clear() {
-  if (draw) { draw.el.remove(); draw = null; }
-  if (sel) { sel.el.remove(); sel = null; }
+  if (draw) { clearTimeout(draw.timer); draw.el.remove(); draw = null; }
+  if (sel) { sel.el.remove(); for (const m of sel.marked) m.classList.remove('lpick'); sel = null; }
 }
 export const hasSelection = () => !!sel;
-export const deleteSelection = () => sel && del();
+export const deleteSelection = () => sel && sel.items.length && del();
 on('tool', t => { if (t !== 'lasso') clear(); });
 on('lassoClear', clear);
-on('unload', p => { if (sel && sel.page === p) clear(); });
+on('unload', p => { if ((sel && sel.page === p) || (draw && draw.page === p)) clear(); });
 on('zoom', () => sel && place());

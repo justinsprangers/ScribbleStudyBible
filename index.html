@@ -192,7 +192,7 @@
       The scope menu (Whole Bible / OT / NT / This book) applies to Words and Meaning.</p>
     <p><b>Notebooks (top left, e.g. "BSB ▾"):</b> each notebook is a translation with its own ink, text boxes and sticky notes. Pick a translation at the top of the sheet to see its notebooks; ⋯ on a notebook renames it, starts a <i>New read-through</i> (a clean copy; the old one is kept) or deletes it. <i>Just read</i> shows a translation without making a notebook: writing is off and nothing is saved, and the bar at the top lets you make a notebook or go back to your notes. My Stuff lists and searches every notebook.</p>
     <p><b>Dark mode and red letter:</b> Settings ⚙. In dark mode your ink is shown in matching light colors on the dark page (stored unchanged, so it looks the same as before in light mode).</p>
-    <p><b>Lasso (L):</b> circle ink to select it (strokes at least half inside the loop). Drag inside the dashed box to move it, drag the round corner to resize it, or use the menu above it to change its color, copy it, or delete it (Delete key works too). Ctrl+Z undoes each change. Text boxes and sticky notes aren't selected.</p>
+    <p><b>Lasso (L):</b> circle ink to select it (strokes at least half inside the loop). Drag inside the dashed box to move it, drag the round corner to resize it, or use the menu above it to change its color, copy it, or delete it (Delete key works too). <i>To notebook…</i> moves or copies it to the same chapter in another notebook, along with any text boxes, sticky notes and pictures inside the loop (outlined; the other actions are for ink only). If the loop runs off the edge of the screen, bring the pen back within a second or so and it carries on. Ctrl+Z undoes each change.</p>
     <p><b>⋯ More</b> (top right) holds Reading, My Stuff, Margin, Full screen, Fit width, Layout and Settings (on a phone also Study and New tab).</p>
     <p><b>Pen too thick or thin on one tablet?</b> Settings ⚙ → Writing → <i>Match my pens</i>. On the tablet that looks right, tap <i>Use this pen as the model</i> and write the line. Then on the other one, tap <i>Match this pen</i> and write it again. <i>Pen thickness</i> below it is for fine-tuning. Only new writing changes.</p>
     <p><b>View only (phone):</b> tap <i>View</i> in the top bar to read without marking anything by accident. One finger scrolls, the highlighting tools are put away, and your marks and notes still show (tap a sticky note to open it). Tap <i>View</i> again to highlight. It stays the way you left it.</p>
@@ -235,6 +235,10 @@
   <p id="prRO" class="fine" hidden>You're in "Just read", so there's no ink to print. Switch to a notebook first to print your notes.</p>
   <p class="fine">Prints the current notebook in light colors, with your ink, text boxes and bookmarks. In the next window pick your printer, or <i>Save as PDF</i> as the destination.</p>
   <button id="prGo" class="btn primary">Print…</button>
+</div></div>
+<div id="sendSheet" class="modal" hidden><div class="sheet small">
+  <div class="dhead"><b>To another notebook</b><button class="close" data-close="sendSheet">✕</button></div>
+  <div id="sendBody"></div>
 </div></div>
 <div id="nbSheet" class="modal" hidden><div class="sheet small">
   <div class="dhead"><b>Notebooks</b><button class="close" data-close="nbSheet">✕</button></div>

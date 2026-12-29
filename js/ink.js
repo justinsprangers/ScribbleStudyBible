@@ -5,7 +5,7 @@ import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, em
 import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, snapSpan, tinyHl } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
-import { lassoDown, lassoMove, lassoEnd } from './lasso.js';
+import { lassoDown, lassoMove, lassoEnd, lassoResume } from './lasso.js';
 import { pressureOf, penWidth } from './pen.js';
 import { scroller, setZoom, pageAtPoint } from './viewer.js';
 
@@ -79,6 +79,15 @@ scroller.addEventListener('pointerdown', e => {
   page.addStrokeEl(cur, true);
   drawLive();
 });
+
+// A lasso that ran off the screen carries on when the pen comes back (lasso.js). On the window, before anything
+// else: coming back over the top bar or a sticky note mustn't press it.
+addEventListener('pointerdown', e => {
+  if ((e.pointerType === 'touch' && !fingerDraws()) || cur || !lassoResume(e)) return;
+  e.preventDefault(); e.stopPropagation();
+  scroller.setPointerCapture(e.pointerId);
+  cur = { lasso: true };
+}, true);
 
 scroller.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) return fingerMove(e);
@@ -159,7 +168,7 @@ function drawLive() {
 function endPointer(e) {
   if (touches.has(e.pointerId)) return fingerUp(e);
   if (!cur) return;
-  if (cur.lasso) { cur = null; return lassoEnd(); }
+  if (cur.lasso) { cur = null; return lassoEnd(e); }
   cancelAnimationFrame(liveRq); liveRq = 0; clearTimeout(holdT);
   if (cur.erase) {
     if (cur.removed.length) {
@@ -265,6 +274,7 @@ function applyEdit(op, which) { for (const e of op.edit) { Object.assign(e.s, e[
 export function undo() {
   emit('lassoClear');
   const op = undoStack.pop(); if (!op) return;
+  if (op.run) { op.run.undo(); redoStack.push(op); return; }          // moved to another notebook (transfer.js)
   if (op.add) { op.page.strokes.splice(op.page.strokes.indexOf(op.add), 1); els.get(op.add).remove(); op.page.changed(); }
   else if (op.adds) { for (const s of op.adds) { op.page.strokes.splice(op.page.strokes.indexOf(s), 1); els.get(s).remove(); } op.page.changed(); }
   else if (op.edit) applyEdit(op, 'before');
@@ -275,6 +285,7 @@ export function undo() {
 export function redo() {
   emit('lassoClear');
   const op = redoStack.pop(); if (!op) return;
+  if (op.run) { op.run.redo(); undoStack.push(op); return; }
   if (op.add) { op.page.strokes.push(op.add); op.page.addStrokeEl(op.add); op.page.changed(); }
   else if (op.adds) { for (const s of op.adds) { op.page.strokes.push(s); op.page.addStrokeEl(s); } op.page.changed(); op.page.fit(); }
   else if (op.edit) applyEdit(op, 'after');

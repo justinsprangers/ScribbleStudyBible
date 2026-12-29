@@ -62,6 +62,7 @@ export function addNoteEl(page, n) {
   });
   return el;
 }
+export const noteEl = n => iconEls.get(n);
 export function placeNote(page, n) {
   const el = iconEls.get(n); if (!el) return;
   el.style.left = (n.x + offX(zoneOf(n))) + 'px';
@@ -73,7 +74,7 @@ function updateIcon(n) {
   el.title = first ? `Note: ${first}` : n.s.length ? 'Note (handwritten)' : 'Empty note';
   el.classList.toggle('empty', isEmpty(n));
 }
-function removeNote(page, n) {
+export function removeNote(page, n) {
   const i = page.notes.indexOf(n); if (i >= 0) page.notes.splice(i, 1);
   const el = iconEls.get(n); if (el) el.remove();
   page.changed(); page.fit();

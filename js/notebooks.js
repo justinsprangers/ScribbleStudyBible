@@ -146,15 +146,20 @@ export async function restoreNotebook(nb) {
   emit('notebook-renamed');
   if (!$('#nbSheet').hidden) render();
 }
-async function create(tr, name) {
+// Add a notebook without opening it (the lasso's "To notebook…" uses it too). Returns it, or nothing if cancelled.
+export async function newNotebook(tr, name) {
   const t = trById(tr);
   name = await ask(`Name for the new ${t.name} notebook:`, { input: name || (notebooks.some(n => n.tr === tr) ? `${new Date().getFullYear()} read-through` : 'My notes') });
   if (!name || !name.trim()) return;
-  const id = tr + '-' + Date.now().toString(36);
-  notebooks.push({ id, name: name.trim(), tr });
+  const n = { id: tr + '-' + Date.now().toString(36), name: name.trim(), tr };
+  notebooks.push(n);
   await saveList();
+  return n;
+}
+async function create(tr, name) {
+  const n = await newNotebook(tr, name); if (!n) return;
   show('nbSheet', false);
-  await switchTo(id);
-  toast(`Now in ${t.name} · ${name.trim()}`);
+  await switchTo(n.id);
+  toast(`Now in ${label(n)}`);
 }
 on('translations', () => { if (!$('#nbSheet').hidden) render(); });

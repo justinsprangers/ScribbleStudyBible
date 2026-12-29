@@ -170,3 +170,20 @@ export function segDist(px, py, ax, ay, bx, by) {
   const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
   return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
+
+// ---- a lasso that runs off the screen (lasso.js); w, h = the window's size, all in screen px
+const EDGE = 28, OUT = 60;   // how near counts as at the edge; how far past it the loop is taken
+export function edgeOf(x, y, w, h, near = EDGE) {
+  const d = { left: x, right: w - x, top: y, bottom: h - y }, k = Object.keys(d).reduce((a, b) => d[b] < d[a] ? b : a);
+  return d[k] <= near ? k : null;
+}
+export const pastEdge = (side, x, y, w, h) => side === 'left' ? [-OUT, y] : side === 'right' ? [w + OUT, y] : side === 'top' ? [x, -OUT] : [x, h + OUT];
+// The way round outside the screen from where the pen left to where it came back (with the corner between two sides).
+export function around(a, b, w, h) {
+  const out = [pastEdge(a.side, a.x, a.y, w, h)], sides = [a.side, b.side], across = s => s === 'left' || s === 'right';
+  if (b.side) {
+    if (across(a.side) !== across(b.side)) out.push([sides.includes('left') ? -OUT : w + OUT, sides.includes('top') ? -OUT : h + OUT]);
+    out.push(pastEdge(b.side, b.x, b.y, w, h));
+  }
+  return out;
+}

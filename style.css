@@ -601,11 +601,15 @@ body.nored .wj { color: inherit !important; }
 
 /* Lasso */
 .lassoP { fill: var(--accent); fill-opacity: .07; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.lassoP.waiting { opacity: .5; }                                 /* off the screen: waiting for the pen to come back */
+.lpick { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 4px; }
+.lsel.noink .lgrip { display: none; } .lsel.noink .lbox { pointer-events: none; }
+#sendBody .sendx input { flex: none; width: auto; margin: 0; } #sendBody .sendx { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; padding: 6px 0 10px; font-size: 14px; } #sendBody .set-btns button.on { border-color: var(--accent); color: var(--accent); }
 .lsel { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
 .lbox { position: absolute; border: 1.5px dashed var(--accent); border-radius: 4px; pointer-events: auto; cursor: move; touch-action: none; }
 .lgrip { position: absolute; border-radius: 50%; background: var(--accent); border: 2px solid var(--c-fff); pointer-events: auto; cursor: nwse-resize; touch-action: none; }
 .lmenu { position: absolute; display: flex; align-items: center; gap: 4px; padding: 5px 6px; background: var(--c-fff); border: 1px solid var(--line);
-  border-radius: 10px; box-shadow: 0 2px 10px var(--c-0003); pointer-events: auto; transform-origin: 0 0; white-space: nowrap; font: 14px system-ui, sans-serif; }
+  border-radius: 10px; box-shadow: 0 2px 10px var(--c-0003); pointer-events: auto; transform-origin: 0 0; white-space: nowrap; font: 14px system-ui, sans-serif; width: max-content; max-width: calc(100vw - 16px); flex-wrap: wrap; }
 .lmenu .lc { width: 24px; height: 24px; min-width: 0; padding: 0; border-radius: 50%; border: 1px solid var(--c-0003); }
 .lmenu .lsep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
 

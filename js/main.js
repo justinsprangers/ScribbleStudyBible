@@ -10,6 +10,7 @@
 //   tagview.js   My Stuff → Tags: groups, subgroups, editing, sorting file (data in tags.js)
 //   viewer.js    scrolling/zoom, continuous chapters, opening chapters
 //   lasso.js     lasso select: move, resize, recolor, copy, delete ink
+//   transfer.js  lasso "To notebook…": move or copy the selection to another notebook
 //   sermons.js   sermon pages, markers beside their passages
 //   pen.js       pen pressure matching between tablets, pen thickness (Settings → Writing)
 //   ink.js       pen/highlighter/eraser input, finger gestures, undo
@@ -28,6 +29,7 @@
 import { st, device } from './core.js';
 import { layout, open } from './viewer.js';
 import './lasso.js';
+import './transfer.js';
 import './ink.js';
 import './search.js';
 import './theme.js';
