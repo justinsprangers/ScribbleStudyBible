@@ -2,7 +2,7 @@
 //   Chapter record: imgs: [{id, x, y, w, h, z, a, ink}] (ink: handwriting from a PDF import, drawn without a frame) (saved page coordinates like a text box; a = verse anchor)
 //   Picture data: IndexedDB "_img/<id>" = {data: 'data:image/...'} (its own record, so a chapter page stays small
 //   and each picture syncs as one item). Shrunk to at most 1000 px on the long side when added.
-// Add: the toolbar's image button (file picker: photos/camera on a tablet) or paste an image (Ctrl+V).
+// Add: ⋯ More → Add a picture (file picker: photos/camera on a tablet) or paste an image (Ctrl+V).
 // Move/resize/delete: with the Lasso tool, tap a picture: drag it, drag the corner, or ✕. With other tools
 // pictures let ink through, so you can write over them.
 import { $, st, offX, ask, toast } from './core.js';
@@ -102,6 +102,7 @@ export async function insertImage(file) {
   toast('Picture added. With the Lasso, drag it to move it or its corner to resize it.');
 }
 const inp = $('#imgFile');
+$('#imgBtn').onclick = () => inp.click();
 if (inp) inp.onchange = () => { const f = inp.files[0]; inp.value = ''; insertImage(f); };
 document.addEventListener('paste', e => {
   if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;

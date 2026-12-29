@@ -53,7 +53,7 @@ const BUTTONS = [
   ['search', 'Search box', '#searchForm'],
   ['pen', 'Pen', '#tools [data-tool="pen"]'], ['hl', 'Highlighter', '#tools [data-tool="hl"]'], ['erase', 'Eraser', '#tools [data-tool="erase"]'],
   ['lasso', 'Lasso', '#tools [data-tool="lasso"]'], ['text', 'Text box', '#tools [data-tool="text"]'], ['note', 'Sticky note', '#tools [data-tool="note"]'],
-  ['img', 'Picture', '#tools .imgbtn'], ['colors', 'Colors', '#swatches'], ['widths', 'Widths and straight line', '#widths, #toolExtra'],
+  ['colors', 'Colors', '#swatches'], ['widths', 'Widths and straight line', '#widths, #toolExtra'],
   ['undo', 'Undo / redo', '#undo, #redo'],
   ['study', 'Study (else in ⋯ More)', '#studyBtn'], ['labels', 'Button labels', '#bar .nb span'],
 ];

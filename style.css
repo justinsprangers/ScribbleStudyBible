@@ -173,7 +173,7 @@ button.on { background: var(--c-fff); border-color: var(--line); box-shadow: 0 1
    Phone: the finger highlights (body.fingerink: scroll strip), a two-row bar, right-hand buttons under ⋯ More. */
 #searchBtn { display: none; }
 /* These live in ⋯ More in every mode (ui.js MORE); their buttons stay in the page and the menu clicks them */
-#bar #zoom, #bar #marginBtn, #bar #fs, #bar #readBtn, #bar #stuffBtn, #bar #layoutBtn, #bar #menuBtn { display: none; }
+#bar #zoom, #bar #marginBtn, #bar #fs, #bar #readBtn, #bar #stuffBtn, #bar #imgBtn, #bar #layoutBtn, #bar #menuBtn { display: none; }
 #moreBtn { font-size: 18px; }
 body.computer #tools [data-tool="pen"], body.simple #tools [data-tool="pen"] { display: none; }
 #scrollRail { display: none; position: absolute; top: 0; bottom: 0; right: -40px; width: 40px; z-index: 6; touch-action: none;
@@ -821,7 +821,6 @@ body[data-tool="lasso"] .pimg { pointer-events: auto; cursor: move; touch-action
 .pimg.sel { outline: 2px dashed var(--accent); outline-offset: 3px; }
 .pimg.sel .pgrip { display: block; position: absolute; right: -12px; bottom: -12px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); cursor: nwse-resize; }
 .pimg.sel .pdel { display: block; position: absolute; right: -12px; top: -12px; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--c-fffdf8); border: 1px solid var(--line); font-size: 12px; }
-.imgbtn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
 :root[data-theme="dark"] .pimg img { filter: brightness(.9); }
 
 /* Color palette: Settings editor (ui.js renderPalette) */
@@ -985,7 +984,7 @@ body.onerow:not(.simple):not(.barwrap) #searchForm { flex: 1 1 60px; min-width: 
 body.onerow:not(.simple) #bar .nb span { display: none; }
 body.onerow:not(.simple) #bar .nb { padding: 6px 7px; }
 body.onerow:not(.simple) #bar { gap: 2px; padding-left: 4px; padding-right: 4px; }
-body.onerow:not(.simple) #bar button, body.onerow:not(.simple) #bar .imgbtn { padding-left: 5px; padding-right: 5px; min-width: 32px; }
+body.onerow:not(.simple) #bar button { padding-left: 5px; padding-right: 5px; min-width: 32px; }
 body.onerow:not(.simple) #bar #swatches { gap: 2px; margin: 0 2px; }
 body.onerow:not(.simple) #bar .sw { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; flex: none; }
 body.onerow:not(.simple) #bar #widths button { min-width: 28px; padding-left: 3px; padding-right: 3px; }

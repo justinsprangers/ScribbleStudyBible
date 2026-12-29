@@ -158,7 +158,7 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
 
   // ⋯ More holds the buttons from the right end of the bar, except Study on tablet and computer (they stay in the DOM, hidden by CSS;
   // the menu items just click them, so every handler keeps working).
-  const MORE = ['tabBtn', 'studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'zoomPct', 'layoutBtn', 'menuBtn'];
+  const MORE = ['tabBtn', 'studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'zoomPct', 'imgBtn', 'layoutBtn', 'menuBtn'];
   const menu = document.createElement('div');
   menu.id = 'moreMenu'; menu.className = 'popmenu'; menu.hidden = true; menu.setAttribute('role', 'menu');
   document.body.append(menu);
@@ -166,7 +166,7 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
     e.stopPropagation();
     if (!menu.hidden) { menu.hidden = true; return; }
     const phone = body.classList.contains('simple');
-    menu.innerHTML = MORE.filter(id => phone ? id !== 'zoomPct' : id === 'tabBtn' ? !body.classList.contains('hastabs') && !$('#tabBtn').offsetParent : !$('#' + id).offsetParent).map(id => {
+    menu.innerHTML = MORE.filter(id => id !== 'imgBtn' || !(st.readOnly || body.classList.contains('viewonly'))).filter(id => phone ? id !== 'zoomPct' : id === 'tabBtn' ? !body.classList.contains('hastabs') && !$('#tabBtn').offsetParent : !$('#' + id).offsetParent).map(id => {
       const b = $('#' + id), icon = id === 'zoomPct' ? '⤢' : b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc(b.firstChild.textContent.trim());
       const label = (b.querySelector('span') || b).textContent.trim() || b.title;
       return `<button role="menuitem" data-more="${id}"${b.classList.contains('on') ? ' class="on"' : ''}><i>${icon}</i>${esc(id === 'menuBtn' ? 'Settings' : id === 'fs' ? (document.fullscreenElement ? 'Exit full screen' : 'Full screen') : id === 'zoomPct' ? `Fit width (zoom ${label})` : label)}</button>`;
