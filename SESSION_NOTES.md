@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-29, v140 live on GitHub Pages)
+## Status (2026-12-29, v141 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- v141 (2026-12-29, committed, **not pushed yet**): the picture button moved from the toolbar into ⋯ More (user never used it).
+- v141 (2026-12-29, live): the picture button moved from the toolbar into ⋯ More (user never used it).
 - v140 (2026-12-29, live): lasso *To notebook…* (move or copy to the same chapter in another notebook) and a lasso that carries on after running off the screen. Tested with simulated pen and touch; on the real tablet check that the pen coming back within 1.5 s is picked up at every edge (`WAIT` in lasso.js, `EDGE` in geometry.js to tune).
 - v139 (2026-12-29, live): Settings → Writing → *Match my pens* + *Pen thickness* slider (user's two tablets drew the same width differently; it's the pens' pressure). Simulated pens match exactly; the user still has to do it on the real tablets (good one first = model). Old thick ink stays: no record of which tablet drew it.
 - v138 (2026-12-28, live): phone **View** button (view only: one finger scrolls, tools away, nothing gets marked; remembered; off at first). Tested with simulated touch only; try it on the real phone.
