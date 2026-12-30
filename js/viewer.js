@@ -3,6 +3,7 @@
 // as you near an edge; 'page' shows one chapter at a time.
 import { $, B, st, PAGE_W, MAX_W, GAP, prefs, on, emit, neighbor, refName, refShort, marginHidden } from './core.js';
 import { ChapterPage } from './page.js';
+import { readLine } from './readline.js';
 
 export const scroller = $('#scroll');
 const sizer = $('#sizer'), doc = $('#doc');
@@ -112,6 +113,21 @@ export function here(frac = 0.15) {
   return { b: p.b, c: p.c, v: p.verseAt(y - p.el.offsetTop) };
 }
 
+// The verse you're reading, for Study: the one in the middle of the screen (user's habit). At the very top or bottom
+// of the Bible the middle can't reach every verse, so the line slides toward the edge there. Right after a jump
+// it's the verse you jumped to (shown near the top), until you scroll on.
+let jumped = null;                                          // {p, v, y}
+const inPage = p => scroller.scrollTop / st.k - p.el.offsetTop;
+export function reading() {
+  if (!pages.length) return null;
+  if (jumped && pages.includes(jumped.p) && Math.abs(inPage(jumped.p) - jumped.y) * st.k < scroller.clientHeight * 0.12) return { b: jumped.p.b, c: jumped.p.c, v: jumped.v };
+  jumped = null;
+  const h = scroller.clientHeight, y = (scroller.scrollTop + readLine(scroller.scrollTop, h, scroller.scrollHeight - h)) / st.k;
+  let p = pages[0];
+  for (const q of pages) if (q.el.offsetTop <= y) p = q;
+  return { b: p.b, c: p.c, v: p.verseAt(y - p.el.offsetTop) };
+}
+
 // Back: jumps (search, picker, references, bookmarks) remember where you were.
 // Forward: undoes a Back, until you jump somewhere new.
 const backStack = [], fwdStack = [];
@@ -171,6 +187,7 @@ export async function open(b, c, verse, opts = {}) {
   // In scroll mode, load the neighbors first, then place the verse again (near the end of a chapter
   // the scroll would otherwise stop short until the next chapter exists).
   if (st.mode === 'scroll') { await extend(); scrollToPage(p, verse, false); }
+  if (!opts.quiet) jumped = { p, v: verse || 1, y: inPage(p) };
 }
 function scrollToPage(p, verse, flash = true) {
   const sup = verse && p.verseEl(verse);

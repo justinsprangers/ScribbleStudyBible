@@ -344,6 +344,12 @@ mark { background: var(--c-ffe58a); }
 .sticky { position: absolute; width: var(--ico, 40px); height: var(--ico, 40px); cursor: pointer; touch-action: none; filter: drop-shadow(0 1px 1.5px var(--c-0004)); }
 .sticky svg { width: 100%; height: 100%; display: block; }
 .sticky.empty .lines { display: none; }
+.sticky.lift { z-index: 2; cursor: grabbing; filter: drop-shadow(0 4px 6px var(--c-0004)); }
+.sticky.lift svg { transform: scale(1.15); }
+.ncolors { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.ncol { width: 28px; height: 28px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--c-0003); }
+.ncol.on { box-shadow: 0 0 0 2px var(--c-fff), 0 0 0 4px var(--ink); }
+#noteBody.tinted { box-shadow: inset 0 5px 0 var(--note); padding-top: 14px; background: color-mix(in srgb, var(--note) 12%, var(--c-fffbea)); }
 body[data-tool=note] .sticky { cursor: grab; }
 .drawer.wide { width: min(720px, 100vw); }
 #noteBody { flex: 1; overflow-y: auto; padding: 10px 12px 40px; background: var(--c-fffbea); touch-action: pan-y; }
@@ -620,8 +626,9 @@ body.nored .wj { color: inherit !important; }
 #note.sermon { width: min(820px, 100vw); }
 body.notedock #stage { right: var(--noteW, min(720px, 100vw)); }
 body.notedock #note { box-shadow: -1px 0 0 var(--line); }
-body.notedock-bottom #stage { bottom: 50vh; }
-body.notedock-bottom #note { top: auto; height: 50vh; width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
+body.notedock-bottom #stage { bottom: var(--ntH, 50vh); }
+body.notedock.has-noteW #note { width: min(var(--ntW), calc(100vw - 280px)); max-width: none; }
+body.notedock-bottom #note { top: auto; height: var(--ntH, 50vh); width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
 .shead { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; font: 14px system-ui, sans-serif; }
 .shead input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--c-fff); color: var(--ink); font: inherit; }
 .shead .stitle { font: 600 18px Georgia, serif; }
@@ -975,7 +982,7 @@ input.switch:checked::after { left: 21px; }
 .cap > span { font-size: 9.5px; font-weight: 400; opacity: .8; }
 #bar .nb:disabled span { opacity: .5; }
 .hitw .ctx { top: 4px; min-height: 32px; padding: 0 4px; }
-body.notedock #note { max-width: 55vw; }   /* beside the page: leave the page at least ~45% of the screen */
+body.notedock:not(.has-noteW) #note { max-width: 55vw; }   /* beside the page: leave the page at least ~45% of the screen */
 
 /* ---- Layout options (layout.js, Settings → Layout) */
 body.onerow:not(.simple):not(.barwrap) #bar { flex-wrap: nowrap; }
@@ -1238,12 +1245,23 @@ body.simple #bar #hopBtns:has(#fwdBtn:not(:disabled)) .nb span { display: none; 
 /* Study + note (sermon or sticky note) open together: they share the space instead of covering each other.
    Beside the page: the note on top, Study under it. Along the bottom: note left, Study right. */
 body.docked.notedock:not(.simple) { --bothW: max(var(--stW, 420px), min(560px, 45vw)); }
+body.docked.notedock.has-noteW:not(.simple) { --bothW: min(var(--ntW), calc(100vw - 280px)); }
 body.docked.notedock:not(.simple) #stage { right: var(--bothW); }
-body.docked.notedock:not(.simple) #note { width: var(--bothW); max-width: none; bottom: 42vh; }
-body.docked.notedock:not(.simple) #study:not(.full) { width: var(--bothW); top: auto; height: 42vh; border-top: 2px solid var(--line); }
-body.docked-bottom.notedock-bottom:not(.simple) #stage { bottom: 50vh; }
-body.docked-bottom.notedock-bottom:not(.simple) #note { width: 50vw; right: auto; }
-body.docked-bottom.notedock-bottom:not(.simple) #study:not(.full) { width: 50vw; left: auto; height: 50vh; border-left: 1px solid var(--line); }
+body.docked.notedock:not(.simple) #note { width: var(--bothW); max-width: none; bottom: var(--bothH, 42vh); }
+body.docked.notedock:not(.simple) #study:not(.full) { width: var(--bothW); top: auto; height: var(--bothH, 42vh); border-top: 2px solid var(--line); }
+body.docked-bottom.notedock-bottom:not(.simple) #stage { bottom: var(--ntH, 50vh); }
+body.docked-bottom.notedock-bottom:not(.simple) #note { width: calc(100vw - var(--bothS, 50vw)); right: auto; }
+body.docked-bottom.notedock-bottom:not(.simple) #study:not(.full) { width: var(--bothS, 50vw); left: auto; height: var(--ntH, 50vh); border-left: 1px solid var(--line); }
+/* Drag handles of the note panel (layout.js): #ntGrip = the edge toward the page, #ntSplit = between note and Study */
+.ntgrip { position: absolute; z-index: 3; touch-action: none; display: none; }
+.ntgrip::after { content: ''; position: absolute; border-radius: 2px; background: var(--line); }
+body.notedock #ntGrip, body.docked-bottom.notedock-bottom:not(.simple) #ntSplit { display: block; top: 0; bottom: 0; width: 16px; cursor: ew-resize; }
+body.notedock #ntGrip { left: -8px; } body.docked-bottom.notedock-bottom:not(.simple) #ntSplit { left: -8px; }
+body.notedock #ntGrip::after, body.docked-bottom.notedock-bottom:not(.simple) #ntSplit::after { top: 50%; left: 6px; width: 4px; height: 40px; margin-top: -20px; }
+body.notedock-bottom #ntGrip, body.docked.notedock:not(.simple) #ntSplit { display: block; left: 0; right: 0; height: 16px; cursor: ns-resize; }
+body.notedock-bottom #ntGrip { top: -8px; } body.docked.notedock:not(.simple) #ntSplit { top: -8px; }
+body.notedock-bottom #ntGrip::after, body.docked.notedock:not(.simple) #ntSplit::after { left: 50%; top: 6px; width: 40px; height: 4px; margin-left: -20px; }
+#note.tabfull .ntgrip, #study.full .ntgrip { display: none !important; }
 
 /* Tabs (tabs.js): a strip hanging under the top bar, only with two or more */
 #tabs { position: absolute; top: 100%; left: 0; right: 0; height: 36px; display: flex; align-items: flex-end; gap: 3px; padding: 3px 0 0 8px; background: var(--bar); border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x; scrollbar-width: none; }

@@ -8,7 +8,7 @@
 // `cur` = the tab on screen; `bib` = the Bible tab whose pages are loaded. With another kind of tab on screen, the last
 // Bible tab stays loaded underneath, so flipping between the two is instant.
 import { $, st, esc, on, emit, show, refName, toast } from './core.js';
-import { here, place, goPlace, scrollToY, setStacks } from './viewer.js';
+import { here, reading, place, goPlace, scrollToY, setStacks } from './viewer.js';
 import { nbById, useNotebook, readReturn } from './notebooks.js';
 import { trById } from './translations.js';
 import { sermons, sermonsReady, sermonList, openSermon, newSermon, dropBlank, tabHook } from './sermons.js';
@@ -157,7 +157,7 @@ export function addView(p, v, from) {
   if (has) { show(p, false); return select(has.id); }
   const el = $('#' + VIEWS[p].el), t = { id: newId(), k: 'v', p, v: v || VIEWS[p].get() };
   if (from) t.y = scrolls(VIEWS[p]);
-  if (p === 'study') t.st = { ...studyState(), ...(from ? {} : { f: here() || studyState().f }), o: true, u: false };
+  if (p === 'study') t.st = { ...studyState(), ...(from ? {} : { f: reading() || studyState().f }), o: true, u: false };
   tabs.splice(tabs.findIndex(x => x.id === cur) + 1, 0, t);
   return queue(async () => {
     if (from && document.fullscreenElement === el) await document.exitFullscreen().catch(() => { });
@@ -330,7 +330,7 @@ menu.onclick = e => {
   else { const s = sermons.find(x => x.id === b.dataset.s); if (s) addSermon(s); }
 };
 async function newView(p) {
-  const h = here() || { b: st.b, c: st.c, v: 1 };
+  const h = reading() || { b: st.b, c: st.c, v: 1 };
   if (p === 'gp') addView(p, { i: await synopsisAt(h.b, h.c, h.v).catch(() => 0) });
   else if (p === 'cmp') addView(p, { p: [{ b: h.b, c: h.c, v: h.v }] });
   else addView(p);

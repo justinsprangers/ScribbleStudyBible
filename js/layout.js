@@ -4,6 +4,8 @@
 //   ib.stCompact  '1' (default): Study header in two short rows (tabs scroll sideways, icon-only buttons)
 //   ib.stW, ib.stH  Study panel width (px, beside the page) / height (share of the screen, at the bottom),
 //                 set by dragging its edge (#stGrip); removed = default size
+//   ib.noteW, ib.noteH  the same for a sticky note or sermon beside the page (#ntGrip); ib.bothH, ib.bothW = Study's
+//                 share when both are open (#ntSplit, between them)
 //   ib.palette    'bar' (default) | 'auto' | 'left' | 'right': pen tools in the top bar or docked in a strip
 //                 (#floatTools); 'auto' = the side away from your writing hand (ib.hand), so your hand doesn't cover it
 //   ib.fitText    '1': with the margin hidden, the text column fills the width (no size cap; viewer.layout)
@@ -19,6 +21,9 @@ const set = (k, v) => v == null || v === '' ? localStorage.removeItem('ib.' + k)
 const cl = document.body.classList, root = document.documentElement;
 const simple = () => cl.contains('simple');
 
+// Note panel sizes: setting, body class has-<setting>, CSS variable, unit.
+const NOTE = [['noteW', 0, '--ntW', 'px'], ['noteH', 0, '--ntH', 'vh'], ['bothH', 0, '--bothH', 'vh'], ['bothW', 0, '--bothS', 'vw']];
+
 // ---- apply everything from localStorage
 function apply() {
   cl.toggle('onerow', get('barRow') !== 'wrap');
@@ -29,6 +34,7 @@ function apply() {
   const w = +get('stW'), h = +get('stH');
   w ? root.style.setProperty('--stW', Math.min(w, innerWidth - 280) + 'px') : root.style.removeProperty('--stW');
   h ? root.style.setProperty('--stH', h * 100 + 'vh') : root.style.removeProperty('--stH');
+  for (const [k, , v, unit] of NOTE) { const x = +get(k); x ? root.style.setProperty(v, x + unit) : root.style.removeProperty(v); cl.toggle('has-' + k, !!x); }
   placeTools();
   fitBar();
   syncControls();
@@ -113,6 +119,38 @@ new MutationObserver(() => { if (simple() !== wasSimple) { wasSimple = simple();
   grip.ondblclick = () => { set('stW'); set('stH'); apply(); };
 }
 
+// ---- the same for the note panel (sticky note or sermon): its edge toward the page, and with Study open too, the
+// line between the two. Then Study's own edge moves both, since they share it.
+const sharing = () => !simple() && ((cl.contains('docked') && cl.contains('notedock')) || (cl.contains('docked-bottom') && cl.contains('notedock-bottom')));
+{
+  const clamp = (v, a, b) => Math.round(Math.min(b, Math.max(a, v)) * 10) / 10;
+  const EDGE = { side: e => ['noteW', Math.round(clamp(innerWidth - e.clientX, 280, innerWidth - 280))], bottom: e => ['noteH', clamp((1 - e.clientY / innerHeight) * 100, 20, 80)] };
+  const SPLIT = { side: e => ['bothH', clamp((1 - e.clientY / innerHeight) * 100, 15, 75)], bottom: e => ['bothW', clamp((1 - e.clientX / innerWidth) * 100, 25, 75)] };
+  const wire = (grip, pick, only = () => true) => {
+    let on = false, last = null, raf = 0;
+    grip.addEventListener('pointerdown', e => {
+      if (!only()) return;
+      e.preventDefault(); e.stopImmediatePropagation(); try { grip.setPointerCapture(e.pointerId); } catch (x) {}
+      on = true; last = null;
+    }, true);
+    grip.addEventListener('pointermove', e => {
+      if (!on) return;
+      last = pick[cl.contains('notedock') ? 'side' : 'bottom'](e);
+      const [k, v] = last, n = NOTE.find(x => x[0] === k);
+      root.style.setProperty(n[2], v + n[3]); cl.add('has-' + k);
+      if (k === 'noteW') document.body.style.setProperty('--noteW', v + 'px');   // the page's edge follows (notes.js sets it otherwise)
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(() => emit('resized'));
+    });
+    const end = () => { if (!on) return; on = false; if (last) set(last[0], last[1]); emit('resized'); };
+    grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+    grip.addEventListener('dblclick', () => { if (!only()) return; for (const k of new Set(Object.values(pick).map(f => f({ clientX: 0, clientY: 0 })[0]))) set(k); apply(); dispatchEvent(new Event('resize')); });
+  };
+  const add = (id, title, el) => { const g = document.createElement('div'); g.id = id; g.className = 'ntgrip'; g.title = title; $(el).append(g); return g; };
+  wire(add('ntGrip', 'Drag to resize the panel (double-tap: default size)', '#note'), EDGE);
+  wire(add('ntSplit', 'Drag to share the space between the note and Study (double-tap: default)', '#study'), SPLIT);   // on Study, which lies above the note
+  wire($('#stGrip'), EDGE, sharing);
+}
+
 // ---- top bar Layout button: the options below as a small menu (phone: only the ones that apply there)
 {
   const menu = document.createElement('div');
@@ -155,7 +193,7 @@ for (const [k, [sel]] of Object.entries(CTRL)) {
   el.onchange = () => { set(k, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value); apply(); };
 }
 $('#hand').addEventListener('change', () => placeTools());   // 'auto' follows your writing hand
-$('#lyResetSize').onclick = () => { set('stW'); set('stH'); apply(); toast('Study panel back to its default size'); };
+$('#lyResetSize').onclick = () => { for (const k of ['stW', 'stH', ...NOTE.map(n => n[0])]) set(k); apply(); dispatchEvent(new Event('resize')); toast('Panels back to their default sizes'); };
 
 apply();
 requestAnimationFrame(fitBar);

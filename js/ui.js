@@ -531,7 +531,7 @@ const isChapter = k => !k.startsWith('_');
 function eachColored(rec, fn) {
   for (const s of rec.strokes || []) fn(s, s.t === 'hl' ? 'hl' : 'pen');
   for (const t of rec.texts || []) fn(t, 'pen');
-  for (const n of rec.notes || []) for (const s of n.s || []) fn(s, s.t === 'hl' ? 'hl' : 'pen');
+  for (const n of rec.notes || []) { fn(n, 'hl'); for (const s of n.s || []) fn(s, s.t === 'hl' ? 'hl' : 'pen'); }   // a note's own color is a highlighter color
 }
 async function scanColors() {
   const out = $('#keyOther'); out.innerHTML = '<p class="fine">Looking through your notes…</p>';

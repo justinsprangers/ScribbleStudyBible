@@ -1,17 +1,21 @@
 // Sticky notes: a small icon on the page that opens a side panel with typed text and a handwriting area.
-// A note: {id, x, y, z, a (verse anchor), t (typed text), s (strokes, in note units), h (drawing height)}.
+// A note: {id, x, y, z, a (verse anchor), t (typed text), s (strokes, in note units), h (drawing height), c (color, none = classic yellow)}.
 // The drawing area is NOTE_W units wide and scaled to the panel, so it looks the same on any screen.
-import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneAt, zoneOf, emit, on, els, refName, show, ask, penButton } from './core.js';
+import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneAt, zoneOf, emit, on, els, refName, show, ask, esc, penButton, HL_COLORS } from './core.js';
 import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, tinyHl } from './geometry.js';
 import { toTrash } from './trash.js';
+import { marks } from './marks.js';
 import { pressureOf, penWidth } from './pen.js';
 
 export const ICON = 40;                  // icon size, page units
 const NOTE_W = 600, MORE = 400;
 const iconEls = new WeakMap();
-export const plainNote = n => ({ id: n.id, x: n.x, y: n.y, z: n.z, a: n.a, t: n.t, s: n.s, h: n.h });
+export const plainNote = n => ({ id: n.id, x: n.x, y: n.y, z: n.z, a: n.a, t: n.t, s: n.s, h: n.h, ...(n.c ? { c: n.c } : {}) });
 const isEmpty = n => !n.t.trim() && !n.s.length;
 
+// The icon in the note's color: the outline, fold and lines are darker shades of it.
+const shade = (c, k) => { let h = c.slice(1); if (h.length === 3) h = [...h].map(x => x + x).join(''); return '#' + [0, 2, 4].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join(''); };
+const iconSvg = c => c ? ICON_SVG.replace('#f7d66b', c).replace('#e5bf48', shade(c, 0.88)).replaceAll('#b8932b', shade(c, 0.6)).replace('#a07f24', shade(c, 0.5)) : ICON_SVG;
 const ICON_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 4h32v22L26 36H4Z" fill="#f7d66b" stroke="#b8932b" stroke-width="2" stroke-linejoin="round"/><path d="M36 26H26v10" fill="#e5bf48" stroke="#b8932b" stroke-width="2" stroke-linejoin="round"/><path d="M10 13h20M10 19h20M10 25h11" stroke="#a07f24" stroke-width="2" stroke-linecap="round" class="lines"/></svg>`;
 
 // Note tool: tap the page to put a note there, then it opens.
@@ -29,34 +33,40 @@ export function noteTap(page, x, y) {
 export function addNoteEl(page, n) {
   const el = document.createElement('div');
   el.className = 'sticky';
-  el.innerHTML = ICON_SVG;
+  el.innerHTML = iconSvg(n.c);
   iconEls.set(n, el);
   page.noteL.append(el);
   placeNote(page, n);
   updateIcon(n);
-  // Tap opens it. With the note tool, dragging moves it.
+  // Tap opens it. Dragging moves it: pen or mouse right away, a finger after holding still for a moment (a finger
+  // passing over a note is usually scrolling), or right away with the note tool.
   el.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     e.preventDefault(); e.stopPropagation();
     el.setPointerCapture(e.pointerId);
     const sx = e.clientX, sy = e.clientY;
-    let moved = false, dx = 0, dy = 0;
+    let moved = false, dx = 0, dy = 0, free = !document.body.classList.contains('viewonly') && (e.pointerType !== 'touch' || st.tool === 'note');
+    const hold = free || document.body.classList.contains('viewonly') ? 0 : setTimeout(() => { free = true; el.classList.add('lift'); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {} }, 350);
     const mv = ev => {
-      if (st.tool !== 'note' || document.body.classList.contains('viewonly')) return;
+      if (!free) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) clearTimeout(hold); return; }
       dx = (ev.clientX - sx) / st.k; dy = (ev.clientY - sy) / st.k;
-      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
-      moved = true;
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+      moved = true; el.classList.add('lift');
       el.style.transform = `translate(${dx}px, ${dy}px)`;
     };
-    const up = () => {
+    const up = ev => {
+      clearTimeout(hold); el.classList.remove('lift');
       el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
       el.style.transform = '';
-      if (!moved) return openNote(page, n);
+      if (!moved) return !free && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10 ? undefined : openNote(page, n);
+      const at = () => ({ x: n.x, y: n.y, z: n.z, a: n.a }), was = at();
       const sxp = n.x + offX(zoneOf(n)) + dx, top = n.y + page.dyOf(n) + dy;
       const zb = zoneAt(page, sxp + ICON / 2, top + ICON / 2), z = zb === 'x' || n.z === 'x' || !st.contain ? zb : n.z, lim = st.contain ? ZONE[z] : [0, PAGE_W];
       n.z = z; n.x = r1(Math.min(Math.max(sxp - offX(z), lim[0]), lim[1] - ICON));
-      n.y = r1(Math.max(0, top)); n.a = page.anchorAt(n.y + ICON / 2);   // re-anchor where it was dropped
-      placeNote(page, n); page.changed(); page.fit();
+      n.y = r1(Math.min(Math.max(0, top), page.h - ICON - 4)); n.a = page.anchorAt(n.y + ICON / 2);   // re-anchor where it was dropped
+      const now = at(), put = p => { Object.assign(n, p); placeNote(page, n); titleOf(page, n); page.changed(); page.fit(); };
+      put(now);
+      emit('undoPush', { page, run: { undo: () => put(was), redo: () => put(now) } });
     };
     el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   });
@@ -79,6 +89,21 @@ export function removeNote(page, n) {
   const el = iconEls.get(n); if (el) el.remove();
   page.changed(); page.fit();
 }
+
+// ---- color: any of your highlighter colors, with the meaning you gave it (color key)
+function colorRow(page, n) {
+  const row = body.querySelector('.ncolors'); if (!row) return;
+  body.style.setProperty('--note', n.c || ''); body.classList.toggle('tinted', !!n.c);
+  const list = n.c && !HL_COLORS.includes(n.c) ? [...HL_COLORS, n.c] : HL_COLORS;   // keep showing a color that has left the palette
+  row.innerHTML = list.map(c => `<button class="ncol${c === n.c ? ' on' : ''}" data-c="${c}" style="background:${c}" title="${esc(marks.colors[c] || 'Color')}" aria-label="${esc(marks.colors[c] || 'Color')}" aria-pressed="${c === n.c}"></button>`).join('') + `<span class="fine">${esc((n.c && marks.colors[n.c]) || '')}</span>`;
+  row.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    if (b.dataset.c === n.c) delete n.c; else n.c = b.dataset.c;      // tap the picked one again: back to plain
+    const el = iconEls.get(n); if (el) el.innerHTML = iconSvg(n.c);
+    page.changed(); colorRow(page, n);
+  });
+}
+on('marks', () => { if (open && !open.opt.head) colorRow(open.page, open.n); });
+function titleOf(page, n) { if (open && open.n === n) $('#noteTitle').textContent = `Note · ${refName(page.b, page.c)}${n.a ? ':' + n.a.v : ''}`; }
 
 // ---- the note panel
 let open = null;                         // { page, n, target, svg }
@@ -126,7 +151,7 @@ export function openNote(page, n, opt = {}) {
   $('#noteTab').innerHTML = opt.tab ? '◨<span>To side</span>' : '⧉<span>To tab</span>';
   $('#noteTab').title = opt.tab ? 'Show this beside the Bible instead of in its own tab' : 'Open in its own full-screen tab, to flip between it and the Bible';
   panel.classList.toggle('sermon', !!opt.head); $('#noteDel').hidden = false;
-  body.innerHTML = `${opt.head ? '<div class="shead"></div>' : ''}<textarea class="ntext" placeholder="Type here…" spellcheck="true"></textarea>
+  body.innerHTML = `${opt.head ? '<div class="shead"></div>' : '<div class="ncolors" role="group" aria-label="Note color"></div>'}<textarea class="ntext" placeholder="Type here…" spellcheck="true"></textarea>
     <div class="nink"><svg class="nsvg" width="${NOTE_W}" height="${n.h}" viewBox="0 0 ${NOTE_W} ${n.h}"><g class="nhl"></g><g class="npen"></g></svg></div>
     <button class="nmore">More space ↓</button>`;
   const ta = body.querySelector('.ntext'), svg = body.querySelector('.nsvg');
@@ -140,7 +165,8 @@ export function openNote(page, n, opt = {}) {
     changed() { page.changed(); updateIcon(n); },
   };
   open = { page, n, target, svg, opt };
-  if (opt.head) opt.head(body.querySelector('.shead'));
+  body.classList.remove('tinted');
+  if (opt.head) opt.head(body.querySelector('.shead')); else colorRow(page, n);
   for (const s of n.s) target.addStrokeEl(s);
   ta.value = n.t;
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(70, ta.scrollHeight) + 'px'; };

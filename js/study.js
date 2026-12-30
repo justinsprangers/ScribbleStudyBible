@@ -6,7 +6,7 @@
 //   Gospels    the same event in Matthew, Mark, Luke and John (parallels.js)
 //   Cross-refs OpenBible.info cross-references for the focus verse (texts/xref/), most votes first
 import { $, B, st, esc, on, emit, refName, show, marginHidden } from './core.js';
-import { open, here, scroller, pageFor } from './viewer.js';
+import { open, reading, scroller, pageFor } from './viewer.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
 import { viaHtml } from './apibible.js';
@@ -39,7 +39,7 @@ export function openStudy(t) {
   emit('studyOpen');
   if (localStorage.getItem('ib.stFull') === '1' && !panel.classList.contains('full') && $('#note').hidden) setFull(true);
   dock();
-  if (!focus) focus = here();
+  if (!focus) focus = reading();
   render(true);
 }
 // Computer mode opens Study at start-up (main.js) unless you closed it last time (ib.stShut).
@@ -106,7 +106,7 @@ function setFull(f) {
 }
 $('#stFull').onclick = () => inTab() ? emit('studyToSide') : setFull(!panel.classList.contains('full'));
 // ⇆ side by side: the verse you're on at the left; the right keeps whatever it showed last time.
-$('#stCmp').onclick = () => { if (panel.classList.contains('full') && !inTab()) setFull(false); openCompare({ ...(focus || here()) }); };
+$('#stCmp').onclick = () => { if (panel.classList.contains('full') && !inTab()) setFull(false); openCompare({ ...(focus || reading()) }); };
 // Leaving the browser's full screen (Esc, back gesture) leaves the full view too; closing the panel exits both.
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && panel.classList.contains('full') && !inTab()) setFull(false); });
 new MutationObserver(() => {
@@ -138,7 +138,7 @@ export function putStudy(s, own) {
 }
 // After the tab's chapter is loaded.
 export function studySettle(tapped) {
-  if (!focus || !pageFor(focus.b, focus.c)) setFocus(here());
+  if (!focus || !pageFor(focus.b, focus.c)) setFocus(reading());
   else if (tapped) pinned = scroller.scrollTop;
 }
 // The toolbar's NIV button opens Parallel with the NIV turned on.
@@ -172,7 +172,7 @@ scroller.addEventListener('scroll', () => {
     if (inTab()) return;
     if (pinned != null && Math.abs(scroller.scrollTop - pinned) < scroller.clientHeight) return;
     pinned = null;
-    setFocus(here());
+    setFocus(reading());
   }, 200);
 });
 // Tapping a verse number on the page.
@@ -194,7 +194,7 @@ function verseCount(b, c) {          // {v: true} for verses in the BSB chapter
 
 // ---- rendering
 async function render(force) {
-  if (!focus) focus = here();
+  if (!focus) focus = reading();
   if (!focus) return;
   $('#stRef').textContent = `${refName(focus.b, focus.c)}:${focus.v}`;
   renderTagBar($('#stTags'), focus);

@@ -119,6 +119,10 @@ const asyncTests = [
     const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
+  ['Study', 'follows the middle of the screen, sliding to the edge at the start and end of the Bible', async () => {
+    const { readLine } = await import('./readline.js');
+    return readLine(5000, 800, 20000) === 400 && readLine(0, 800, 20000) === 100 && readLine(150, 800, 20000) === 250 && readLine(20000, 800, 20000) === 700;
+  }],
   ['Lasso', 'a loop that leaves over one side and comes back over another goes around the corner', async () => {
     const { edgeOf, around } = await import('./geometry.js');
     return edgeOf(990, 300, 1000, 800) === 'right' && edgeOf(500, -4, 1000, 800) === 'top' && edgeOf(500, 400, 1000, 800) === null
