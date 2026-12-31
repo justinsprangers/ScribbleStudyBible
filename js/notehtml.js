@@ -6,7 +6,12 @@ const tidy = s => s.replace(/\s+/g, ' ').replace(/ (<\/(?:span|i)>)/g, '$1 ').tr
 const put = (notes, v, h) => { if (h) (notes[v || 1] ||= []).push(h); };      // a note on a psalm's title goes with verse 1
 
 // One note element (USFM classes) -> html with only <i>. fr = its own "3:16" label (dropped); fq/fqa/fk/it = quoted words.
+// A note that only lists references (the CSB sends its cross-references as footnotes) gives '': Scribble has its own.
 export function noteHtml(el) {
+  if (el.querySelector('.xt')) {
+    const c = el.cloneNode(true); c.querySelectorAll('.xt, .fr, .xo').forEach(x => x.remove());
+    if (!/[a-z]/i.test(c.textContent)) return '';
+  }
   const walk = n => [...n.childNodes].map(x => {
     if (x.nodeType === 3) return esc(x.textContent);
     if (x.nodeType !== 1) return '';
@@ -45,27 +50,27 @@ export function parseYv(html) {
 }
 
 // API.Bible: plain text with [3] before each verse, or (when notes were asked for) html with
-// <span class="v" data-number="3"> and <span class="f"> notes. Verses come back as plain text either way.
+// <span class="v" data-number="3"> and <span class="f"> notes. Verses come back as plain text either way (LORD in capitals, as the plain text has it).
 const numbered = text => { const verses = {}, parts = text.split(/\[(\d+)\]/); for (let i = 1; i < parts.length; i += 2) verses[+parts[i]] = parts[i + 1].replace(/\s+/g, ' ').trim(); return verses; };
 export function parseApi(content) {
   if (!/<span[^>]*class="v"/.test(content)) return { verses: numbered(content), notes: {} };
   const doc = new DOMParser().parseFromString(content, 'text/html'), verses = {}, notes = {};
   let v = 0;
   const add = s => { if (v) verses[v] = (verses[v] || '') + s; };
-  const walk = node => {
+  const walk = (node, caps) => {
     for (const n of node.childNodes) {
-      if (n.nodeType === 3) { add(n.textContent); continue; }
+      if (n.nodeType === 3) { add(caps ? n.textContent.toUpperCase() : n.textContent); continue; }
       if (n.nodeType !== 1) continue;
       const cl = n.classList;
       if (cl.contains('v')) { v = parseInt(n.dataset.number || n.textContent, 10) || v; continue; }
       if (isNote(cl)) { put(notes, v, noteHtml(n)); continue; }
-      if (isRef(cl)) continue;
+      if (isRef(cl) || (cl.contains('sup') && /^[\s,]*$/.test(n.textContent))) continue;      // the comma between two note marks
       const block = /^(P|DIV|TR|TD|TH|LI|BR)$/.test(n.tagName);
-      if (block) add(' '); walk(n); if (block) add(' ');
+      if (block) add(' '); walk(n, caps || cl.contains('nd') || cl.contains('sc')); if (block) add(' ');
     }
   };
   walk(doc.body);
-  for (const k of Object.keys(verses)) verses[k] = verses[k].replace(/\s+/g, ' ').trim();
+  for (const k of Object.keys(verses)) verses[k] = verses[k].replace(/\s+/g, ' ').replace(/ \)/g, ')').trim();   // a note before ")" leaves a space
   return { verses, notes };
 }
 
@@ -75,6 +80,6 @@ export function parseEsv(text) {
   if (!rest.length) return { verses: numbered(body), notes };
   for (const m of rest.join('\n').matchAll(/\((\d+)\)\s+(?:\d+:\d+(?:[-–]\d+)?\s+)?([\s\S]*?)(?=\n\s*\(\d+\)\s|$)/g)) list[m[1]] = tidy(esc(m[2])).replace(/\*([^*]+)\*/g, '<i>$1</i>');
   const verses = numbered(body);
-  for (const v of Object.keys(verses)) verses[v] = verses[v].replace(/\s?\((\d+)\)/g, (m, n) => { if (!list[n]) return m; put(notes, v, list[n]); return ''; });
+  for (const v of Object.keys(verses)) verses[v] = verses[v].replace(/\s?\((\d+)\)/g, (m, n) => { if (!list[n]) return m; put(notes, v, list[n]); return ''; }).trim();
   return { verses, notes };
 }
