@@ -119,6 +119,12 @@ const asyncTests = [
     const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
+  ['Commentary', 'finds who comments on a verse: exact notes, passage notes and the nearest one', async () => {
+    const { noteFor, COMMENTARIES, KINDS } = await import('./commlist.js'), l = [1, 90, 14, 300, 20, 10];
+    const a = noteFor(l, 16), b = noteFor(l, 16, 'passage'), c = noteFor(l, 14, 'spot');
+    return a.near && a.from === 14 && !b.near && b.from === 14 && b.to === 19 && !c.near && c.words === 300 && noteFor([], 3) === null
+      && COMMENTARIES.every(x => KINDS[x.kind] && x.view && x.style && x.covers && x.good && x.mind);
+  }],
   ['Footnotes', 'online Bibles: notes are split off and the verse text is the same without them', async () => {
     const { parseYv, parseApi, parseEsv } = await import('./notehtml.js'), J = JSON.stringify;
     const yv = n => `<div class="p"><span class="yv-v" v="1"></span><span class="yv-vlbl">1</span>One <span class="wj">two${n ? '<span class="yv-n f"><span class="fr">3:1 </span><span class="ft">Or </span><span class="fqa">deux</span></span>' : ''} three.</span></div><div class="q1"><span class="yv-v" v="2"></span><span class="yv-vlbl">2</span>Four</div>`;

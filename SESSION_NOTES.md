@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v143 also (2026-12-31, user): commentary picker lists who comments on the verse, with label, tradition, good-for and length; coverage table by Bible section. The local Tyndale file for Jude held Judges (fixed at the source, re-downloaded; online readers were fine).
 - v143 (2026-12-31, committed, **not pushed**): footnotes open in a card on the page; dots and notes for the online translations. The new `worker/worker.js` is deployed (2026-12-31). Checked with real chapters: verse text identical with and without notes for all 12 online Bibles. The sources send no notes for the NKJV, NIrV, LSV and Geneva. The CSB's cross-references come as footnotes and are dropped.
 - v142 (2026-12-30, live): sticky notes move by dragging (finger: hold first) and take a highlighter color; the note panel resizes, also when shared with Study; Study follows the verse in the middle of the screen (`reading()`), or the one just jumped to. Tested with simulated pen and touch; on the tablet check that writing near a note doesn't drag it.
 - v141 (2026-12-29, live): the picture button moved from the toolbar into ⋯ More (user never used it).

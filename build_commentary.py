@@ -6,8 +6,12 @@ Writes texts/comm/<id>/<BOOK>.json: one entry per chapter, {"i": introduction, "
 (null for a chapter with no notes). Books already written are skipped, so you can stop and re-run.
 Run:  python build_commentary.py            (all; takes a while: ~20,000 small requests)
       python build_commentary.py matthew-henry jamieson-fausset-brown   (just these)
+      python build_commentary.py --index    (only rebuild texts/commx from the files in texts/comm; also done after a download)
+texts/commx (in the repo) says who comments on what: <BOOK>.json = per chapter {id: [verse, words, verse, words, ...]},
+summary.json = {id: [% of chapters with notes in Law, History, Poetry, Prophets, Gospels, Acts, Letters, Revelation]}.
 """
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -83,5 +87,30 @@ def main(ids):
         print(f"{cid}: {len(books)} books ({done} new), {size / 1e6:.1f} MB", flush=True)
 
 
+def build_index():
+    src = (Path(__file__).parent / "bible.js").read_text(encoding="utf-8")
+    codes = re.findall(r'"code":"([1-3A-Z]{3})"', src)
+    out = OUT.parent / "commx"
+    out.mkdir(exist_ok=True)
+    ends, sums, chapters = [4, 16, 21, 38, 42, 43, 64, 65], {i: [0] * 8 for i in IDS}, [0] * 8
+    for b, code in enumerate(codes):
+        sec = next(k for k, z in enumerate(ends) if b <= z)
+        book = {}
+        for i in IDS:
+            f = OUT / i / f"{code}.json"
+            for c, ch in enumerate(json.loads(f.read_text(encoding="utf-8")) if f.exists() else []):
+                if ch and (ch.get("v") or ch.get("i")):      # only a chapter introduction = verse 0
+                    vs = sorted((int(v), len(t.split())) for v, t in (ch.get("v") or {0: ch["i"]}).items())
+                    book.setdefault(c, {})[i] = [x for p in vs for x in p]
+                    sums[i][sec] += 1
+        n = max(book) + 1 if book else 0
+        chapters[sec] += n
+        (out / f"{code}.json").write_text(json.dumps([book.get(c) for c in range(n)], separators=(",", ":")), encoding="utf-8")
+    (out / "summary.json").write_text(json.dumps({i: [round(100 * x / chapters[k]) for k, x in enumerate(s)] for i, s in sums.items()}, separators=(",", ":")), encoding="utf-8")
+    print("texts/commx written")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1:] or IDS)
+    if sys.argv[1:] != ["--index"]:
+        main(sys.argv[1:] or IDS)
+    build_index()

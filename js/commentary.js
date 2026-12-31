@@ -1,31 +1,11 @@
 // Commentary tab: public-domain commentaries (local texts/comm/ files, or live from bible.helloao.org).
 // Each has a short background (who wrote it, from what tradition, how it's regarded) so you know
 // what perspective you're reading. The whole chapter's notes are shown; the note covering the
-// verse you're on is marked and scrolled to.
+// verse you're on is marked and scrolled to. The picker lists who comments on your verse first, from an index of
+// every note (texts/commx, build_commentary.py --index), with quick facts for each (commlist.js).
 import { B, esc, refName } from './core.js';
-
-export const COMMENTARIES = [
-  { id: 'matthew-henry', name: 'Matthew Henry', when: '1708–1710', about: `<b>Matthew Henry</b> (1662–1714), English Nonconformist (Presbyterian) minister. Devotional and practical: it explains the text and then draws out lessons for life and prayer, in the Reformed/Puritan tradition. He died after reaching Acts; Romans–Revelation were finished by other ministers from his notes. One of the most widely read commentaries in English, loved by preachers (Whitefield and Spurgeon praised it); valued more for application than for technical scholarship.` },
-  { id: 'jamieson-fausset-brown', name: 'Jamieson-Fausset-Brown', when: '1871', about: `<b>Robert Jamieson, A. R. Fausset and David Brown</b>, Scottish and Irish Protestant scholars (Church of Scotland, Church of Ireland, Free Church of Scotland). Concise, verse-by-verse notes on wording, history and meaning, from a conservative evangelical viewpoint. Long regarded as a reliable compact commentary; some historical and textual details are dated.` },
-  { id: 'adam-clarke', name: 'Adam Clarke', when: '1810–1826', about: `<b>Adam Clarke</b> (1762–1832), British Methodist preacher and scholar. Very learned for its day (languages, history, science). Wesleyan-Arminian theology (on election, free will and holiness), and some views of his own that most readers don't share (e.g. that the serpent of Genesis 3 was an ape-like animal; he also rejected the "eternal sonship" of Christ while affirming his full deity). Respected, especially in Methodist and Holiness churches.` },
-  { id: 'john-gill', name: 'John Gill', when: '1746–1763', about: `<b>John Gill</b> (1697–1771), English Particular (Calvinistic) Baptist pastor. A very long, thorough exposition of the whole Bible, with unusual use of Jewish and rabbinic sources. Strongly Calvinist; often called hyper-Calvinist (a label that's debated). Admired for learning and detail; critics find it heavily systematic and sometimes over-spiritualizing.` },
-  { id: 'barnes', name: 'Albert Barnes', when: '1832–1851', about: `<b>Albert Barnes</b> (1798–1870), American (New School) Presbyterian pastor. New Testament notes written for Sunday-school teachers and families: clear, practical, moderately Calvinist. Very widely used in the 1800s and still valued for clarity.` },
-  { id: 'john-calvin', name: 'John Calvin', when: '1540–1564', about: `<b>John Calvin</b> (1509–1564), Reformer in Geneva and the leading figure of Reformed theology. Commentaries on most books (not Revelation and some of the Old Testament). Plain, grammatical-historical exegesis that avoids allegory. Respected as an interpreter well beyond Reformed churches, though readers differ with his views on predestination, the sacraments and church order.` },
-  { id: 'keil-delitzsch', name: 'Keil & Delitzsch', when: '1861–1875', about: `<b>C. F. Keil and Franz Delitzsch</b>, German Lutheran Old Testament scholars. Old Testament only. Technical and based on the Hebrew, written as a conservative answer to the higher criticism of their time. Still treated as a standard conservative reference on the Old Testament, though dated in places on archaeology and language.` },
-  { id: 'tyndale', name: 'Tyndale Open Study Notes', when: '2017', about: `<b>Tyndale House Publishers</b>, released free under CC BY-SA 4.0 (adapted from the study notes of the NLT Study Bible, by a team of evangelical scholars). Modern, concise study-Bible notes that reflect current scholarship, history and archaeology from a broadly evangelical viewpoint. Text © Tyndale House Publishers, CC BY-SA 4.0.` },
-  { id: 'pnt', name: "People's New Testament", when: '1891', about: `<b>B. W. Johnson</b> (1833–1894), Restoration Movement (Disciples of Christ / Churches of Christ). Short notes for ordinary readers. Reflects Restoration convictions, e.g. baptism for the forgiveness of sins and New Testament church patterns.` },
-  { id: 'family', name: 'Family Bible Notes', when: 'c. 1850', about: `Brief devotional notes on the New Testament for family reading, published by the American Tract Society (usually credited to <b>Justin Edwards</b>, a Congregationalist minister). Simple and evangelical; not a scholarly work.` },
-  { id: 'burkitt', name: 'William Burkitt', when: '1700', about: `<b>William Burkitt</b> (1650–1703), Church of England vicar with Puritan sympathies. Expository notes on the New Testament: a paragraph of explanation, then practical observations. Popular in the 1700s; devotional rather than technical.` },
-  { id: 'abbott', name: 'Illustrated New Testament (Abbott)', when: '1870s', about: `Popular-level New Testament notes by the <b>Abbott</b> family of American Congregationalist writers (John S. C. Abbott and Jacob Abbott). Short explanations for general readers. Not widely cited today. (Authorship details here are from the SWORD module's description; not verified.)` },
-  { id: 'geneva', name: 'Geneva Bible notes', when: '1560/1599', about: `Notes from the <b>Geneva Bible</b>, made by English Protestant exiles in Calvin's Geneva. Strongly Reformed and often sharply anti-Catholic. The Bible of Shakespeare, the Puritans and the Pilgrims; King James disliked its notes, which is partly why the KJV was printed without any. Short and of real historical interest.` },
-  { id: 'scofield', name: 'Scofield Reference Notes', when: '1917', about: `<b>C. I. Scofield</b> (1843–1921), American Congregationalist pastor. The notes that spread <b>dispensationalism</b>: a sharp distinction between Israel and the church, a pre-tribulation rapture, and the "gap theory" of Genesis 1. Enormously influential in American fundamentalism and evangelicalism; covenant theologians, Catholics, Orthodox and many others reject its framework. Read it as one school's view.` },
-  { id: 'dtn', name: 'Darby translation notes', when: '1871–1890', about: `<b>John Nelson Darby</b> (1800–1882), a founder of the Plymouth Brethren and of dispensationalism. These are the footnotes to his own literal translation: mostly about wording and the Greek/Hebrew, with little theology.` },
-  { id: 'tfg', name: 'The Fourfold Gospel', when: '1914', about: `<b>J. W. McGarvey and Philip Y. Pendleton</b>, Restoration Movement scholars. The four Gospels woven into one narrative with comments (plus McGarvey on Acts). Careful and conservative; respected in its tradition.` },
-  { id: 'catena', name: 'Catena Aurea (Aquinas)', when: 'c. 1263', about: `<b>Thomas Aquinas</b> (1225–1274), Catholic theologian, gathered quotations from the Church Fathers (Greek and Latin) on each verse of the four Gospels. A window into how the early church read the Gospels; Catholic in outlook, and valued across traditions for its patristic sources. (English translation edited by John Henry Newman, 1841.)` },
-  { id: 'lightfoot', name: 'John Lightfoot', when: '1658–1674', about: `<b>John Lightfoot</b> (1602–1675), English Puritan and Hebrew scholar (member of the Westminster Assembly). Lights up the Gospels and a few other books from the Talmud and rabbinic writings. Specialized and pioneering; modern scholars use these sources more cautiously (many are later than the New Testament).` },
-  { id: 'luther', name: 'Martin Luther (selections)', when: '1500s', about: `<b>Martin Luther</b> (1483–1546), the German Reformer. Selected passages only, not a full commentary. Vivid and personal, centered on law and gospel and justification by faith alone.` },
-];
-export const commById = id => COMMENTARIES.find(c => c.id === id) || COMMENTARIES[0];
+import { loadBook } from './translations.js';
+import { COMMENTARIES, KINDS, ORDER, commById, noteFor } from './commlist.js';
 
 // Notes for one chapter: from the local book file (texts/comm/<id>/<BOOK>.json, made by
 // build_commentary.py and kept out of git because all of them are ~234 MB) when it's there,
@@ -59,16 +39,67 @@ async function commChapter(id, b, c) {
 }
 const paras = t => esc(t).split(/\n\s*\n/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 
+// ---- who comments on what. texts/commx/<BOOK>.json: per chapter {id: [verse, words, verse, words, ...]}
+// (verse 0 = only an introduction to the chapter);
+// texts/commx/summary.json: {id: [% of chapters with notes, per section of SECTIONS]}.
+const SECTIONS = ['Law', 'Hist', 'Poet', 'Proph', 'Gosp', 'Acts', 'Ltrs', 'Rev'];
+// -> {on: [...], near: [...], none: [...]} of {c, n}
+function whoComments(idx, v) {
+  const out = { on: [], near: [], none: [] };
+  for (const id of ORDER) {
+    const c = commById(id), list = idx && idx[id], n = list && list.length ? noteFor(list, v, c.notes) : null;
+    out[!n ? 'none' : n.near ? 'near' : 'on'].push({ c, n });
+  }
+  return out;
+}
+const chapterIndex = f => loadBook('commx', f.b).then(x => x[f.c] || {}).catch(() => null);
+const badge = c => `<span class="cbadge k-${c.kind}">${KINDS[c.kind][0]}</span>`;
+const size = w => w < 60 ? 'a line or two' : w < 250 ? 'short' : w < 900 ? 'medium' : 'long';
+let picking = false, cur = null;                          // cur = {el, f, on, id}: what's drawn now
+
+async function drawPicker() {
+  const { el, f, on, id } = cur, box = el.querySelector('.cpick'), idx = await chapterIndex(f);
+  if (!cur || cur.el !== el || !box.isConnected) return;
+  const w = idx ? whoComments(idx, f.v) : null, ref = `${refName(f.b, f.c)}:${f.v}`, cnt = el.querySelector('.ccount');
+  cnt.textContent = w ? `${w.on.length} of ${COMMENTARIES.length} comment on ${ref}` : '';
+  el.querySelector('#commBtn').setAttribute('aria-expanded', picking);
+  box.hidden = !picking;
+  if (!picking) return;
+  const row = ({ c, n }) => `<button class="crow${c.id === id ? ' on' : ''}" data-id="${c.id}"><span class="cr1"><b>${esc(c.name)}</b>${badge(c)}<i>${n ? (n.near ? (n.from ? `nearest: v. ${n.from}` : 'chapter overview') : `${size(n.words)}`) : ''}</i></span>` +
+    `<small>${esc(c.view)} · ${esc(c.style)} · ${c.when}</small><small><b>Good for</b> ${esc(c.good)}</small></button>`;
+  const group = (t, l) => l.length ? `<h4>${t}</h4>${l.map(row).join('')}` : '';
+  box.innerHTML = (w ? group(`On ${ref}`, w.on) + group(`Elsewhere in ${refName(f.b, f.c)}`, w.near) + (w.none.length ? `<details><summary>No notes on this chapter (${w.none.length})</summary>${w.none.map(row).join('')}</details>` : '')
+    : group('All commentaries (couldn\'t load what each one covers)', ORDER.map(i => ({ c: commById(i) })))) +
+    `<details class="cguide"><summary>Which ones cover which parts of the Bible</summary><div class="cgt"></div></details>` +
+    `<details><summary>What the labels mean</summary>${Object.keys(KINDS).map(k => `<p class="fine"><span class="cbadge k-${k}">${KINDS[k][0]}</span> ${KINDS[k][1]}</p>`).join('')}</details>`;
+  box.querySelectorAll('.crow').forEach(b => b.onclick = () => { picking = false; on.pick(b.dataset.id); });
+  box.querySelector('.cguide').ontoggle = async e => {
+    const out = e.target.querySelector('.cgt'); if (!e.target.open || out.innerHTML) return;
+    try {
+      const sum = await (await fetch('texts/commx/summary.json')).json(), here = sectionOf(f.b);
+      out.innerHTML = `<table><tr><th></th>${SECTIONS.map((s, i) => `<th${i === here ? ' class="here"' : ''}>${s}</th>`).join('')}</tr>` + ORDER.map(i => `<tr><td>${esc(commById(i).name)}</td>${sum[i].map((p, k) => `<td${k === here ? ' class="here"' : ''} title="${p}% of chapters">${p >= 90 ? '●' : p >= 10 ? '◐' : p ? '·' : ''}</td>`).join('')}</tr>`).join('') + '</table><p class="fine">● nearly every chapter &nbsp; ◐ some chapters &nbsp; · a few</p>';
+    } catch (err) { out.innerHTML = '<p class="fine">Couldn\'t load this. Try again when you\'re online.</p>'; }
+  };
+}
+const sectionOf = b => [4, 16, 21, 38, 42, 43, 64, 65].findIndex(z => b <= z);
+
 export async function renderCommentary(el, f, id, on) {
   const cm = commById(id);
-  const pick = `<select id="commPick">${COMMENTARIES.map(c => `<option value="${c.id}"${c.id === cm.id ? ' selected' : ''}>${esc(c.name)} (${c.when})</option>`).join('')}</select>`;
-  el.innerHTML = `<div class="commhead">${pick}</div><details class="cabout"><summary>About this commentary</summary>${cm.about}</details><div class="cbody"><p class="fine">Loading…</p></div>`;
-  el.querySelector('#commPick').onchange = e => on.pick(e.target.value);
+  cur = { el, f, on, id: cm.id };
+  el.innerHTML = `<button id="commBtn" class="commbtn" title="Choose a commentary"><span class="cr1"><b>${esc(cm.name)}</b>${badge(cm)}<i>Change ▾</i></span><small>${esc(cm.view)} · ${esc(cm.style)} · ${esc(cm.covers)}</small><small class="ccount"></small></button><div class="cpick" hidden></div>` +
+    `<details class="cabout"><summary>About this commentary</summary><p><b>Good for</b> ${esc(cm.good)}.<br><b>Keep in mind</b> ${esc(cm.mind)}.</p>${cm.about}</details><div class="cbody"><p class="fine">Loading…</p></div>`;
+  el.querySelector('#commBtn').onclick = () => { picking = !picking; drawPicker(); if (picking) el.scrollTop = 0; };
+  drawPicker();
   const body = el.querySelector('.cbody');
   let ch;
   try { ch = await commChapter(cm.id, f.b, f.c); }
   catch (e) { body.innerHTML = `<p class="fine">Couldn't load ${esc(cm.name)} for ${refName(f.b, f.c)}. You may be offline: on this device it loads online the first time you open each chapter, then works offline.</p>`; return; }
-  if (!ch) { body.innerHTML = `<p class="fine">${esc(cm.name)} has no notes on ${refName(f.b, f.c)}.</p>`; return; }
+  if (!ch) {
+    const idx = await chapterIndex(f), w = idx && whoComments(idx, f.v), l = w ? [...w.on, ...w.near].slice(0, 5) : [];
+    body.innerHTML = `<p class="fine">${esc(cm.name)} has no notes on ${refName(f.b, f.c)}.${l.length ? ' These do:' : ''}</p><div class="calt">${l.map(({ c }) => `<button class="mini" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`;
+    body.querySelectorAll('[data-id]').forEach(b => b.onclick = () => on.pick(b.dataset.id));
+    return;
+  }
   const keys = Object.keys(ch.v).map(Number).sort((a, b) => a - b);
   body.innerHTML = (ch.i ? `<details class="cintro"${keys.length ? '' : ' open'}><summary>Introduction to ${refName(f.b, f.c)}</summary>${paras(ch.i)}</details>` : '') +
     keys.map((v, i) => {
@@ -80,11 +111,12 @@ export async function renderCommentary(el, f, id, on) {
 }
 // Mark (and scroll to) the note that covers verse v.
 export function commFocus(el, v, scroll) {
+  if (cur && cur.el === el && cur.f.v !== v) { cur.f = { ...cur.f, v }; drawPicker(); }     // another verse: who comments on it
   let hit = null;
   for (const n of el.querySelectorAll('.cnote')) {
     const on = +n.dataset.v <= v && v <= +n.dataset.end;
     n.classList.toggle('here', on);
     if (on && !hit) hit = n;
   }
-  if (hit && scroll) el.scrollTop = hit.offsetTop - el.offsetTop - 8;
+  if (hit && scroll && !picking) el.scrollTop = hit.offsetTop - el.offsetTop - 8;
 }
