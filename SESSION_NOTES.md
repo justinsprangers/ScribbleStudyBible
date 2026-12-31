@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-31, v143 live on GitHub Pages)
+## Status (2026-12-31, v144 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- v144 (2026-12-31, committed, **not pushed**): favorite commentaries (`marks.commFavs`, synced, newest list wins); phone footnote taps fixed: tap movement is measured from the pointer (highlights snap to words, so a tiny roll looked like a stroke), the card survives a few px of scroll, bigger dots, no palm size limit on phones.
+- v144 (2026-12-31, live): favorite commentaries (`marks.commFavs`, synced, newest list wins); phone footnote taps fixed: tap movement is measured from the pointer (highlights snap to words, so a tiny roll looked like a stroke), the card survives a few px of scroll, bigger dots, no palm size limit on phones.
 - v143 also (2026-12-31, user): commentary picker lists who comments on the verse, with label, tradition, good-for and length; coverage table by Bible section. The local Tyndale file for Jude held Judges (fixed at the source, re-downloaded; online readers were fine).
 - v143 (2026-12-31, live): footnotes open in a card on the page; dots and notes for the online translations. The new `worker/worker.js` is deployed (2026-12-31). Checked with real chapters: verse text identical with and without notes for all 12 online Bibles. The sources send no notes for the NKJV, NIrV, LSV and Geneva. The CSB's cross-references come as footnotes and are dropped.
 - v142 (2026-12-30, live): sticky notes move by dragging (finger: hold first) and take a highlighter color; the note panel resizes, also when shared with Study; Study follows the verse in the middle of the screen (`reading()`), or the one just jumped to. Tested with simulated pen and touch; on the tablet check that writing near a note doesn't drag it.
