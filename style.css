@@ -1122,6 +1122,8 @@ body.onerow:not(.simple):not(.barwrap) #bar:has(#searchForm:focus-within) #tools
 .xrh .xrref { flex: 1; padding: 4px 10px; border: 0; font: 600 13px system-ui, sans-serif; color: var(--accent); min-height: 0; }
 .xrh .xrcmp { font-size: 12px; min-height: 28px; padding: 2px 8px; }
 .xrrow .xrbody { padding: 6px 10px; border: 0; }
+.xrh4 { margin: 14px 2px 2px; font: 600 14px/1.35 Georgia, serif; }
+.xrrow.fromnote { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); } .xrref small { font-weight: 400; opacity: .75; margin-left: 4px; }
 .xrrow .xr.here { background: var(--c-fdf3dc); }
 [data-density="compact"] .xrrow { margin: 5px 0; }
 [data-density="compact"] .xrrow .xrbody { padding: 3px 8px; }

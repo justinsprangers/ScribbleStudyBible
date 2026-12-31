@@ -4,7 +4,7 @@
 //   geometry.js  stroke shapes (SVG paths)
 //   page.js      one chapter page (text, ink layers, verse positions)
 //   textboxes.js typed text boxes
-//   footnotes.js a translation's footnotes in a card on the page (notehtml.js splits them from the online text)
+//   footnotes.js a translation's footnotes in a card on the page (notehtml.js splits them from the online text, noterefs.js links the passages in them)
 //   notes.js     sticky notes (icon on the page + panel with typing and handwriting)
 //   marks.js     bookmarks and ribbons
 //   mystuff.js   My Stuff drawer (bookmarks, notes list, history) and the Back button

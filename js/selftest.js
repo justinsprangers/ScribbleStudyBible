@@ -130,6 +130,20 @@ const asyncTests = [
     return a.near && a.from === 14 && !b.near && b.from === 14 && b.to === 19 && !c.near && c.words === 300 && noteFor([], 3) === null
       && COMMENTARIES.every(x => KINDS[x.kind] && x.view && x.style && x.covers && x.good && x.mind);
   }],
+  ['Footnotes', 'every passage in a note is linked, in each Bible\'s way of writing it', async () => {
+    const { linkNote, refsIn } = await import('./noterefs.js'), r = (h, b = 39, c = 3) => refsIn(linkNote(h, { b, c })).join(' ');
+    return r('Deut. 8:3') === '4.8.3' && r('Psalm 91:11,12') === '18.91.11 18.91.12' && r('Isa 9:1-2 (Greek version).') === '22.9.1-22.9.2'
+      && r('See 1 Sam. 3:4; 5:6 and 2 Kings 1:2') === '8.3.4 8.5.6 11.1.2' && r('also in verses 21 and 35.') === '39.4.21 39.4.35' && r('also in 1:11.') === '39.1.11'
+      && r('Cited in <a class="lref" data-r="43.3.25">Acts 3:25</a>; here') === '43.3.25' && r('Jude 14') === '64.1.14' && r('Psalms 32, 42') === '18.32.0 18.42.0'
+      && r('1,000 talents is 37.7 tons') === '' && r('Or 3 men; Hebrew 10 cubits') === '' && r('See 2 or 3 of them') === '';
+  }],
+  ['Footnotes', 'reference notes go to Cross-refs, notes about wording stay in Parallel', async () => {
+    const { linkNote, isRefNote, connects, covers } = await import('./noterefs.js'), t = h => isRefNote(linkNote(h, { b: 39, c: 3 }));
+    return ['Deut. 8:3', 'Cited in Acts 3:25; here and in verse 14', 'Isa 9:1-2 (Greek version).', 'See Hosea 2:23.'].every(t)
+      && !['Or <i>rest</i>', 'LXX (see also Genesis 10:3); Hebrew <i>Riphath</i>', 'Some manuscripts include the words of Luke 19:10.', 'That is, wise men', 'LXX; see Genesis 5:3'].some(t)
+      && connects(linkNote('Or <i>to play</i>; cited in 1 Corinthians 10:7', { b: 1, c: 31 })).join() === '45.10.7' && !connects(linkNote('LXX; see Genesis 5:3', { b: 1, c: 31 })).length
+      && connects(linkNote('Psalm 91:11,12', { b: 39, c: 3 })).join() === '18.91.11-18.91.12' && covers('18.91.11-18.91.12', '18.91.12') && !covers('18.91.11', '18.91.12');
+  }],
   ['Footnotes', 'online Bibles: notes are split off and the verse text is the same without them', async () => {
     const { parseYv, parseApi, parseEsv } = await import('./notehtml.js'), J = JSON.stringify;
     const yv = n => `<div class="p"><span class="yv-v" v="1"></span><span class="yv-vlbl">1</span>One <span class="wj">two${n ? '<span class="yv-n f"><span class="fr">3:1 </span><span class="ft">Or </span><span class="fqa">deux</span></span>' : ''} three.</span></div><div class="q1"><span class="yv-v" v="2"></span><span class="yv-vlbl">2</span>Four</div>`;

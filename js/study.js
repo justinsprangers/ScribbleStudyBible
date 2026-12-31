@@ -8,6 +8,7 @@
 import { $, B, st, esc, on, emit, refName, show, marginHidden } from './core.js';
 import { open, reading, scroller, pageFor } from './viewer.js';
 import { showNotes, wireRefs } from './footnotes.js';
+import { linkNote, connects, covers, isRefNote } from './noterefs.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
 import { viaHtml } from './apibible.js';
@@ -187,6 +188,13 @@ function stepVerse(d) {
   pinned = scroller.scrollTop;
   setFocus({ ...focus, v: Math.min(Math.max(1, focus.v + d), n) });
 }
+// Tapping a passage in a footnote: Cross-refs opens for the note's verse with that passage on top. The page stays put.
+let tapped = null;                       // {b, c, v, r: 'b.c.v', from: Bible id}
+on('noteRef', f => {
+  pinned = scroller.scrollTop; tapped = f; focus = { b: f.b, c: f.c, v: f.v };
+  setTab('xref', false);
+  if (!isOpen()) openStudy(); else render(true);
+});
 const counts = new Map();
 function verseCount(b, c) {          // {v: true} for verses in the BSB chapter
   const k = b + '.' + c;
@@ -231,7 +239,7 @@ on('wordStudy', f => {
   setTab('words', false);
   if (!isOpen()) openStudy(); else render(true);
 });
-on('notebook', () => { if (isOpen() && tab === 'gp') render(true); });
+on('notebook', () => { if (isOpen() && (tab === 'gp' || tab === 'xref')) render(true); });
 
 async function renderWords(key) {
   try {
@@ -253,6 +261,13 @@ on('wordTap', async f => {
   if (!isOpen()) openStudy(); else render(true);
 });
 
+// A Bible's own footnotes for a chapter, every passage in them linked: {v: [html]}. Notes that only point to other
+// passages show in Cross-refs; the ones about wording or manuscripts show in Parallel.
+async function notesOf(id, b, c) {
+  const n = id === 'bsb' ? await loadBook('fn', b).then(f => f[c] || {}).catch(() => ({})) : (await chapterVerses(id, b, c)).notes || {}, out = {};
+  for (const v of Object.keys(n)) out[v] = n[v].map(h => linkNote(h, { b, c }));
+  return out;
+}
 async function renderParallel(key) {
   const { b, c } = focus;
   // One row of chips (the ones you picked first) unless expanded with "More" (ib.parMore).
@@ -277,29 +292,26 @@ async function renderParallel(key) {
   });
   if (!trs.length) { body.querySelector('.par').innerHTML = '<p class="fine">Pick one or more translations above.</p>'; return; }
   const data = {}, own = {}, notes = [];
-  const fnp = loadBook('fn', b).then(f => f[c] || {}).catch(() => ({}));
   await Promise.all(trs.map(async id => {
     const t = translations().find(x => x.id === id);
     if (!t) return;
     try {
       const r = await chapterVerses(id, b, c);
-      data[id] = r.verses; own[id] = r.notes || {};
+      data[id] = r.verses; own[id] = await notesOf(id, b, c);
       if (r.notice) notes.push(`<p class="fine">${r.notice}</p>`);
       if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} Shown live; not saved.</p>`);
     } catch (e) {
       notes.push(`<p class="fine">${t.src === 'local' ? `Couldn't load the ${t.name} (each book downloads the first time you open it).` : esc(e.message)}</p>`);
     }
   }));
-  const fn = await fnp;
   if (shown !== key || !body.querySelector('.par')) return;                     // moved on while loading
   const vs = Object.keys(verseCount(b, c)).map(Number);
   const get = (id, v) => (data[id] || {})[v] || '';
   const one = trs.length === 1;
   body.querySelector('.par').innerHTML = `<h3>${refName(b, c)}</h3>` + vs.map(v => `<div class="pv${one ? ' one' : ''}" data-v="${v}"><button class="pvn" data-v="${v}" title="Focus this verse">${refName(b, c)}:${v}</button>` +
     trs.map((id, j) => { const t = get(id, v); return t ? `<div class="pl" ${textAttrs(id, b)}>${one ? '' : `<span class="trl trc${j % 4}">${(translations().find(x => x.id === id) || {}).name || id}</span>`}<span class="pt">${t}</span></div>` : ''; }).join('') +
-    trs.flatMap(id => ((own[id] || {})[v] || []).map(h => `<div class="pfn"><span class="trl">${esc((translations().find(x => x.id === id) || {}).name || id)} note</span><span class="pt">${h}</span></div>`)).join('') +
-    (fn[v] || []).map(h => `<div class="pfn"><span class="trl">BSB note</span><span class="pt">${h}</span></div>`).join('') + '</div>').join('') + notes.join('');
-  wireRefs(body);
+    trs.flatMap(id => ((own[id] || {})[v] || []).filter(h => !isRefNote(h)).map(h => `<div class="pfn" data-from="${id}"><span class="trl">${esc((translations().find(x => x.id === id) || {}).name || id)} note</span><span class="pt">${h}</span></div>`)).join('') + '</div>').join('') + notes.join('');
+  wireRefs(body, a => ({ b, c, v: +a.closest('.pv').dataset.v }), a => a.closest('.pfn').dataset.from);
   body.querySelectorAll('.pvn').forEach(el => el.onclick = async () => {
     const v = +el.dataset.v;
     setFocus({ b, c, v });
@@ -317,16 +329,17 @@ function markFocus() {
 // "44.5.8" / "61.4.9-61.4.10" -> {b, c, v, b2, c2, v2}
 function parseTarget(t) {
   const [a, z] = t.split('-'), [b, c, v] = a.split('.').map(Number);
-  const r = { b, c, v };
+  const r = { b, c, v };                                     // v 0 = the whole chapter
   if (z) { const [b2, c2, v2] = z.split('.').map(Number); Object.assign(r, { b2, c2, v2 }); }
   return r;
 }
 function targetLabel(r) {
-  let s = `${B[r.b].name} ${r.c}:${r.v}`;
+  let s = `${B[r.b].name} ${r.c}` + (r.v ? ':' + r.v : '');
   if (r.b2 != null) s += r.b2 !== r.b ? `–${B[r.b2].name} ${r.c2}:${r.v2}` : r.c2 !== r.c ? `–${r.c2}:${r.v2}` : r.v2 !== r.v ? `–${r.v2}` : '';
   return s;
 }
 function targetText(r) {
+  if (!r.v) r = { b: r.b, c: r.c, v: 1, b2: r.b, c2: r.c, v2: 99 };
   const last = r.b2 == null || r.b2 !== r.b || r.c2 !== r.c ? r.v : r.v2, out = [];
   for (let v = r.v; v <= Math.min(last, r.v + 2); v++) { const t = verseText(r.b, r.c, v); if (t) out.push((last > r.v ? `<sup>${v}</sup>` : '') + esc(t)); }
   return out.join(' ') + (last > r.v + 2 || (r.b2 != null && r.c2 !== r.c) ? ' …' : '');
@@ -341,9 +354,9 @@ on('chapter', () => { if (xr && tab === 'xref') setTimeout(pageLetters, 300); })
 on('theme', () => { if (xr && tab === 'xref') setTimeout(pageLetters, 600); });      // pages are drawn anew
 
 const XR_SHOW = 6;                       // references shown per phrase before "more"
-function xrRow(i) {
+function xrRow(i, from, hit) {
   const r = parseTarget(xr.list[i][0]);
-  return `<div class="xrrow"><div class="xrh"><button class="xr xrref" data-i="${i}">${targetLabel(r)}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(xr.b, xr.c)}:${xr.v}">⇆ Compare</button></div><button class="xr xrbody" data-i="${i}">${targetText(r)}</button></div>`;
+  return `<div class="xrrow${hit === true ? ' fromnote' : ''}"><div class="xrh"><button class="xr xrref" data-i="${i}">${targetLabel(r)}${typeof from === 'string' ? ` <small>${esc(from)}</small>` : ''}</button><button class="mini xrcmp" data-i="${i}" title="Show side by side with ${refName(xr.b, xr.c)}:${xr.v}">⇆ Compare</button></div><button class="xr xrbody" data-i="${i}">${targetText(r)}</button></div>`;
 }
 async function renderXref(key) {
   const { b, c, v } = focus;
@@ -354,10 +367,23 @@ async function renderXref(key) {
   catch (e) { body.innerHTML = '<p class="fine">Couldn\'t load cross-references (they download the first time you open each book).</p>'; return; }
   const all = await pp; parts = all && (all[c] || {})[v];
   if (shown !== key) return;
-  const text = bsbVerse(b, c, v) || '', groups = groupRefs(parts, list, text), many = groups.some(g => g.l);
-  xr = { b, c, v, text, groups, list };
+  // Passages from the footnotes of the Bible on the page and the ones picked in Parallel (and the one just tapped).
+  const page = pageFor(b, c), ids = [...new Set([page ? page.tr : st.nbTr, ...trs])].filter(Boolean), fromNotes = new Map();
+  if (tapped && (tapped.b !== b || tapped.c !== c || tapped.v !== v)) tapped = null;
+  const got = Promise.all(ids.map(id => notesOf(id, b, c).then(n => n[v] || []).catch(() => [])));
+  const collect = ls => ls.forEach((l, i) => l.forEach(h => connects(h).forEach(r => fromNotes.set(r, (fromNotes.get(r) || new Set()).add(ids[i])))));
+  const quick = await Promise.race([got, new Promise(ok => setTimeout(ok, 1500))]);
+  if (shown !== key) return;
+  if (quick) collect(quick);
+  let hit = tapped && [...fromNotes.keys()].find(r => covers(r, tapped.r));      // already listed? else it goes on top
+  if (tapped && !hit) { const rest = [...fromNotes]; fromNotes.clear(); fromNotes.set(hit = tapped.r, new Set([tapped.from])); rest.forEach(([r, by]) => fromNotes.set(r, by)); }
+  if (!quick) got.then(ls => { if (shown === key && ls.some(l => l.some(h => connects(h).length))) render(true); });      // a slow connection: added when they arrive
+  const main = list.length, text = bsbVerse(b, c, v) || '', groups = groupRefs(parts, list, text), many = groups.some(g => g.l);
+  xr = { b, c, v, text, groups, list: [...list, ...[...fromNotes.keys()].map(r => [r])] };
+  const trName = id => (translations().find(t => t.id === id) || {}).name || id;
+  const noteSec = fromNotes.size ? `<section class="xrg xrnotes"><h4><span>From the footnotes</span></h4>` + [...fromNotes].map(([r, by], i) => xrRow(main + i, [...by].map(trName).join(', '), r === hit)).join('') + '</section>' + (list.length && !many ? '<h4 class="xrh4">Cross-references</h4>' : '') : '';
   const show = many ? XR_SHOW : 25;
-  body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${letteredHtml(text, groups)}</p>` +
+  body.innerHTML = `<p class="vtext-focus"><b>${refName(b, c)}:${v}</b> ${letteredHtml(text, groups)}</p>` + noteSec +
     (list.length ? groups.map((g, n) => `<section class="xrg" data-g="${g.l}">` +
       (many ? `<h4>${g.l ? `<b class="xlb">${g.l}</b><span>${esc(g.phrase)}</span>` : '<span>More for this verse</span>'}</h4>` : '') +
       g.refs.slice(0, show).map(xrRow).join('') +
@@ -383,10 +409,10 @@ body.addEventListener('click', e => {
     const r = parseTarget(xr.list[+t.dataset.i][0]);
     if (t.matches('.xrcmp')) {
       const same = r.b2 == null || (r.b2 === r.b && r.c2 === r.c);
-      return openCompare({ b, c, v, v2: v }, { b: r.b, c: r.c - 1, v: r.v, v2: same && r.v2 ? r.v2 : r.v });
+      return openCompare({ b, c, v, v2: v }, { b: r.b, c: r.c - 1, v: r.v || 1, v2: same && r.v2 ? r.v2 : r.v || 1 });
     }
     if (innerWidth < 1000) closeStudy();
-    open(r.b, r.c - 1, r.v);
+    open(r.b, r.c - 1, r.v || 1);
   }
 });
 on('translations', () => { if (isOpen() && tab === 'par') render(true); });
