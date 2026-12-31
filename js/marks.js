@@ -7,17 +7,18 @@ import { getMeta, putMeta } from './store.js';
 export const RIBBON_COLORS = ['#c0392b', '#1e6fd9', '#2e8b57', '#8e44ad', '#d4a017'];
 export const BOOKMARK_COLOR = '#8a5a2b';
 // bookmark {b, c, v, name, at}; ribbon {name, color, b, c, v, at}; colors {'#ffe15a': 'Promises', ...} (your color categories);
+// commFavs {ids: [commentary ids], at} = favorite commentaries (commentary.js);
 // palette {pen: [hex], hl: [hex], at} = your own pen/highlighter colors (null = the defaults in core.js)
-export const marks = { bookmarks: [], ribbons: [], colors: {}, palette: null };
+export const marks = { bookmarks: [], ribbons: [], colors: {}, palette: null, commFavs: null };
 
 export async function loadMarks() {
   const m = await getMeta('_marks');
-  if (m) { marks.bookmarks = m.bookmarks || []; marks.ribbons = m.ribbons || []; marks.colors = m.colors || {}; marks.palette = m.palette || null; }
+  if (m) { marks.bookmarks = m.bookmarks || []; marks.ribbons = m.ribbons || []; marks.colors = m.colors || {}; marks.palette = m.palette || null; marks.commFavs = m.commFavs || null; }
   setPalette(marks.palette);
   emit('marks');
 }
 export function saveMarks() {
-  putMeta('_marks', { bookmarks: marks.bookmarks, ribbons: marks.ribbons, colors: marks.colors, ...(marks.palette ? { palette: marks.palette } : {}) });
+  putMeta('_marks', { bookmarks: marks.bookmarks, ribbons: marks.ribbons, colors: marks.colors, ...(marks.palette ? { palette: marks.palette } : {}), ...(marks.commFavs ? { commFavs: marks.commFavs } : {}) });
   setPalette(marks.palette);
   emit('marks');
 }

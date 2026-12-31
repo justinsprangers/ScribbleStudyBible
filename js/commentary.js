@@ -3,7 +3,8 @@
 // what perspective you're reading. The whole chapter's notes are shown; the note covering the
 // verse you're on is marked and scrolled to. The picker lists who comments on your verse first, from an index of
 // every note (texts/commx, build_commentary.py --index), with quick facts for each (commlist.js).
-import { B, esc, refName } from './core.js';
+import { B, esc, refName, on as onEvent } from './core.js';
+import { marks, saveMarks } from './marks.js';
 import { loadBook } from './translations.js';
 import { COMMENTARIES, KINDS, ORDER, commById, noteFor } from './commlist.js';
 
@@ -55,6 +56,17 @@ function whoComments(idx, v) {
 const chapterIndex = f => loadBook('commx', f.b).then(x => x[f.c] || {}).catch(() => null);
 const badge = c => `<span class="cbadge k-${c.kind}">${KINDS[c.kind][0]}</span>`;
 const size = w => w < 60 ? 'a line or two' : w < 250 ? 'short' : w < 900 ? 'medium' : 'long';
+// Favorites (synced, marks.commFavs): one-tap buttons under the name, and first in each group of the list.
+const favs = () => ((marks.commFavs && marks.commFavs.ids) || []).filter(id => COMMENTARIES.some(c => c.id === id));
+const star = id => { const y = favs().includes(id), t = y ? 'Remove from favorites' : 'Add to favorites'; return `<button class="cstar${y ? ' on' : ''}" data-star="${id}" title="${t}" aria-label="${t}: ${esc(commById(id).name)}" aria-pressed="${y}">${y ? '★' : '☆'}</button>`; };
+function wireStars(root) {
+  root.querySelectorAll('[data-star]').forEach(b => b.onclick = () => {
+    const id = b.dataset.star, l = favs();
+    marks.commFavs = { ids: l.includes(id) ? l.filter(x => x !== id) : [...l, id], at: Date.now() };
+    saveMarks();                                          // 'marks' redraws the list
+  });
+}
+onEvent('marks', () => { if (cur && cur.el.isConnected && cur.el.querySelector('.cpick')) drawPicker(); });
 let picking = false, cur = null;                          // cur = {el, f, on, id}: what's drawn now
 
 async function drawPicker() {
@@ -63,16 +75,24 @@ async function drawPicker() {
   const w = idx ? whoComments(idx, f.v) : null, ref = `${refName(f.b, f.c)}:${f.v}`, cnt = el.querySelector('.ccount');
   cnt.textContent = w ? `${w.on.length} of ${COMMENTARIES.length} comment on ${ref}` : '';
   el.querySelector('#commBtn').setAttribute('aria-expanded', picking);
+  const fl = favs(), fb = el.querySelector('.cfavs'), has = i => !w || w.on.some(x => x.c.id === i) ? '' : w.near.some(x => x.c.id === i) ? 'elsewhere in this chapter' : 'no notes on this chapter';
+  el.querySelector('.chead .cstar').outerHTML = star(id); wireStars(el.querySelector('.chead'));
+  fb.hidden = !fl.length;
+  fb.innerHTML = fl.map(i => `<button data-id="${i}" class="${i === id ? 'on ' : ''}${has(i) ? 'off' : ''}" title="${esc(commById(i).name)}${has(i) ? ': ' + has(i) : ''}">${esc(commById(i).name.replace(/ \(.*| Open Study Notes| Reference Notes/, ''))}</button>`).join('');
+  fb.querySelectorAll('button').forEach(b => b.onclick = () => { picking = false; on.pick(b.dataset.id); });
   box.hidden = !picking;
   if (!picking) return;
-  const row = ({ c, n }) => `<button class="crow${c.id === id ? ' on' : ''}" data-id="${c.id}"><span class="cr1"><b>${esc(c.name)}</b>${badge(c)}<i>${n ? (n.near ? (n.from ? `nearest: v. ${n.from}` : 'chapter overview') : `${size(n.words)}`) : ''}</i></span>` +
-    `<small>${esc(c.view)} · ${esc(c.style)} · ${c.when}</small><small><b>Good for</b> ${esc(c.good)}</small></button>`;
-  const group = (t, l) => l.length ? `<h4>${t}</h4>${l.map(row).join('')}` : '';
-  box.innerHTML = (w ? group(`On ${ref}`, w.on) + group(`Elsewhere in ${refName(f.b, f.c)}`, w.near) + (w.none.length ? `<details><summary>No notes on this chapter (${w.none.length})</summary>${w.none.map(row).join('')}</details>` : '')
+  const first = l => [...l.filter(x => fl.includes(x.c.id)), ...l.filter(x => !fl.includes(x.c.id))];
+  const row = ({ c, n }) => `<div class="cwrap"><button class="crow${c.id === id ? ' on' : ''}" data-id="${c.id}"><span class="cr1"><b>${esc(c.name)}</b>${badge(c)}<i>${n ? (n.near ? (n.from ? `nearest: v. ${n.from}` : 'chapter overview') : `${size(n.words)}`) : ''}</i></span>` +
+    `<small>${esc(c.view)} · ${esc(c.style)} · ${c.when}</small><small><b>Good for</b> ${esc(c.good)}</small></button>${star(c.id)}</div>`;
+  const group = (t, l) => l.length ? `<h4>${t}</h4>${first(l).map(row).join('')}` : '';
+  const open = [...box.querySelectorAll('details')].map(d => d.open);      // starring keeps the list as it was
+  box.innerHTML = (w ? group(`On ${ref}`, w.on) + group(`Elsewhere in ${refName(f.b, f.c)}`, w.near) + (w.none.length ? `<details><summary>No notes on this chapter (${w.none.length})</summary>${first(w.none).map(row).join('')}</details>` : '')
     : group('All commentaries (couldn\'t load what each one covers)', ORDER.map(i => ({ c: commById(i) })))) +
     `<details class="cguide"><summary>Which ones cover which parts of the Bible</summary><div class="cgt"></div></details>` +
     `<details><summary>What the labels mean</summary>${Object.keys(KINDS).map(k => `<p class="fine"><span class="cbadge k-${k}">${KINDS[k][0]}</span> ${KINDS[k][1]}</p>`).join('')}</details>`;
   box.querySelectorAll('.crow').forEach(b => b.onclick = () => { picking = false; on.pick(b.dataset.id); });
+  wireStars(box);
   box.querySelector('.cguide').ontoggle = async e => {
     const out = e.target.querySelector('.cgt'); if (!e.target.open || out.innerHTML) return;
     try {
@@ -80,13 +100,14 @@ async function drawPicker() {
       out.innerHTML = `<table><tr><th></th>${SECTIONS.map((s, i) => `<th${i === here ? ' class="here"' : ''}>${s}</th>`).join('')}</tr>` + ORDER.map(i => `<tr><td>${esc(commById(i).name)}</td>${sum[i].map((p, k) => `<td${k === here ? ' class="here"' : ''} title="${p}% of chapters">${p >= 90 ? '●' : p >= 10 ? '◐' : p ? '·' : ''}</td>`).join('')}</tr>`).join('') + '</table><p class="fine">● nearly every chapter &nbsp; ◐ some chapters &nbsp; · a few</p>';
     } catch (err) { out.innerHTML = '<p class="fine">Couldn\'t load this. Try again when you\'re online.</p>'; }
   };
+  box.querySelectorAll('details').forEach((d, i, all) => { if (open.length === all.length && open[i]) d.open = true; });
 }
 const sectionOf = b => [4, 16, 21, 38, 42, 43, 64, 65].findIndex(z => b <= z);
 
 export async function renderCommentary(el, f, id, on) {
   const cm = commById(id);
   cur = { el, f, on, id: cm.id };
-  el.innerHTML = `<button id="commBtn" class="commbtn" title="Choose a commentary"><span class="cr1"><b>${esc(cm.name)}</b>${badge(cm)}<i>Change ▾</i></span><small>${esc(cm.view)} · ${esc(cm.style)} · ${esc(cm.covers)}</small><small class="ccount"></small></button><div class="cpick" hidden></div>` +
+  el.innerHTML = `<div class="chead"><button id="commBtn" class="commbtn" title="Choose a commentary"><span class="cr1"><b>${esc(cm.name)}</b>${badge(cm)}<i>Change ▾</i></span><small>${esc(cm.view)} · ${esc(cm.style)} · ${esc(cm.covers)}</small><small class="ccount"></small></button>${star(cm.id)}</div><div class="cfavs" hidden></div><div class="cpick" hidden></div>` +
     `<details class="cabout"><summary>About this commentary</summary><p><b>Good for</b> ${esc(cm.good)}.<br><b>Keep in mind</b> ${esc(cm.mind)}.</p>${cm.about}</details><div class="cbody"><p class="fine">Loading…</p></div>`;
   el.querySelector('#commBtn').onclick = () => { picking = !picking; drawPicker(); if (picking) el.scrollTop = 0; };
   drawPicker();
@@ -118,5 +139,5 @@ export function commFocus(el, v, scroll) {
     n.classList.toggle('here', on);
     if (on && !hit) hit = n;
   }
-  if (hit && scroll && !picking) el.scrollTop = hit.offsetTop - el.offsetTop - 8;
+  if (hit && scroll && !picking) { const bar = el.querySelector('.cfavs'); el.scrollTop = hit.offsetTop - 8 - (bar ? bar.offsetHeight : 0); }      // below the pinned favorites
 }

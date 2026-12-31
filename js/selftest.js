@@ -119,6 +119,11 @@ const asyncTests = [
     const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
+  ['Commentary', 'favorites sync: the newest list wins, and older data without one is fine', async () => {
+    const { mergeRecords } = await import('./merge.js'), m = (a, b) => (mergeRecords('_marks', { bookmarks: [], ribbons: [], colors: {}, ...a }, { bookmarks: [], ribbons: [], colors: {}, ...b }).commFavs || {}).ids;
+    const o = { commFavs: { ids: ['tyndale'], at: 1 } }, n = { commFavs: { ids: [], at: 2 } };
+    return m(o, n).length === 0 && m(n, o).length === 0 && m(o, {})[0] === 'tyndale' && m({}, o)[0] === 'tyndale' && m({}, {}) === undefined;
+  }],
   ['Commentary', 'finds who comments on a verse: exact notes, passage notes and the nearest one', async () => {
     const { noteFor, COMMENTARIES, KINDS } = await import('./commlist.js'), l = [1, 90, 14, 300, 20, 10];
     const a = noteFor(l, 16), b = noteFor(l, 16, 'passage'), c = noteFor(l, 14, 'spot');

@@ -519,7 +519,14 @@ img.ipic { max-width: 240px; max-height: 90px; object-fit: contain; }
 .k-ref { color: #3f8f5b; } .k-classic { color: #4a86bd; } .k-simple { color: var(--c-666); } .k-special { color: #9a76cc; } .k-view { color: #c7772b; }
 .cpick { margin: 6px 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .cpick h4 { margin: 10px 0 4px; font: 600 13px system-ui, sans-serif; color: var(--accent); }
-.crow { margin: 0 0 5px; } .crow.on { border-color: var(--accent); }
+.cwrap { display: flex; gap: 4px; margin: 0 0 5px; } .chead { display: flex; gap: 4px; }
+.cstar { flex: none; width: 40px; min-width: 0; padding: 0; border: 0; background: none; font-size: 20px; color: var(--c-666); } .cstar.on { color: var(--accent); }
+/* pinned while the notes scroll, one line that slides sideways */
+.cfavs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 2; margin: 0 -4px; padding: 8px 4px; background: var(--c-fff); }
+.cfavs[hidden] { display: none; } .drawer.full .cfavs { background: var(--bar); }
+.cfavs button { flex: none; min-height: 0; padding: 4px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--c-fff); color: var(--ink); font: 13px system-ui, sans-serif; }
+.cfavs button.on { border-color: var(--accent); color: var(--accent); } .cfavs button.off { opacity: .45; }
+.crow { flex: 1; min-width: 0; } .crow.on { border-color: var(--accent); }
 .cpick summary { cursor: pointer; color: var(--accent); font: 600 13px system-ui, sans-serif; padding: 6px 0; }
 .cgt { overflow-x: auto; } .cgt table { border-collapse: collapse; font: 12.5px system-ui, sans-serif; }
 .cgt th { font-weight: 600; padding: 2px 4px; } .cgt td { text-align: center; padding: 2px 4px; border-top: 1px solid var(--line); }
@@ -802,6 +809,8 @@ body.nomargin #doc .page { box-shadow: none; }
 /* Footnotes: dot on the verse number (absolutely placed: text layout unchanged), notes in Parallel */
 .text sup.hasfn { position: relative; }
 .text sup.hasfn::after { content: ''; position: absolute; top: -4px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: .85; }
+/* Phone: the page is shown small, so the dot is bigger and the number stands out */
+body.simple .text sup.hasfn::after { width: 13px; height: 13px; top: -10px; right: -9px; opacity: 1; }
 .pfn { font-size: 13px; color: var(--c-666); margin: 2px 0 4px; line-height: 1.4; }
 .pfn .trl { color: var(--accent); }
 .pfn .lref { color: var(--accent); cursor: pointer; text-decoration: underline; }

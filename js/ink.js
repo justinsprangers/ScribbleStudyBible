@@ -76,6 +76,7 @@ scroller.addEventListener('pointerdown', e => {
   const sup = supAt(e);
   // A quick tap on a verse number focuses it; with the Words tab open, a quick tap on a word looks it up.
   cur._tap = palmLike(e) ? null : sup ? { v: +sup.dataset.v, t: e.timeStamp } : wordsOpen() ? { word: true, cx: e.clientX, cy: e.clientY, t: e.timeStamp } : null;
+  if (cur._tap) Object.assign(cur._tap, { x: e.clientX, y: e.clientY, mv: 0 });      // mv: how far it strayed, in screen px
   page.addStrokeEl(cur, true);
   drawLive();
 });
@@ -93,6 +94,7 @@ scroller.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) return fingerMove(e);
   if (!cur) return;
   if (cur.lasso) return lassoMove(e);
+  if (cur._tap) cur._tap.mv = Math.max(cur._tap.mv, Math.hypot(e.clientX - cur._tap.x, e.clientY - cur._tap.y));
   const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
   if (cur.erase) { for (const ev of evs.length ? evs : [e]) eraseAt(ev); return; }
   // Side button pressed partway through a stroke: keep what was drawn (drop it if it's only a dot) and erase from here.
@@ -178,8 +180,9 @@ function endPointer(e) {
   } else {
     const s = cur, page = s._page, vt = s._tap;
     delete s._page; delete s._tap; page.busy = false;
-    const bb = bbox(s.p);
-    if (vt && e.timeStamp - vt.t < 400 && bb[2] - bb[0] < 4 && bb[3] - bb[1] < 4) {
+    // Measured from the pointer, not the stroke: a highlight snaps to whole words, so a tiny roll looks like a long one.
+    const still = e.pointerType === 'touch' && !vt?.word ? 10 : Math.max(3, 4 * st.k);      // a fingertip rolls a little
+    if (vt && e.timeStamp - vt.t < 400 && vt.mv < still) {
       if (vt.word) {
         const w = wordAtPoint(vt.cx, vt.cy);
         if (w) { els.get(s).remove(); cur = null; return emit('wordTap', { b: page.b, c: page.c, ...w }); }
@@ -245,7 +248,7 @@ scroller.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') pe
 function supAt(e) {
   const hit = e.target.closest && e.target.closest('sup[data-v]');
   if (hit || e.pointerType !== 'touch' || wordsOpen() || st.tool === 'text' || st.tool === 'note') return hit;
-  let best = null, d = 16;
+  let best = null, d = onPhone() ? 24 : 16;
   const page = pageAtPoint(e.clientY); if (!page) return null;
   for (const s of page.text.querySelectorAll('sup.hasfn')) {
     const r = s.getBoundingClientRect(), k = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
@@ -344,10 +347,12 @@ rail.addEventListener('pointerdown', e => { e.preventDefault(); railIds.add(e.po
 rail.addEventListener('contextmenu', e => e.preventDefault());
 // Palm guard: a finger tap on a verse number or word only counts when it can't be a resting palm, i.e. not a
 // big contact, not while the pen is near or was just used, not with another finger down, and the setting is on.
+// (On a phone nothing rests on the screen, and a plain fingertip often counts as big, so size isn't checked there.)
+const onPhone = () => document.body.classList.contains('simple');
 let lastPen = -1e9;
 for (const t of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(t, e => { if (e.pointerType === 'pen') lastPen = e.timeStamp; }, true);
 export const palmLike = e => e.pointerType === 'touch' && (localStorage.getItem('ib.fingerVerse') === '0'
-  || e.timeStamp - lastPen < 2500 || Math.max(e.width || 0, e.height || 0) > 30);
+  || e.timeStamp - lastPen < 2500 || (!onPhone() && Math.max(e.width || 0, e.height || 0) > 30));
 function fingerDown(e) {
   scroller.setPointerCapture(e.pointerId);
   cancelAnimationFrame(fling);

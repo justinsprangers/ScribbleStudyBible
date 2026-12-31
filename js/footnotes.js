@@ -7,10 +7,12 @@ import { trById } from './translations.js';
 const card = document.createElement('div');
 card.id = 'fnCard'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Footnote');
 document.body.append(card);
+let openTop = 0, openLeft = 0;                         // where the page was scrolled when the card opened
 const close = () => { card.hidden = true; };
 addEventListener('pointerdown', e => { if (!card.hidden && !card.contains(e.target)) close(); }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !card.hidden) { close(); e.stopPropagation(); } }, true);
-scroller.addEventListener('scroll', close); addEventListener('resize', close);
+// Scrolling closes it, but not the few pixels a fingertip rolls while tapping.
+scroller.addEventListener('scroll', () => { if (Math.hypot(scroller.scrollTop - openTop, scroller.scrollLeft - openLeft) > 20) close(); }); addEventListener('resize', close);
 for (const ev of ['notebook', 'beforeOpen', 'resized']) on(ev, close);
 
 // Links inside notes ("Cited in Matthew 19:4").
@@ -28,7 +30,7 @@ export function showNotes(f, studyOpen) {
     list.map(h => `<p>${h}</p>`).join('') + (studyOpen ? '' : '<button class="mini" id="fnStudy">Open in Study</button>');
   wireRefs(card);
   if (!studyOpen) $('#fnStudy').onclick = () => { close(); emit('verseTap', { ...f, study: true }); };
-  card.hidden = false;
+  card.hidden = false; openTop = scroller.scrollTop; openLeft = scroller.scrollLeft;
   // Under the verse number, or above it when there's more room there; always inside the page area.
   const r = sup.getBoundingClientRect(), s = scroller.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
   const right = Math.min(s.right, innerWidth), bottom = Math.min(s.bottom, innerHeight), below = r.bottom + 10;
