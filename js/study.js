@@ -7,6 +7,7 @@
 //   Cross-refs OpenBible.info cross-references for the focus verse (texts/xref/), most votes first
 import { $, B, st, esc, on, emit, refName, show, marginHidden } from './core.js';
 import { open, reading, scroller, pageFor } from './viewer.js';
+import { showNotes, wireRefs } from './footnotes.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
 import { viaHtml } from './apibible.js';
@@ -176,7 +177,8 @@ scroller.addEventListener('scroll', () => {
   }, 200);
 });
 // Tapping a verse number on the page.
-on('verseTap', f => { pinned = scroller.scrollTop; if (!isOpen()) { focus = f; openStudy(); } else setFocus(f, { force: true }); });
+// A number with a dot shows its footnote on the page first; the card has a button for Study.
+on('verseTap', f => { if (!f.study && showNotes(f, isOpen()) && !isOpen()) return; f = { b: f.b, c: f.c, v: f.v }; pinned = scroller.scrollTop; if (!isOpen()) { focus = f; openStudy(); } else setFocus(f, { force: true }); });
 $('#stPrev').onclick = () => stepVerse(-1);
 $('#stNext').onclick = () => stepVerse(1);
 function stepVerse(d) {
@@ -274,14 +276,14 @@ async function renderParallel(key) {
     render(true);
   });
   if (!trs.length) { body.querySelector('.par').innerHTML = '<p class="fine">Pick one or more translations above.</p>'; return; }
-  const data = {}, notes = [];
+  const data = {}, own = {}, notes = [];
   const fnp = loadBook('fn', b).then(f => f[c] || {}).catch(() => ({}));
   await Promise.all(trs.map(async id => {
     const t = translations().find(x => x.id === id);
     if (!t) return;
     try {
       const r = await chapterVerses(id, b, c);
-      data[id] = r.verses;
+      data[id] = r.verses; own[id] = r.notes || {};
       if (r.notice) notes.push(`<p class="fine">${r.notice}</p>`);
       if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} Shown live; not saved.</p>`);
     } catch (e) {
@@ -295,11 +297,9 @@ async function renderParallel(key) {
   const one = trs.length === 1;
   body.querySelector('.par').innerHTML = `<h3>${refName(b, c)}</h3>` + vs.map(v => `<div class="pv${one ? ' one' : ''}" data-v="${v}"><button class="pvn" data-v="${v}" title="Focus this verse">${refName(b, c)}:${v}</button>` +
     trs.map((id, j) => { const t = get(id, v); return t ? `<div class="pl" ${textAttrs(id, b)}>${one ? '' : `<span class="trl trc${j % 4}">${(translations().find(x => x.id === id) || {}).name || id}</span>`}<span class="pt">${t}</span></div>` : ''; }).join('') +
+    trs.flatMap(id => ((own[id] || {})[v] || []).map(h => `<div class="pfn"><span class="trl">${esc((translations().find(x => x.id === id) || {}).name || id)} note</span><span class="pt">${h}</span></div>`)).join('') +
     (fn[v] || []).map(h => `<div class="pfn"><span class="trl">BSB note</span><span class="pt">${h}</span></div>`).join('') + '</div>').join('') + notes.join('');
-  body.querySelectorAll('.pfn .lref').forEach(a => a.onclick = () => {   // "Cited in Matthew 19:4"
-    const [b2, c2, v2] = a.dataset.r.split('.').map(Number);
-    if (B[b2] && c2 >= 1 && c2 <= B[b2].ch.length) open(b2, c2 - 1, v2);
-  });
+  wireRefs(body);
   body.querySelectorAll('.pvn').forEach(el => el.onclick = async () => {
     const v = +el.dataset.v;
     setFocus({ b, c, v });

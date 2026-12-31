@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v143 (2026-12-31, committed, **not pushed**): footnotes open in a card on the page; dots and notes for the online translations. **Needs the new `worker/worker.js` pasted into Cloudflare** (works without it, just no online notes). Tested with stand-in notes; after deploying, check real NIV/ESV/API.Bible notes and that the verse text is identical with and without `?notes=1` (API.Bible switches from text to html).
 - v142 (2026-12-30, live): sticky notes move by dragging (finger: hold first) and take a highlighter color; the note panel resizes, also when shared with Study; Study follows the verse in the middle of the screen (`reading()`), or the one just jumped to. Tested with simulated pen and touch; on the tablet check that writing near a note doesn't drag it.
 - v141 (2026-12-29, live): the picture button moved from the toolbar into ⋯ More (user never used it).
 - v140 (2026-12-29, live): lasso *To notebook…* (move or copy to the same chapter in another notebook) and a lasso that carries on after running off the screen. Tested with simulated pen and touch; on the real tablet check that the pen coming back within 1.5 s is picked up at every edge (`WAIT` in lasso.js, `EDGE` in geometry.js to tune).

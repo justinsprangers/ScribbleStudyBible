@@ -39,7 +39,8 @@ export class ChapterPage {
   // the same way (verses the BSB leaves out, like Matt 17:21 in the KJV, follow the verse before them).
   async loadText() {
     try {
-      const { verses, copyright, src, notice } = await chapterVerses(this.tr, this.b, this.c);
+      const { verses, notes, copyright, src, notice } = await chapterVerses(this.tr, this.b, this.c);
+      this.fnotes = notes || {};
       const have = new Set(Object.keys(verses).map(Number)), bsb = new Set();
       const blocks = B[this.b].ch[this.c];
       for (const [, h] of blocks) for (const m of h.matchAll(/data-v="(\d+)"/g)) bsb.add(+m[1]);
@@ -86,14 +87,14 @@ export class ChapterPage {
     this.fillSpans();
     this.markFootnotes();
   }
-  // BSB footnotes (texts/fn, build_footnotes.py): a dot on the verse number, drawn outside the text flow so
-  // nothing moves. The notes themselves show in the Study panel's Parallel tab.
+  // The translation's footnotes (BSB: texts/fn, build_footnotes.py; online Bibles: sent with the text): a dot on the
+  // verse number, drawn outside the text flow so nothing moves. Tapping the number shows them (footnotes.js).
   markFootnotes() {
-    if (this.tr !== 'bsb') return;
-    loadBook('fn', this.b).then(fn => {
-      for (const v of Object.keys(fn[this.c] || {})) {
+    (this.tr === 'bsb' ? loadBook('fn', this.b).then(fn => fn[this.c] || {}) : Promise.resolve(this.fnotes || {})).then(fn => {
+      this.fnotes = fn;
+      for (const v of Object.keys(fn)) {
         const s = this.text.querySelector(`sup[data-v="${v}"]`);
-        if (s) { s.classList.add('hasfn'); s.title = 'This verse has a BSB footnote (tap the number to see it)'; }
+        if (s) { s.classList.add('hasfn'); s.title = 'This verse has a footnote (tap the number to see it)'; }
       }
     }).catch(() => {});
   }

@@ -73,7 +73,7 @@ scroller.addEventListener('pointerdown', e => {
   }
   if (e.pointerType === 'touch') { cur._tid = e.pointerId; cur._tf = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
   cur._page = page; page.busy = true;
-  const sup = e.target.closest && e.target.closest('sup[data-v]');
+  const sup = supAt(e);
   // A quick tap on a verse number focuses it; with the Words tab open, a quick tap on a word looks it up.
   cur._tap = palmLike(e) ? null : sup ? { v: +sup.dataset.v, t: e.timeStamp } : wordsOpen() ? { word: true, cx: e.clientX, cy: e.clientY, t: e.timeStamp } : null;
   page.addStrokeEl(cur, true);
@@ -240,6 +240,19 @@ function scribbleOut(s, page) {
 // button held is remembered until the pen touches down (or hovers again without it).
 scroller.addEventListener('pointermove', e => { if (e.pointerType === 'pen' && !cur && !e.pressure) penState.hover = !!(e.buttons & 34); }, true);
 scroller.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') penState.hover = false; });
+// The verse number under a tap. A dotted one (footnote) is small for a fingertip, so a finger landing close to it
+// counts too, unless a tap there means something else (looking up a word, placing text or a sticky note).
+function supAt(e) {
+  const hit = e.target.closest && e.target.closest('sup[data-v]');
+  if (hit || e.pointerType !== 'touch' || wordsOpen() || st.tool === 'text' || st.tool === 'note') return hit;
+  let best = null, d = 16;
+  const page = pageAtPoint(e.clientY); if (!page) return null;
+  for (const s of page.text.querySelectorAll('sup.hasfn')) {
+    const r = s.getBoundingClientRect(), k = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+    if (k < d) { d = k; best = s; }
+  }
+  return best;
+}
 function startErase(e) { cur = { erase: true, removed: [], last: null }; eraseAt(e); }
 scroller.addEventListener('pointerup', endPointer);
 scroller.addEventListener('pointercancel', endPointer);
@@ -340,7 +353,7 @@ function fingerDown(e) {
   cancelAnimationFrame(fling);
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   vel = { x: 0, y: 0 };
-  tap = touches.size === 1 && !palmLike(e) ? { x: e.clientX, y: e.clientY, t: e.timeStamp, sup: e.target.closest && e.target.closest('sup[data-v]') } : null;
+  tap = touches.size === 1 && !palmLike(e) ? { x: e.clientX, y: e.clientY, t: e.timeStamp, sup: supAt(e) } : null;
   if (touches.size === 2) { const [cx, cy] = center(); pinch = { cx, cy, d: spread() }; }
 }
 function fingerMove(e) {

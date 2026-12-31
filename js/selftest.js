@@ -119,6 +119,16 @@ const asyncTests = [
     const r = (s, code, c, v) => { const x = parseRef(s); return x && window.BIBLE.books[x.b].code === code && x.c === c && x.v === v; };
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
+  ['Footnotes', 'online Bibles: notes are split off and the verse text is the same without them', async () => {
+    const { parseYv, parseApi, parseEsv } = await import('./notehtml.js'), J = JSON.stringify;
+    const yv = n => `<div class="p"><span class="yv-v" v="1"></span><span class="yv-vlbl">1</span>One <span class="wj">two${n ? '<span class="yv-n f"><span class="fr">3:1 </span><span class="ft">Or </span><span class="fqa">deux</span></span>' : ''} three.</span></div><div class="q1"><span class="yv-v" v="2"></span><span class="yv-vlbl">2</span>Four</div>`;
+    const ab = `<p class="p"><span data-number="1" class="v">1</span>One<span class="f"><span class="fr">3:1 </span><span class="ft">Or uno</span></span> two </p><p class="q1"><span data-number="2" class="v">2</span>Four</p>`;
+    const esv = n => `  [1] One${n ? '(1)' : ''} two. [2] Four${n ? '(2)' : ''}\n\n` + (n ? 'Footnotes\n\n(1) 3:1 Or *uno*\n\n(2) 3:2 Greek <x>\n' : '');
+    const a = parseYv(yv(1)), b = parseApi(ab), c = parseEsv(esv(1));
+    return J(a.verses) === J(parseYv(yv(0)).verses) && J(a.notes) === J({ 1: ['Or <i>deux</i>'] })
+      && J(b.verses) === J(parseApi('[1] One two [2] Four').verses) && J(b.notes) === J({ 1: ['Or uno'] })
+      && J(c.verses) === J(parseEsv(esv(0)).verses) && J(c.notes) === J({ 1: ['Or <i>uno</i>'], 2: ['Greek &lt;x&gt;'] });
+  }],
   ['Study', 'follows the middle of the screen, sliding to the edge at the start and end of the Bible', async () => {
     const { readLine } = await import('./readline.js');
     return readLine(5000, 800, 20000) === 400 && readLine(0, 800, 20000) === 100 && readLine(150, 800, 20000) === 250 && readLine(20000, 800, 20000) === 700;

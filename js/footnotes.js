@@ -1,0 +1,38 @@
+// A translation's own footnotes ("Or born from above"), shown in a small card on the page. A dot on a verse number
+// means there's a note (page.js markFootnotes); tapping that number opens the card. Nothing on the page moves.
+import { $, B, refName, emit, on, esc } from './core.js';
+import { pageFor, open, scroller } from './viewer.js';
+import { trById } from './translations.js';
+
+const card = document.createElement('div');
+card.id = 'fnCard'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Footnote');
+document.body.append(card);
+const close = () => { card.hidden = true; };
+addEventListener('pointerdown', e => { if (!card.hidden && !card.contains(e.target)) close(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !card.hidden) { close(); e.stopPropagation(); } }, true);
+scroller.addEventListener('scroll', close); addEventListener('resize', close);
+for (const ev of ['notebook', 'beforeOpen', 'resized']) on(ev, close);
+
+// Links inside notes ("Cited in Matthew 19:4").
+export function wireRefs(root) {
+  root.querySelectorAll('.lref').forEach(a => a.onclick = () => {
+    const [b, c, v] = a.dataset.r.split('.').map(Number);
+    if (B[b] && c >= 1 && c <= B[b].ch.length) { close(); open(b, c - 1, v); }
+  });
+}
+// Show verse f's notes, if it has any. -> true when the card opened. studyOpen: no need for the Study button.
+export function showNotes(f, studyOpen) {
+  const p = pageFor(f.b, f.c), list = p && p.fnotes && p.fnotes[f.v], sup = list && p.verseEl(f.v);
+  if (!sup) return false;
+  card.innerHTML = `<div class="fnhead"><b>${refName(f.b, f.c)}:${f.v}</b><span>${esc(trById(p.tr).name)} note${list.length > 1 ? 's' : ''}</span></div>` +
+    list.map(h => `<p>${h}</p>`).join('') + (studyOpen ? '' : '<button class="mini" id="fnStudy">Open in Study</button>');
+  wireRefs(card);
+  if (!studyOpen) $('#fnStudy').onclick = () => { close(); emit('verseTap', { ...f, study: true }); };
+  card.hidden = false;
+  // Under the verse number, or above it when there's more room there; always inside the page area.
+  const r = sup.getBoundingClientRect(), s = scroller.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+  const right = Math.min(s.right, innerWidth), bottom = Math.min(s.bottom, innerHeight), below = r.bottom + 10;
+  card.style.left = Math.max(8, Math.min(r.left - 16, right - w - 8)) + 'px';
+  card.style.top = Math.max(8, below + h <= bottom - 8 || r.top - h - 10 < 8 ? Math.min(below, innerHeight - h - 8) : r.top - h - 10) + 'px';
+  return true;
+}

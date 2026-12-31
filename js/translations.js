@@ -114,7 +114,7 @@ export async function chapterVerses(id, b, c) {
     live.set(key, get.then(r => {
       const verses = {};
       for (const [v, s] of Object.entries(r.verses)) verses[v] = r.html ? s : escHtml(s);   // YouVersion comes as cleaned HTML
-      return { verses, copyright: r.copyright, src: r.src };
+      return { verses, notes: r.notes || {}, copyright: r.copyright, src: r.src };
     }).catch(e => { live.delete(key); throw e; }));
     while (live.size > 8) live.delete(live.keys().next().value);
   }

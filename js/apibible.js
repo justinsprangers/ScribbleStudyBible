@@ -7,6 +7,7 @@
 // Every fetch reports the view to FUMS, and wherever the text shows we show its copyright line and an
 // api.bible link.
 import { $, chapKey, toast } from './core.js';
+import { parseYv, parseApi, parseEsv } from './notehtml.js';
 
 // The key server (Cloudflare Worker). Empty = not set up yet: then only your own API.Bible key works.
 export const SHARED = 'https://scribble-bible.justinsprangers.workers.dev';
@@ -87,10 +88,10 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
   const key = localStorage.getItem('ib.key');
   if (!key && !SHARED) throw new Error(`Add your API.Bible key in Settings (⚙) to show the ${name}.`);
   if (!navigator.onLine) throw new Error(`Offline. The ${name} needs an internet connection.`);
-  const path = `/bibles/${encodeURIComponent(id)}/chapters/${chapKey(b, c)}?content-type=text&include-notes=false&include-titles=false&include-verse-numbers=true`;
+  const path = `/bibles/${encodeURIComponent(id)}/chapters/${chapKey(b, c)}?content-type=html&include-notes=true&include-titles=false&include-verse-numbers=true`;
   // Your own key first (if any), then the shared key server: so a wrong or expired key of your own
   // doesn't block the CSB/NLT/NKJV that everyone gets.
-  const shared = SHARED ? [[`${SHARED}/apibible/${encodeURIComponent(id)}/${chapKey(b, c)}`, {}, true]] : [];
+  const shared = SHARED ? [[`${SHARED}/apibible/${encodeURIComponent(id)}/${chapKey(b, c)}?notes=1`, {}, true]] : [];
   const tries = [...(key ? API_BASES.map(base => [base + path, { 'api-key': key }, false]) : []), ...shared];
   let err = '', keyRefused = false;
   for (const [url, headers, viaShared] of tries) {
@@ -102,10 +103,7 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
       if (!r.ok) { err = `${r.status} ${r.statusText}`.trim(); if (!viaShared && (r.status === 401 || r.status === 403)) keyRefused = true; continue; }
       const j = await r.json(), d = j.data || {};
       fumsTrack(j.meta && j.meta.fumsToken);
-      const verses = {};
-      const parts = (d.content || '').split(/\[(\d+)\]/);
-      for (let i = 1; i < parts.length; i += 2) verses[+parts[i]] = parts[i + 1].replace(/\s+/g, ' ').trim();
-      return { verses, copyright: d.copyright || name };
+      return { ...parseApi(d.content || ''), copyright: d.copyright || name };
     } catch (e) { err = e.message; }
   }
   if (err === 'limit') throw new Error(`The shared ${name} limit for this month has been reached (it's shared by everyone using the app). It resets next month, or add a free API.Bible key of your own in Settings (⚙).`);
@@ -131,7 +129,7 @@ async function esvOwn(b, c, key) {
   if (!book) return null;
   const q = new URLSearchParams({
     q: `${book} ${ch}`, 'include-passage-references': 'false', 'include-verse-numbers': 'true', 'include-first-verse-numbers': 'true',
-    'include-footnotes': 'false', 'include-headings': 'false', 'include-short-copyright': 'false',
+    'include-footnotes': 'true', 'include-footnote-body': 'true', 'include-headings': 'false', 'include-short-copyright': 'false',
     'include-passage-horizontal-lines': 'false', 'include-heading-horizontal-lines': 'false', 'indent-paragraphs': '0', 'indent-poetry': 'false',
   });
   try {
@@ -140,59 +138,35 @@ async function esvOwn(b, c, key) {
     return ((await r.json()).passages || []).join('\n');
   } catch (e) { return null; }
 }
-const esvVerses = text => { const verses = {}, parts = (text || '').split(/\[(\d+)\]/); for (let i = 1; i < parts.length; i += 2) verses[+parts[i]] = parts[i + 1].replace(/\s+/g, ' ').trim(); return verses; };
 export async function fetchEsv(b, c) {
   if (!navigator.onLine) throw new Error('Offline. The ESV needs an internet connection.');
   const own = localStorage.getItem('ib.esvKey');
-  if (own) { const t = await esvOwn(b, c, own); if (t != null) return { verses: esvVerses(t) }; }
+  if (own) { const t = await esvOwn(b, c, own); if (t != null) return parseEsv(t); }
   if (!SHARED) throw new Error(own ? 'Your ESV key was refused (Settings ⚙ → Check my keys).' : 'The ESV isn\'t set up in this copy of the app yet.');
-  const r = await fetch(`${SHARED}/esv/${chapKey(b, c)}`, { cache: 'no-store' });
+  const r = await fetch(`${SHARED}/esv/${chapKey(b, c)}?notes=1`, { cache: 'no-store' });
   noteUsage('esv', r.headers.get('X-Usage'));
   if (r.status === 429) throw new Error('Today\'s shared ESV limit has been reached. It resets tomorrow, or add a free ESV key of your own in Settings (⚙).');
   if (!r.ok) throw new Error(`Couldn't load the ESV (${r.status}). Try again in a minute.`);
-  return { verses: esvVerses((await r.json()).text) };
+  return parseEsv((await r.json()).text);
 }
 // ---- YouVersion Platform (free, non-commercial), through the key server only (YVP_KEY there).
-// Chapters come as HTML: <span class="yv-v" v="N"> starts verse N, .yv-vlbl is its number, .wj words of
-// Jesus, .it supplied words, .nd/.sc small caps (LORD), .rq an inline cross-reference (dropped), .d a psalm
-// title (before verse 1, dropped). We keep only wj/it/sc as markup; everything else becomes plain text.
+// ?notes=1 asks the key server for footnotes too (an older worker.js ignores it: text without notes). Parsing: notehtml.js.
 // -> { verses: {v: html}, copyright }
 const yvCopy = new Map();
 const yvCopyright = id => {
   if (!yvCopy.has(id)) yvCopy.set(id, fetch(`${SHARED}/yv/${id}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => (j.copyright || j.promotional_content || '').trim()).catch(() => { yvCopy.delete(id); return ''; }));
   return yvCopy.get(id);
 };
-const escT = s => s.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
-export function parseYv(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html'), verses = {};
-  let v = 0;
-  const add = s => { if (v) verses[v] = (verses[v] || '') + s; };
-  const walk = node => {
-    for (const n of node.childNodes) {
-      if (n.nodeType === 3) { add(escT(n.textContent)); continue; }
-      if (n.nodeType !== 1) continue;
-      const cls = n.getAttribute('class') || '';
-      if (cls === 'yv-v') { v = +n.getAttribute('v') || v; continue; }
-      if (['yv-vlbl', 'rq', 'd', 'yv-n', 'note', 'f', 'x'].includes(cls)) continue;
-      if (n.tagName === 'DIV') { add(' '); walk(n); add(' '); continue; }
-      const wrap = cls === 'wj' ? ['<span class="wj">', '</span>'] : cls === 'it' ? ['<i>', '</i>'] : cls === 'nd' || cls === 'sc' ? ['<span class="sc">', '</span>'] : null;
-      if (wrap) { add(wrap[0]); walk(n); add(wrap[1]); } else walk(n);
-    }
-  };
-  walk(doc.body);
-  for (const k of Object.keys(verses)) verses[k] = verses[k].replace(/\s+/g, ' ').replace(/ (<\/(?:span|i)>)/g, '$1 ').trim();
-  return verses;
-}
 export async function fetchYv(id, b, c, name = 'this translation') {
   if (!SHARED) throw new Error(`The ${name} isn't set up in this copy of the app yet.`);
   if (!navigator.onLine) throw new Error(`Offline. The ${name} needs an internet connection.`);
   let r;
-  try { r = await fetch(`${SHARED}/yv/${id}/${chapKey(b, c)}`, { cache: 'no-store' }); }
+  try { r = await fetch(`${SHARED}/yv/${id}/${chapKey(b, c)}?notes=1`, { cache: 'no-store' }); }
   catch (e) { throw new Error(`Couldn't load the ${name} (the shared limit may be reached; try again later).`); }
   if (r.status === 429) throw new Error(`The shared ${name} limit has been reached for now. Try again later.`);
   if (!r.ok) throw new Error(`Couldn't load the ${name} (${r.status}). Try again in a minute.`);
   const [j, copyright] = await Promise.all([r.json(), yvCopyright(id)]);
-  return { verses: parseYv(j.content || ''), copyright: copyright || name, html: true };
+  return { ...parseYv(j.content || ''), copyright: copyright || name, html: true };
 }
 
 // Credit lines the publishers require under their text.

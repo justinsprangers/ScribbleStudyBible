@@ -4,6 +4,7 @@
 //
 //   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (CSB, NLT, NKJV only: the Starter plan's 3)
 //   GET /esv/<BOOK.chapter>                  -> {text: "[1] ... [2] ...", canonical}
+//   Add ?notes=1 to any chapter for its footnotes (API.Bible then answers in html, ESV lists them after the text).
 //   GET /usage                               -> {month, apibible, apibibleLimit, day, esv, esvLimit}
 //   GET /yv/bibles                           -> YouVersion Platform: English Bibles this App Key may use
 //   GET /yv/<bibleId>                        -> YouVersion Bible details (copyright line to show)
@@ -60,6 +61,7 @@ export default {
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: cors });
     if (origin && !ORIGINS.includes(origin)) return new Response('Not allowed', { status: 403, headers: cors });
 
+    const notes = new URL(req.url).searchParams.get('notes') === '1';   // the translation's footnotes too
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
     if (parts[0] === 'usage' && parts.length === 1) {
       if (!env.USAGE) return Response.json({ counting: false }, { headers: cors });
@@ -74,7 +76,7 @@ export default {
       if (parts.length === 2 && parts[1] === 'bibles') return pass(await yv('/bibles?language_ranges[]=en&page_size=99'));
       if (parts.length === 2 && /^\d{1,6}$/.test(parts[1])) return pass(await yv(`/bibles/${parts[1]}`));
       if (parts.length === 3 && /^\d{1,6}$/.test(parts[1]) && /^[1-3A-Z]{3}\.\d{1,3}$/.test(parts[2]))
-        return pass(await yv(`/bibles/${parts[1]}/passages/${parts[2]}?format=html`));
+        return pass(await yv(`/bibles/${parts[1]}/passages/${parts[2]}?format=html${notes ? '&include_notes=true' : ''}`));
       return new Response('Not found', { status: 404, headers: cors });
     }
     const chap = parts.at(-1) || '';
@@ -83,7 +85,7 @@ export default {
 
     if (parts[0] === 'apibible' && parts.length === 3) {
       if (!BIBLES.has(parts[1])) return new Response('Bible not offered', { status: 404, headers: cors });
-      const url = `https://rest.api.bible/v1/bibles/${parts[1]}/chapters/${chap}?content-type=text&include-notes=false&include-titles=false&include-verse-numbers=true`;
+      const url = `https://rest.api.bible/v1/bibles/${parts[1]}/chapters/${chap}?content-type=${notes ? 'html' : 'text'}&include-notes=${notes}&include-titles=false&include-verse-numbers=true`;
       const r = await fetch(url, { headers: { 'api-key': env.APIBIBLE_KEY } });
       const used = await bump(env, ctx, 'apibible');
       return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json', ...(used ? { 'X-Usage': used } : {}) } });
@@ -93,7 +95,7 @@ export default {
       if (!book) return new Response('Not found', { status: 404, headers: cors });
       const q = new URLSearchParams({
         q: `${book} ${m[2]}`, 'include-passage-references': 'false', 'include-verse-numbers': 'true', 'include-first-verse-numbers': 'true',
-        'include-footnotes': 'false', 'include-headings': 'false', 'include-short-copyright': 'false',
+        'include-footnotes': String(notes), 'include-footnote-body': String(notes), 'include-headings': 'false', 'include-short-copyright': 'false',
         'include-passage-horizontal-lines': 'false', 'include-heading-horizontal-lines': 'false', 'indent-paragraphs': '0', 'indent-poetry': 'false',
       });
       const r = await fetch('https://api.esv.org/v3/passage/text/?' + q, { headers: { Authorization: 'Token ' + env.ESV_KEY } });
