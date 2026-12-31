@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-30, v142 live on GitHub Pages)
+## Status (2026-12-31, v143 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,7 +16,7 @@
 
 ## Next steps
 - v143 also (2026-12-31, user): commentary picker lists who comments on the verse, with label, tradition, good-for and length; coverage table by Bible section. The local Tyndale file for Jude held Judges (fixed at the source, re-downloaded; online readers were fine).
-- v143 (2026-12-31, committed, **not pushed**): footnotes open in a card on the page; dots and notes for the online translations. The new `worker/worker.js` is deployed (2026-12-31). Checked with real chapters: verse text identical with and without notes for all 12 online Bibles. The sources send no notes for the NKJV, NIrV, LSV and Geneva. The CSB's cross-references come as footnotes and are dropped.
+- v143 (2026-12-31, live): footnotes open in a card on the page; dots and notes for the online translations. The new `worker/worker.js` is deployed (2026-12-31). Checked with real chapters: verse text identical with and without notes for all 12 online Bibles. The sources send no notes for the NKJV, NIrV, LSV and Geneva. The CSB's cross-references come as footnotes and are dropped.
 - v142 (2026-12-30, live): sticky notes move by dragging (finger: hold first) and take a highlighter color; the note panel resizes, also when shared with Study; Study follows the verse in the middle of the screen (`reading()`), or the one just jumped to. Tested with simulated pen and touch; on the tablet check that writing near a note doesn't drag it.
 - v141 (2026-12-29, live): the picture button moved from the toolbar into ⋯ More (user never used it).
 - v140 (2026-12-29, live): lasso *To notebook…* (move or copy to the same chapter in another notebook) and a lasso that carries on after running off the screen. Tested with simulated pen and touch; on the real tablet check that the pen coming back within 1.5 s is picked up at every edge (`WAIT` in lasso.js, `EDGE` in geometry.js to tune).
