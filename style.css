@@ -489,6 +489,8 @@ body #study.full, body.docked #study.full, body.docked-bottom #study.full { posi
 .rchip { border: 1px solid var(--line); border-radius: 12px; font-size: 13px; padding: 2px 8px; }
 .rchip i { color: var(--c-666); font-style: normal; font-size: 11px; }
 .occ h4 { margin: 12px 0 4px; font-size: 14px; }
+.wtr { margin: 12px 0 4px; } .wtr label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; } .wtr select { width: auto; max-width: 60%; min-height: 32px; }
+.xt.wait { opacity: .45; }
 .occ mark { background: var(--c-fbe3a6); }
 .xr.here { background: var(--c-fdf3dc); }
 

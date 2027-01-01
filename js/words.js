@@ -4,9 +4,11 @@
 //   texts/lex/<G|H><n/100>.json       definitions: [gloss, html] from STEPBible's TBESG/TBESH (build_lexicon.py)
 //   texts/lxxwords/<BOOK>.json, texts/lxxocc/G<n/100>.json   OT in the Septuagint (build_lxx_words.py): the
 //     Hebrew | LXX switch in OT books. Rahlfs LXX tagging from CATSS/CCAT via Eliran Wong: NON-COMMERCIAL only.
-import { B, NT_START, esc, refName } from './core.js';
-import { loadBook } from './translations.js';
+import { B, NT_START, st, esc, refName } from './core.js';
+import { loadBook, shownTranslations, trById, langOf, chapterVerses } from './translations.js';
+import { viaHtml, keptNote } from './apibible.js';
 import { verseText } from './search.js';
+import { toks, markLike } from './wordmatch.js';
 
 const cache = new Map();
 const getJSON = url => {
@@ -29,7 +31,6 @@ const lexicon = async id => { if (!HAS_LEX) return null; try { return (await get
 
 // Which row (BSB order) a tapped English word belongs to: line the verse's words up with the
 // rows' English, allowing for small differences (punctuation, words the table doesn't list).
-const toks = s => (s.toLowerCase().replace(/[’‘]/g, "'").match(/[a-z0-9]+(?:'[a-z]+)?/g) || []);
 export function rowForToken(words, verseTextStr, k) {
   const page = toks(verseTextStr), frag = [];
   words.forEach((w, i) => toks(w[0]).forEach(t => frag.push([t, i])));
@@ -121,6 +122,67 @@ function sayGreek(greek, tr) {
   return syl.map((x, k) => k === hit ? `<b>${esc(x.toUpperCase())}</b>` : esc(x.toLowerCase())).join('·');
 }
 
+// ---- which Bible the verse lists are shown in: the one you're reading ('auto'), or one you pick (ib.wordTr).
+// The word-by-word table, the counts and the renderings are always the BSB's: only it is matched word by word to the original.
+const english = id => langOf(id, 0) === 'en';
+const pick = () => localStorage.getItem('ib.wordTr') || 'auto';
+const listTr = () => { const id = pick() === 'auto' ? st.nbTr : pick(); return english(id) ? id : 'bsb'; };
+const trPicker = () => `<div class="wtr"><label>Show verses in <select><option value="auto">This page's Bible (${esc(trById(english(st.nbTr) ? st.nbTr : 'bsb').name)})</option>${
+  shownTranslations(pick()).filter(t => english(t.id)).map(t => `<option value="${t.id}"${t.id === pick() ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label><p class="fine" hidden></p></div>`;
+const plain = h => { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('sup').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); };
+// Put the chosen Bible's text into a list of verses ([b, chapter from 1, v] per row; each row's text is in .xt, the BSB's
+// until then). Only the rows you scroll to are fetched, four chapters at a time; nothing is kept but what's on screen.
+let fills = 0;
+const scrollerOf = el => { for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return null; };
+function fillVerses(box, list, note, markOf) {
+  const tr = listTr(), my = box.dataset.fill = String(++fills), name = trById(tr).name;
+  if (tr === 'bsb') return;
+  const chapters = new Map(), waiting = [], keyOf = el => { const at = list[+el.dataset.i]; return `${at[0]}.${at[1] - 1}`; };   // chapter -> its rows, until asked for
+  let busy = 0, failed = 0;
+  const stop = msg => {
+    seen.disconnect(); waiting.length = 0;
+    note.hidden = false; note.textContent = `${msg} Showing the BSB for those verses.`;
+    box.querySelectorAll('.xt.wait').forEach(x => x.classList.remove('wait'));
+  };
+  const next = () => {
+    while (busy < 4 && waiting.length) {
+      const k = waiting.shift(), [b, c] = k.split('.').map(Number), rows = chapters.get(k);
+      chapters.delete(k);
+      rows.forEach(el => seen.unobserve(el));
+      busy++;
+      chapterVerses(tr, b, c).then(r => {
+        if (box.dataset.fill !== my) return;
+        failed = 0;
+        for (const el of rows) {
+          const at = list[+el.dataset.i], x = el.querySelector('.xt'), h = r.verses[at[2]];
+          x.classList.remove('wait');
+          x.innerHTML = h ? markOf(plain(h), at) : `<i>Not in the ${esc(name)} at this number.</i>`;
+        }
+        if (!box.querySelector('.wcred')) box.insertAdjacentHTML('beforeend', `<p class="fine wcred">${r.notice || ''}${r.copyright ? `${esc(name)}: ${esc(r.copyright)} ${viaHtml(r.src)} ${keptNote(r)}` : ''}</p>`);
+      }).catch(e => {
+        if (box.dataset.fill !== my) return;
+        for (const el of rows) el.querySelector('.xt').classList.remove('wait');
+        if (!navigator.onLine || ++failed >= 3) stop(e.message);
+        else { note.hidden = false; note.textContent = `Some verses couldn't be loaded in the ${name}. Those show the BSB.`; }
+      }).finally(() => { busy--; if (box.dataset.fill === my) next(); });
+    }
+  };
+  const seen = new IntersectionObserver(es => {
+    if (!box.isConnected || box.dataset.fill !== my) { seen.disconnect(); return; }
+    for (const { isIntersecting, target } of es) if (isIntersecting) {
+      seen.unobserve(target);
+      const k = keyOf(target);
+      if (chapters.has(k) && !waiting.includes(k)) waiting.push(k);
+    }
+    next();
+  }, { root: scrollerOf(box), rootMargin: '400px 0px' });      // a little ahead of the scroll
+  for (const el of box.querySelectorAll('.xr')) {
+    const k = keyOf(el);
+    chapters.has(k) ? chapters.get(k).push(el) : chapters.set(k, [el]);
+    el.querySelector('.xt').classList.add('wait'); seen.observe(el);
+  }
+}
+
 async function renderWord(el, w, f, on, lxx = false) {
   const [eng, , orig, translit, pcode, id] = w;
   const heb = isHeb(w);
@@ -140,14 +202,18 @@ async function renderWord(el, w, f, on, lxx = false) {
     const counts = new Map();
     for (const r of s.r) counts.set(r[3], (counts.get(r[3]) || 0) + 1);
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    html += trPicker();
     if (lxx) html += lxxSection(locc);
     html += `<p class="wline">${lxx ? '<b>In the New Testament:</b> ' : ''}<b>${esc(s.f)}</b> (${esc(s.t)}) (most common form) is used <b>${s.r.length}</b> time${s.r.length === 1 ? '' : 's'}. The BSB translates it:</p>
       <div class="rend">${top.slice(0, 14).map(([i, n]) => `<button class="rchip" data-e="${i}">${esc(s.e[i])} <i>${n}</i></button>`).join('')}${top.length > 14 ? `<span class="fine">+${top.length - 14} more</span>` : ''}</div>
       <div class="occ"></div>`;
   }
-  if (lxx && !s) html += lxxSection(locc) + (id ? '<p class="fine">Not used in the New Testament.</p>' : '<p class="fine">This word has no Strong\'s number (often a name), so it can\'t be traced elsewhere.</p>');
+  if (lxx && !s) html += (locc && locc.length ? trPicker() : '') + lxxSection(locc) + (id ? '<p class="fine">Not used in the New Testament.</p>' : '<p class="fine">This word has no Strong\'s number (often a name), so it can\'t be traced elsewhere.</p>');
   el.innerHTML = html;
-  if (lxx && locc && locc.length) wireLxx(el, locc, f, on);
+  const note = el.querySelector('.wtr .fine'), redraw = [];     // the lists to draw again for another translation
+  const sel = el.querySelector('.wtr select');
+  if (sel) sel.onchange = () => { localStorage.setItem('ib.wordTr', sel.value); note.hidden = true; redraw.forEach(d => d()); };
+  if (lxx && locc && locc.length) redraw.push(wireLxx(el, locc, f, on, note));
   el.querySelectorAll('.lref').forEach(a => a.onclick = () => {   // verse references in the definition
     const [b, c, v] = a.dataset.r.split('.').map(Number);
     if (B[b] && c >= 1 && c <= B[b].ch.length) on.go(b, c - 1, v || null);
@@ -159,14 +225,15 @@ async function renderWord(el, w, f, on, lxx = false) {
     const list = filter == null ? s.r : s.r.filter(r => r[3] === filter);
     const hl = (t, e) => { const i = e && e !== '–' ? t.toLowerCase().indexOf(e) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + e.length)) + '</mark>' + esc(t.slice(i + e.length)); };
     occ.innerHTML = `<h4>${filter == null ? 'Every occurrence' : `Translated “${esc(s.e[filter])}”`} <span class="fine">${list.length}</span>${filter != null ? ' <button class="mini" id="occAll">show all</button>' : ''}</h4>` +
-      list.slice(0, shown).map((r, i) => `<button class="xr${r[0] === f.b && r[1] === f.c + 1 && r[2] === f.v ? ' here' : ''}" data-i="${i}"><b>${B[r[0]].name} ${r[1]}:${r[2]}</b>${hl(verseText(r[0], r[1], r[2]) || '', s.e[r[3]])}</button>`).join('') +
+      list.slice(0, shown).map((r, i) => `<button class="xr${r[0] === f.b && r[1] === f.c + 1 && r[2] === f.v ? ' here' : ''}" data-i="${i}"><b>${B[r[0]].name} ${r[1]}:${r[2]}</b><span class="xt">${hl(verseText(r[0], r[1], r[2]) || '', s.e[r[3]])}</span></button>`).join('') +
       (list.length > shown ? `<button class="add" id="occMore">Show more (${list.length - shown} left)</button>` : '');
     occ.querySelectorAll('.xr').forEach(b => b.onclick = () => { const r = list[+b.dataset.i]; on.go(r[0], r[1] - 1, r[2]); });
     const more = occ.querySelector('#occMore'); if (more) more.onclick = () => { shown += 100; draw(); };
     const all = occ.querySelector('#occAll'); if (all) all.onclick = () => { filter = null; shown = 40; draw(); };
+    fillVerses(occ, list, note, (t, r) => markLike(t, s.e[r[3]]));
   };
   el.querySelectorAll('.rchip').forEach(b => b.onclick = () => { filter = +b.dataset.e; shown = 40; draw(); occ.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-  draw();
+  redraw.push(draw); draw();
 }
 
 // The word under a screen point on a page: { v, k (word index in the verse), text (the verse as shown) }.
@@ -192,19 +259,21 @@ export function wordAtPoint(x, y) {
   return { v, k: toks(prefix).length - 1, text };
 }
 
-// Septuagint occurrences of a Strong's number: verse list (shown with the BSB's English for the verse).
+// Septuagint occurrences of a Strong's number: verse list, in the English you picked.
 function lxxSection(locc) {
   if (!locc || !locc.length) return '';
   return `<div class="locc"><h4>In the Septuagint <span class="fine">${locc.length} verse${locc.length === 1 ? '' : 's'}</span></h4><div class="loccl"></div></div>`;
 }
-function wireLxx(el, locc, f, on) {
+function wireLxx(el, locc, f, on, note) {
   const box = el.querySelector('.loccl'); if (!box) return;
   let shown = 15;
   const draw = () => {
-    box.innerHTML = locc.slice(0, shown).map(([b, c, v], i) => `<button class="xr${b === f.b && c === f.c + 1 && v === f.v ? ' here' : ''}" data-i="${i}"><b>${B[b].name} ${c}:${v}</b>${esc(verseText(b, c, v) || '')}</button>`).join('') +
+    box.innerHTML = locc.slice(0, shown).map(([b, c, v], i) => `<button class="xr${b === f.b && c === f.c + 1 && v === f.v ? ' here' : ''}" data-i="${i}"><b>${B[b].name} ${c}:${v}</b><span class="xt">${esc(verseText(b, c, v) || '')}</span></button>`).join('') +
       (locc.length > shown ? `<button class="add lmore">Show more (${locc.length - shown} left)</button>` : '');
     box.querySelectorAll('.xr').forEach(x => x.onclick = () => { const [b, c, v] = locc[+x.dataset.i]; on.go(b, c - 1, v); });
     const m = box.querySelector('.lmore'); if (m) m.onclick = () => { shown += 60; draw(); };
+    fillVerses(box, locc, note, t => esc(t));
   };
   draw();
+  return draw;
 }

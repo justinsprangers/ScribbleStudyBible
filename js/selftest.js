@@ -129,6 +129,10 @@ const asyncTests = [
     return eq(booksOf({ books: [{ id: 'JUD', chapters: [{ chapter: { number: 3, content: [v(2, 'a\r', { text: 'b' }), v(4, ' ')] } }, { chapter: { number: 1, introduction: ' hi ', content: [] } }] }, { id: 'OBA', chapters: [] }] }),
       { JUD: [{ v: {}, i: 'hi' }, null, { v: { 2: 'ab' } }] });
   }],
+  ['Words', 'the word is marked in another translation, whatever its ending, and never inside another word', async () => {
+    const { markLike } = await import('./wordmatch.js'), m = (t, e) => (/<mark>(.*?)<\/mark>/.exec(markLike(t, e)) || [])[1];
+    return m('For God so loved the world', 'love') === 'loved' && m('He is loving to all', 'loved') === 'loving' && m('a glove of leather', 'love') === undefined && m('He went to them', 'he') === undefined && m('the LORD’s people', 'people') === 'people' && markLike('a <b', 'x') === 'a &lt;b';
+  }],
   ['Translations', 'hidden ones sync (newest wins), leave the lists, and can be kept where in use', async () => {
     const { mergeRecords } = await import('./merge.js'), { marks } = await import('./marks.js'), T = await import('./translations.js'), was = marks.trHide;
     const m = (a, b) => (mergeRecords('_marks', { bookmarks: [], ribbons: [], colors: {}, ...a }, { bookmarks: [], ribbons: [], colors: {}, ...b }).trHide || {}).ids, o = { trHide: { ids: ['ylt'], at: 1 } }, n = { trHide: { ids: [], at: 2 } };

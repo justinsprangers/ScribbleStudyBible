@@ -1,5 +1,6 @@
 // Search: references ("Jn 3:16"), and the result tabs: Words, Topics (Nave's), Ink (handwriting), Mine.
 import { $, B, NT_START, st, esc, show, toast, on, emit, offX, ask } from './core.js';
+import { MINOR, stem } from './wordmatch.js';
 import { open, pageFor, scroller } from './viewer.js';
 import { loadBook } from './translations.js';
 import { allRecords } from './store.js';
@@ -135,10 +136,6 @@ function wordSearch(q, index) {
 // Pronouns and small words are ignored, word endings are loosened (raise/raised/raising, day/days), and rarer words
 // count more (a verse matching "raise" + "last day" beats one that only says "day"). Words in your order score extra.
 const CLOSE_HEAD = `<h4 class="minesec">Close matches <span class="fine">most of the important words, best first</span></h4>`;
-const MINOR = new Set(('i you he she it we they me him her us them my your his its our their mine yours thee thou thy thine ye ' +
-  'on at in of the a an to and or but for with by from into onto upon unto will shall would should be is are was were been am ' +
-  'that this these those which who whom what so as not no all up out down').split(' '));
-const stem = w => { w = w.replace(/'s$/, ''); for (const s of ['eth', 'est', 'ing', 'ed', 'es', 's']) if (w.length - s.length >= 3 && w.endsWith(s)) { w = w.slice(0, -s.length); break; } return w.length > 4 && w.endsWith('e') ? w.slice(0, -1) : w; };
 function closeMatches(q, index, exact) {
   const words = fold(q).replace(/["*]/g, ' ').split(/[^a-z']+/).filter(Boolean);
   const key = words.filter(w => !MINOR.has(w));

@@ -217,7 +217,7 @@ async function render(force) {
   $('#stRef').textContent = `${refName(focus.b, focus.c)}:${focus.v}`;
   renderTagBar($('#stTags'), focus);
   if (inTab()) emit('viewChange');
-  const key = tab === 'dict' ? 'dict' : `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v : tab === 'words' ? '.' + focus.v + '.' + wordSel : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
+  const key = tab === 'dict' ? 'dict' : `${focus.b}.${focus.c}.${tab}.${trs.join(',')}${tab === 'xref' ? '.' + focus.v : tab === 'words' ? '.' + focus.v + '.' + wordSel + '.' + st.nbTr : tab === 'comm' ? '.' + comm : tab === 'gp' ? '.' + focus.v + '.' + gpAlt + '.' + st.nbTr + '.' + localStorage.getItem('ib.gpTr') + localStorage.getItem('ib.gpHl') : ''}`;
   if (force || key !== shown) {
     shown = key;
     const late = () => shown !== key && (render(true), true);   // finished after you moved on, and drew over what's up now
@@ -247,7 +247,7 @@ on('wordStudy', f => {
   setTab('words', false);
   if (!isOpen()) openStudy(); else render(true);
 });
-on('notebook', () => { if (isOpen() && (tab === 'gp' || tab === 'xref')) render(true); });
+on('notebook', () => { if (isOpen() && (tab === 'gp' || tab === 'xref' || tab === 'words')) render(true); });
 
 async function renderWords(key) {
   try {
