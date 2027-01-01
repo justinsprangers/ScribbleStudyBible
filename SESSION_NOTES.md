@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2027-01-01, v153 live on GitHub Pages)
+## Status (2027-01-01, v154 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- v154 (2027-01-01, committed, **not pushed**): simpler start, only where nothing was saved before (`simpleStart` in core.js): New tab, Lasso, Sticky note and widths start in ⋯ More with a one-time *Show all tools*; Study starts closed on a computer; a phone starts in View with the margin hidden; the tour matches. Tested in the preview as a brand-new computer and phone, and with a used profile (unchanged). The tablet start is covered by a self-test only.
+- v154 (2027-01-01, live): simpler start, only where nothing was saved before (`simpleStart` in core.js): New tab, Lasso, Sticky note and widths start in ⋯ More with a one-time *Show all tools*; Study starts closed on a computer; a phone starts in View with the margin hidden; the tour matches. Tested in the preview as a brand-new computer and phone, and with a used profile (unchanged). The tablet start is covered by a self-test only.
 - v153 (2027-01-01, live): every button can sit in the top bar or in ⋯ More (*Pick buttons…*, or ⋯ More → *Choose buttons…*); before, a button switched off was simply gone. Starting layout unchanged. Checked in the preview at tablet, computer and phone size, with docked tools and View mode; not on a real device.
 - v152 (2027-01-01, live): a circle shows the eraser's reach (page, sticky notes, thumb eraser; on hover too). Scribble out erases only ink it crosses 3+ times, so a written "m" no longer erases its neighbors (400 simulated tries: 90% before, 0% now; the next word 43% -> 0%) and highlights under the ink stay. **To check on the tablet:** real handwriting and scribbles, and whether the circle shows while the S Pen hovers.
 - v151 (2027-01-01, live): word studies show their verse lists in the page's Bible or one you pick (*Show verses in*), including the Septuagint list. An online chapter takes about 0.2 s; only rows near the screen are fetched. Tested with NIV, ESV, KJV, NET, offline, NLT without a key, phone size.
