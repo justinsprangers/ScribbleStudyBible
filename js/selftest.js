@@ -1,7 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice } from './core.js';
+import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, SIMPLE } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
@@ -33,6 +33,10 @@ t('Cross-references', 'a phrase is found again in another translation, or left o
 
 // ---- device modes and the phone's word snap
 t('Device', 'mouse = computer, small touch screen = phone (also sideways), big touch screen = tablet', () => pickDevice({ short: 900, fine: true, hover: true }) === 'computer' && pickDevice({ short: 390, fine: false, hover: false }) === 'phone' && pickDevice({ short: 800, fine: false, hover: false }) === 'tablet' && pickDevice({ short: 1200, fine: true, hover: false }) === 'tablet');
+t('Device', 'simpler start: only where nothing is saved yet; phones start in View, computers with Study closed', () => {
+  const at = (o, d) => simpleStart(k => o[k] ?? null, d), ph = at({}, 'phone'), pc = at({}, 'computer'), tb = at({}, 'tablet');
+  return ['ib.tour', 'ib.pos', 'ib.prefs', 'ib.device'].every(k => at({ [k]: '1' }, 'tablet') === null) && ph['ib.viewOnly'] === '1' && pc['ib.stShut'] === '1' && !tb['ib.viewOnly'] && !tb['ib.stShut'] && tb['ib.barHide'] === JSON.stringify(SIMPLE);
+});
 const WORDS = [[100, 140], [150, 200], [210, 260], [270, 300]];
 t('Highlighters', 'phone word snap: ends go out to whole words', () => eq(snapSpan(WORDS, 160, 230), [150, 260]) && eq(snapSpan(WORDS, 155, 158), [150, 200]));
 t('Highlighters', 'phone word snap: right-to-left and between words', () => eq(snapSpan(WORDS, 240, 120), [260, 100]) && eq(snapSpan(WORDS, 207, 267), [210, 300]) && eq(snapSpan([], 5, 9), [5, 9]));

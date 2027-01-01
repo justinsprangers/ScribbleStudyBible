@@ -77,6 +77,31 @@ if (typeof document !== 'undefined' && document.getElementById('bar') && !localS
   localStorage.setItem('ib.devMig', '1');
 }
 
+// ---- simpler start: only on a device (or browser) that has never opened Scribble
+// Fewer writing tools in the bar (the rest in ⋯ More, where "Show all tools" puts them back: custom.js), Study closed
+// on a computer, and a phone opens ready to read: View on, notes margin hidden. These are ordinary settings, written
+// once; nothing here runs again, and a device that has been used before is never touched.
+export const SIMPLE = ['tabs', 'lasso', 'note', 'widths'];
+// Is anything still tucked away from that start? (⋯ More then offers "Show all tools", custom.js showAllTools.)
+export const simpleOn = () => { try { return localStorage.getItem('ib.simple') === '1' && JSON.parse(localStorage.getItem('ib.barHide')).some(k => SIMPLE.includes(k)); } catch (e) { return false; } };
+// What to write for a new device, or null for one that has been used. get(key) reads localStorage.
+export function simpleStart(get, device) {
+  if (['tour', 'pos', 'prefs', 'nb', 'device', 'barHide', 'barAdd'].some(k => get('ib.' + k) != null)) return null;
+  const phone = device === 'phone', w = { 'ib.simple': '1', 'ib.barHide': JSON.stringify(SIMPLE.filter(k => !phone || k !== 'tabs')) };
+  if (phone) w['ib.viewOnly'] = '1';
+  if (device === 'computer') w['ib.stShut'] = '1';
+  return w;
+}
+export const newDevice = (() => {
+  if (typeof document === 'undefined' || !document.getElementById('bar') || new URLSearchParams(location.search).has('selftest')) return false;
+  try { if (window.frameElement) return false; } catch (e) { return false; }
+  const d = pickDevice({ short: Math.min(screen.width, screen.height), fine: matchMedia('(pointer: fine)').matches, hover: matchMedia('(hover: hover)').matches });
+  const w = simpleStart(k => localStorage.getItem(k), d); if (!w) return false;
+  for (const k in w) localStorage.setItem(k, w[k]);
+  if (d === 'phone') { st.noMargin = true; prefs(); }
+  return true;
+})();
+
 // Stroke / text box / note -> its DOM element (kept out of storage).
 export const els = new WeakMap();
 

@@ -1,5 +1,5 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc, pickDevice, DEVICE_NAMES, ABBR } from './core.js';
+import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc, pickDevice, simpleOn, DEVICE_NAMES, ABBR } from './core.js';
 import { styleText, editActive, textTap } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back, forward, pageAtPoint, scroller } from './viewer.js';
@@ -7,7 +7,7 @@ import { loadMarks, marks, saveMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote, noteTap } from './notes.js';
 import { undo, redo } from './ink.js';
-import { BUTTONS, placeOf } from './custom.js';
+import { BUTTONS, placeOf, showAllTools } from './custom.js';
 import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools
@@ -186,7 +186,7 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
       if (k === 'colors') return strip(['#swatches .sw']);
       if (k === 'widths') return strip(['#widths .wd', '#straight', '#tsize']);
       return (b[5] || [b[2]]).map(s => $(s)).filter(x => !x.disabled).map(x => item(x, b[1])).join('');
-    }).join('') + '<button role="menuitem" class="mpick" data-pick>Choose buttons…</button>';
+    }).join('') + (simpleOn() ? '<button role="menuitem" class="mpick" data-all>Show all tools</button>' : '') + '<button role="menuitem" class="mpick" data-pick>Choose buttons…</button>';
     menu.querySelectorAll('select').forEach(s => { s.value = real[s.dataset.more].value; });
   };
   $('#moreBtn').onclick = e => {
@@ -199,6 +199,7 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
     menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
   };
   menu.onclick = e => {
+    if (e.target.closest('[data-all]')) { menu.hidden = true; return showAllTools(); }
     if (e.target.closest('[data-pick]')) {
       menu.hidden = true; $('#menuBtn').click();
       if ($('#barPick').hidden) $('#barPickBtn').click();

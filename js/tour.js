@@ -4,7 +4,7 @@
 //   STEPS  how to set Scribble up for your
 // device (Tablet / Phone / Computer) and the screen options (top bar, pen tools, Study panel, paper and margin,
 // highlighter, handedness, color key, top-bar buttons).
-// "New device" = ib.tour unset and no saved reading position, so existing users never get a tour unasked. Both
+// "New device" = core.js newDevice (nothing saved here yet), so existing users never get a tour unasked. Both
 // are in Settings → Help & about (#howBtn, #tourBtn).
 //   ib.tour   'pending' (new device, not finished yet) | 'done'
 // How it works: the hole (.tourHole) sits over the target with a huge box-shadow that dims the rest; four
@@ -13,8 +13,9 @@
 // open Settings and scroll the row into view; `study: true` opens the Study panel (put back afterwards);
 // `find` returns an element that isn't in index.html (a verse number on the page). `modes` lists the device modes a step is for (data-device on
 // <body>, set by ui.js; none = every mode). Step targets are checked against index.html by the self-test.
+// `tools: true`: a phone in View mode has no tools, so View goes off for that step (and back after).
 // Never uses confirm/prompt/alert.
-import { $, device, DEVICE_NAMES } from './core.js';
+import { $, device, DEVICE_NAMES, newDevice, simpleOn } from './core.js';
 
 const row = id => `#${id}`;   // a control id; the spotlight takes its whole .set-row
 const TAB = ['tablet'], PHONE = ['phone'], PC = ['computer'], BIG = ['tablet', 'computer'];
@@ -28,15 +29,15 @@ export const HOWTO = [
   { sel: ['#nav'], title: 'Go to a passage', html: 'Tap the reference to pick a book, chapter and verse. To keep reading, just scroll: the next chapter follows on.' },
   { sel: ['#tools [data-tool="pen"]'], modes: TAB, title: 'Write', html: 'Write with your pen in the margin or right on the text. Your finger scrolls, and two fingers zoom.' },
   { sel: ['#tools [data-tool="hl"]'], modes: BIG, title: 'Highlight', html: 'Pick the highlighter and a color, then draw along the words.' },
-  { sel: ['#tools [data-tool="hl"]'], modes: PHONE, title: 'Highlight', html: 'Drag a finger along the words to highlight them. To scroll, use the strip at the side of the page or two fingers.' },
-  { sel: ['#viewBtn'], modes: PHONE, title: 'Just reading?', html: '<b>View</b> lets one finger scroll, and nothing gets marked by accident. Tap it again to highlight.' },
-  { sel: ['#tools [data-tool="text"]'], title: 'Type a note', html: 'Pick <b>T</b>, tap the margin where you want the note, and type.' },
-  { sel: ['#undo'], title: 'Made a mistake?', html: d => d === 'tablet' ? 'Undo takes back the last thing you did. The eraser removes whole strokes, or scribble back and forth over your ink to erase it.' : 'Undo takes back the last thing you did. The eraser removes whole strokes.' },
+  { sel: ['#viewBtn'], modes: PHONE, title: 'Reading or marking', html: 'With <b>View</b> on, one finger scrolls and nothing gets marked by accident. Tap it to highlight and add notes, and tap it again to go back to reading.' },
+  { sel: ['#tools [data-tool="hl"]'], modes: PHONE, tools: true, title: 'Highlight', html: 'With View off, drag a finger along the words to highlight them. To scroll, use the strip at the side of the page or two fingers.' },
+  { sel: ['#tools [data-tool="text"]'], tools: true, title: 'Type a note', html: d => d === 'phone' ? 'Pick <b>T</b>, tap where you want the note, and type. ⋯ More → <b>Margin</b> shows or hides the column for notes.' : 'Pick <b>T</b>, tap the margin where you want the note, and type.' },
+  { sel: ['#undo'], tools: true, title: 'Made a mistake?', html: d => d === 'tablet' ? 'Undo takes back the last thing you did. The eraser removes whole strokes, or scribble back and forth over your ink to erase it.' : 'Undo takes back the last thing you did. The eraser removes whole strokes.' },
   { sel: ['#searchBtn', '#searchForm'], title: 'Search', html: 'Type a word, a topic, or a reference like <i>Rom 8:28</i>. <b>Topics</b> lists verses by subject, such as prayer or forgiveness.' },
   { find: verseNumber, title: 'Study a verse', html: 'Tap a verse number to study that verse. A small dot on a number means there’s a footnote.' },
   { sel: ['#sttabs'], study: true, title: 'The Study panel', html: '<b>Parallel</b> compares translations, <b>Words</b> shows the Greek and Hebrew, and there are commentaries and cross-references. It follows the verse you’re reading.' },
   { sel: ['#stTag'], study: true, title: 'Tag a verse', html: 'Give a verse a tag like <i>prayer</i> or <i>promise</i>, then find everything with that tag in My Stuff.' },
-  { sel: ['#moreBtn'], title: 'More', html: d => d === 'phone' ? 'Study, Reading plans, <b>My Stuff</b> (your notes, tags and sermons) and Settings are in here.' : 'Reading plans, <b>My Stuff</b> (your notes, tags and sermons) and Settings are in here. Things you delete stay in My Stuff’s Trash for 30 days.' },
+  { sel: ['#moreBtn'], title: 'More', html: d => (simpleOn() ? 'The bar starts with just the basics. <b>Show all tools</b> in here adds the rest. ' : '') + (d === 'phone' ? 'Study, Reading plans, <b>My Stuff</b> (your notes, tags and sermons) and Settings are in here.' : 'Reading plans, <b>My Stuff</b> (your notes, tags and sermons) and Settings are in here. Things you delete stay in My Stuff’s Trash for 30 days.') },
   { sel: ['#syncIn', '#syncNow'], card: true, set: true, title: 'Keep your notes safe', html: 'Your notes are saved on this device only, until you sign in. Signing in keeps a copy in your account and brings them to your other devices.' },
   { sel: ['#fbBtn'], set: true, title: 'You’re ready', html: 'If something is confusing or broken, <b>Send feedback</b> is here. Want to adjust the paper, tools and layout? Set up your screen next, or do it later.', last: true, next: 'Set up my screen' },
 ];
@@ -67,9 +68,7 @@ export const STEPS = [
 ];
 
 // ---- first run: decided at load, before the first chapter saves a reading position
-const params = new URLSearchParams(location.search);
-const embedded = (() => { try { return !!window.frameElement; } catch (e) { return true; } })();
-if (document.getElementById('tourBtn') && !localStorage.getItem('ib.tour') && !localStorage.getItem('ib.pos') && !params.has('selftest') && !embedded) localStorage.setItem('ib.tour', 'pending');
+if (document.getElementById('tourBtn') && newDevice) localStorage.setItem('ib.tour', 'pending');
 
 const cl = document.body.classList;
 const forMode = s => !s.modes || s.modes.includes(device());
@@ -90,6 +89,10 @@ const targets = s => s.find ? [found].filter(Boolean) : (s.sel || []).map(x => t
 let studyAtStart = false, shutAtStart = null;
 const studyOpen = () => !$('#study').hidden;
 function setStudy(open) { if (open !== studyOpen()) $(open ? '#studyBtn' : '#studyClose').click(); }
+
+// Phone: View off for a step about the tools, otherwise the way it was.
+let viewAtStart = false;
+function setView(on) { if (cl.contains('simple') && on !== cl.contains('viewonly')) { $('#viewBtn').click(); $('#toast').hidden = true; } }
 
 function build() {
   ui = document.createElement('div');
@@ -123,6 +126,7 @@ function go(n, dir = 1) {
     if (pointed(s)) {
       setMenu(!!s.set);
       setStudy(!!s.study || (studyAtStart && !s.set));
+      setView(viewAtStart && !s.tools);
       found = s.find ? s.find() : null;
       if (!targets(s).some(visible)) { n += dir; continue; }
     }
@@ -204,7 +208,7 @@ function onKey(e) {
 export function startTour(list = STEPS) {
   if (ui) return;
   steps = list;
-  studyAtStart = studyOpen(); shutAtStart = localStorage.getItem('ib.stShut');
+  viewAtStart = cl.contains('viewonly'); studyAtStart = studyOpen(); shutAtStart = localStorage.getItem('ib.stShut');
   menuAtStart = !$('#menu').hidden;
   document.querySelectorAll('.popmenu').forEach(m => m.hidden = true);
   build();
@@ -219,7 +223,7 @@ function close() {
   removeEventListener('keydown', onKey, true);
   ui.remove(); ui = null;
   localStorage.setItem('ib.tour', 'done');
-  setStudy(studyAtStart);
+  setView(viewAtStart); setStudy(studyAtStart);
   shutAtStart === null ? localStorage.removeItem('ib.stShut') : localStorage.setItem('ib.stShut', shutAtStart);
   setMenu(menuAtStart);
   if (menuAtStart) $('#tourBtn').scrollIntoView({ block: 'center' });

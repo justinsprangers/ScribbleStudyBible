@@ -1,7 +1,7 @@
 // Look-and-feel choices from Settings, all per device (localStorage), none of which move ink:
 // paper color, margin ruling, highlighter strength, red-letter color, handedness, and the button picker (Pick buttons…: top bar or ⋯ More).
 // Colors live in style.css under :root[data-paper|data-hl|data-wj] (light and dark versions).
-import { $, esc, on, emit, hlEven, clearInkColors } from './core.js';
+import { $, esc, on, emit, toast, SIMPLE, hlEven, clearInkColors } from './core.js';
 
 const root = document.documentElement;
 const pref = (k, d) => localStorage.getItem('ib.' + k) || d;
@@ -67,9 +67,12 @@ export const BUTTONS = [
 ];
 const list = k => { try { return JSON.parse(localStorage.getItem('ib.' + k)) || []; } catch (e) { return []; } };
 const starts = (b, phone) => phone ? b[4] : b[3];
+export let showAllTools;
 // 'bar', 'more', or '' when the device has no such button.
 export const placeOf = (b, phone) => { const d = starts(b, phone); return d && (list('barHide').includes(b[0]) ? 'more' : list('barAdd').includes(b[0]) ? 'bar' : d); };
 {
+  // A new device's shorter bar (core.js simpleStart): the one tap that brings the rest back.
+  showAllTools = () => { save('barHide', list('barHide').filter(k => !SIMPLE.includes(k))); localStorage.removeItem('ib.simple'); if (!box.hidden) render(); changed(); toast('All the tools are in the top bar now'); };
   const box = $('#barPick'), style = document.createElement('style'), btn = $('#barPickBtn');
   const phone = () => document.body.classList.contains('simple');
   document.head.append(style);

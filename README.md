@@ -63,6 +63,8 @@ Paper color (warm, white, gray, sepia; each has a dark version), margin ruling (
 
 **Layout** (Settings → Layout, and the top bar's *Layout* button): one-row top bar (labels hidden; wraps if it still doesn't fit), hide the top bar while you scroll down the page, pen tools in the top bar or docked in a strip at the side ("away from my writing hand" follows Settings → Writing → handedness) (⋯ folds it), *fit text to width* when the margin is hidden, a compact Study header, drag the Study panel's edge to resize it (double-tap the edge for the default), and Comfortable/Compact density for panel lists. The top bar's *Layout* button has the main ones as a quick menu.
 
+**First time on a device:** Scribble starts with just the basics. The other writing tools are in ⋯ More, where *Show all tools* puts them in the top bar; a phone opens in *View* (one finger scrolls, nothing gets marked) with the notes margin hidden. Devices that have used Scribble before don't change.
+
 **Tours:** a new device gets a one-minute tour of the basics the first time Scribble opens (go to a passage, write or highlight, search, Study, tags, keeping notes safe), with steps for the device mode in use. Its last card offers a second tour of the options above. Both are in Settings → Help & about: *Tour: how to use it* and *Tour: set up my screen*.
 
 **Feedback and privacy:** Settings → Help & about → *Send feedback* sends a message with the app version and kind of device to the key server (reading the messages: `worker/README.md`). *Privacy* (`privacy.html`) says what is saved, where, and how to delete it; keep it true when adding a service or saving something new.
