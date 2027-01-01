@@ -2,7 +2,8 @@
 // A note: {id, x, y, z, a (verse anchor), t (typed text), s (strokes, in note units), h (drawing height), c (color, none = classic yellow)}.
 // The drawing area is NOTE_W units wide and scaled to the panel, so it looks the same on any screen.
 import { $, st, ZONE, PAGE_W, r1, r2, offX, zoneAtScreen, zoneAt, zoneOf, emit, on, els, refName, show, ask, esc, penButton, HL_COLORS } from './core.js';
-import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, tinyHl } from './geometry.js';
+import { NOTE_R } from './erasering.js';
+import { strokeD, bbox, makePath, HOLD_MS, pathLength, lineTo, scribbleHits, segDist, scribbleMode, tinyHl } from './geometry.js';
 import { toTrash } from './trash.js';
 import { marks } from './marks.js';
 import { pressureOf, penWidth } from './pen.js';
@@ -301,30 +302,19 @@ function eraseAt(x, y) {
 const hits = (s, x, y, r) => s.p.length < 6 ? Math.hypot(s.p[0] - x, s.p[1] - y) < r :
   s.p.some((_, j) => j % 3 === 0 && j + 5 < s.p.length && segDist(x, y, s.p[j], s.p[j + 1], s.p[j + 3], s.p[j + 4]) < r);
 function eraseHit(x, y) {
-  const { n, target } = open, R = 10;
+  const { n, target } = open, R = NOTE_R;
   for (let i = n.s.length - 1; i >= 0; i--) {
     const s = n.s[i], b = s.bb, r = R + s.w / 2;
     if (x < b[0] - r || x > b[2] + r || y < b[1] - r || y > b[3] + r) continue;
     if (hits(s, x, y, r)) { cur.removed.push({ page: target, s }); n.s.splice(i, 1); els.get(s).remove(); }
   }
 }
-// Scribble out inside the note: a stroke with a scribble in it deletes the ink its whole path touches.
+// Scribble out inside the note: same rules as on the page (geometry.js, scribbleHits).
 function scribbleOut(s, n, target) {
-  if (!hasScribble(s.p, scribbleMode())) return false;
-  const removed = [], sb = bbox(s.p), q = [];
-  for (let k = 0; k + 3 < s.p.length; k += 3) {
-    const [ax, ay, bx, by] = [s.p[k], s.p[k + 1], s.p[k + 3], s.p[k + 4]], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
-    for (let i = 0; i < m; i++) q.push(ax + (bx - ax) * i / m, ay + (by - ay) * i / m);
-  }
-  for (let i = n.s.length - 1; i >= 0; i--) {
-    const o = n.s[i], b = o.bb, r = 4 + o.w / 2;
-    if (sb[2] < b[0] - r || sb[0] > b[2] + r || sb[3] < b[1] - r || sb[1] > b[3] + r) continue;
-    let hit = false;
-    for (let k = 0; !hit && k < q.length; k += 2) hit = hits(o, q[k], q[k + 1], r);
-    if (hit) { removed.push({ page: target, s: o }); n.s.splice(i, 1); els.get(o).remove(); }
-  }
-  if (!removed.length) return false;
+  const gone = scribbleHits(s, n.s.map(o => ({ o, dx: 0, dy: 0 })), scribbleMode());
+  if (!gone.length) return false;
+  for (const { o } of gone) { n.s.splice(n.s.indexOf(o), 1); els.get(o).remove(); }
   els.get(s).remove();
-  emit('undoPush', { del: removed }); target.changed();
+  emit('undoPush', { del: gone.map(h => ({ page: target, s: h.o })) }); target.changed();
   return true;
 }

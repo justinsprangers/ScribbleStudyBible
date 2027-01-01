@@ -3,7 +3,7 @@
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
 import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
-import { strokeD, hasScribble, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
+import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
 
 const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
@@ -59,6 +59,17 @@ t('Scribble out', 'joined handwriting ("above") doesn\'t', () => [0.6, 1, 1.5, 2
 t('Scribble out', 'careful: a line then a scribble doesn\'t (must start the stroke)', () => !hasScribble(pts([...line(200, 300, 480, 300), ...zigzag(500, 300, 40, 20, 8)])));
 t('Scribble out', 'easy: a line then a scribble counts', () => hasScribble(pts([...line(200, 300, 480, 300), ...zigzag(500, 300, 40, 20, 8)]), 'loose'));
 t('Scribble out', 'tiny dots don\'t', () => !hasScribble(pts(zigzag(500, 300, 3, 3, 8))));
+// What a scribble erases: only ink it goes over several times.
+const M5 = (x, y, h = 30, w = 12) => [[0, 0], [0, h], [w * .15, h * .35], [w * .5, 0], [w * .9, h * .25], [w, h], [w * 1.15, h * .35], [w * 1.5, 0], [w * 1.9, h * .25], [w * 2, h]]
+  .flatMap(([a, b], i, P) => i ? Array.from({ length: 6 }, (_, k) => [x + P[i - 1][0] + (a - P[i - 1][0]) * (k + 1) / 6, y + P[i - 1][1] + (b - P[i - 1][1]) * (k + 1) / 6]) : [[x, y]]);
+const gone = (xy, ...o) => scribbleHits(stroke(xy), o.map(s => ({ o: s, dx: 0, dy: 0 }))).map(h => o.indexOf(h.o)).join();
+const word = stroke(line(505, 290, 535, 330)), hlUnder = stroke(line(450, 310, 650, 310), { t: 'hl', w: 24 }), ZZ = zigzag(500, 300, 40, 20, 8);
+t('Scribble out', 'ink under the scribble goes, the letter next to it and the highlight stay', () => gone(ZZ, word, stroke(line(542, 290, 542, 330)), stroke(line(538, 300, 560, 320)), hlUnder) === '0');
+t('Scribble out', 'a written "m" erases nothing beside it or crossing it once, nor a highlight', () => hasScribble(pts(M5(500, 300))) && gone(M5(500, 300), stroke(line(497, 295, 497, 335)), stroke(line(490, 299, 530, 299)), hlUnder) === '');
+t('Scribble out', 'a tight scribble over only a highlight erases it', () => gone(ZZ, hlUnder) === '0');
+t('Scribble out', 'then a long line erases what it crosses; a line from writing erases nothing', () => { const far = stroke(line(700, 290, 700, 350)), tail = line(540, 320, 900, 330); return gone([...ZZ, ...tail], word, far) === '0,1' && gone([...ZZ, ...tail], far) === ''; });
+t('Scribble out', 'up-and-down strokes across a whole word erase it', () => gone(zigzag(0, 0, 30, 90, 16, 200).map(([x, y]) => [500 + y, 300 + x]), stroke(line(500, 312, 590, 318)), stroke(line(520, 305, 530, 325))) === '0,1');
+t('Scribble out', 'a dot under the scribble goes too', () => gone(ZZ, word, stroke([[520, 310], [521, 311]])) === '0,1');
 t('Eraser', 'distance to a segment', () => Math.abs(segDist(5, 5, 0, 0, 10, 0) - 5) < 1e-9 && Math.abs(segDist(15, 0, 0, 0, 10, 0) - 5) < 1e-9);
 t('Eraser', 'path length', () => Math.abs(pathLength(pts([[0, 0], [3, 4], [3, 10]])) - 11) < 1e-9);
 

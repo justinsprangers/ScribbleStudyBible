@@ -15,6 +15,7 @@
 //   sermons.js   sermon pages, markers beside their passages
 //   pen.js       pen pressure matching between tablets, pen thickness (Settings → Writing)
 //   ink.js       pen/highlighter/eraser input, finger gestures, undo
+//   erasering.js the circle that shows where the eraser reaches
 //   search.js    references, Words / Topics / Ink / Mine search
 //   apibible.js  live API.Bible fetch (NIV, CSB, NKJV and any you add)
 //   offline.js   downloaded NIV, CSB and NKJV (30 days at most, renewed when online)

@@ -2,11 +2,12 @@
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
 import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
-import { strokeD, bbox, HOLD_MS, pathLength, lineTo, hasScribble, segDist, scribbleMode, snapSpan, tinyHl } from './geometry.js';
+import { strokeD, bbox, HOLD_MS, pathLength, lineTo, scribbleHits, segDist, scribbleMode, snapSpan, tinyHl } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd, lassoResume } from './lasso.js';
 import { pressureOf, penWidth } from './pen.js';
+import { eraseR } from './erasering.js';
 import { scroller, setZoom, pageAtPoint } from './viewer.js';
 
 let cur = null, liveRq = 0, holdT = 0;
@@ -210,31 +211,14 @@ function commitStroke(s, page = s._page) {
   page.changed();
   page.fit();
 }
-// Scribble out: a quick back-and-forth pen zigzag (5+ sharp turns, the path far longer than its box)
-// deletes the ink it covers and is not kept itself. A zigzag over nothing stays as ink.
+// Scribble out: a quick back-and-forth over ink erases it and isn't kept itself (the rules are in geometry.js,
+// scribbleHits). Over nothing, it stays as ink.
 function scribbleOut(s, page) {
-  if (!hasScribble(s.p, scribbleMode())) return false;
-  // sample the scribble every ~3 units along its path (its points alone can step over a thin line)
-  const z = zoneOf(s), removed = [], q = [];
-  for (let k = 0; k + 3 < s.p.length; k += 3) {
-    const [ax, ay, bx, by] = [s.p[k], s.p[k + 1], s.p[k + 3], s.p[k + 4]], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
-    for (let i = 0; i < n; i++) q.push(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
-  }
-  for (let i = page.strokes.length - 1; i >= 0; i--) {
-    const o = page.strokes[i], dy = page.dyOf(o), b = o.bb, r = 4 + o.w / 2, sh = offX(zoneOf(o)) - offX(z);
-    const sb = bbox(s.p);
-    if (sb[2] < b[0] + sh - r || sb[0] > b[2] + sh + r || sb[3] < b[1] + dy - r || sb[1] > b[3] + dy + r) continue;
-    const p = o.p; let hit = false;
-    for (let k = 0; !hit && k < q.length; k += 2) {
-      const x = q[k] - sh, y = q[k + 1] - dy;
-      if (p.length < 6) hit = Math.hypot(p[0] - x, p[1] - y) < r;
-      for (let j = 0; !hit && j + 5 < p.length; j += 3) hit = segDist(x, y, p[j], p[j + 1], p[j + 3], p[j + 4]) < r;
-    }
-    if (hit) { removed.push({ page, s: o }); page.strokes.splice(i, 1); els.get(o).remove(); }
-  }
-  if (!removed.length) return false;
+  const z = zoneOf(s), hits = scribbleHits(s, page.strokes.map(o => ({ o, dx: offX(zoneOf(o)) - offX(z), dy: page.dyOf(o) })), scribbleMode());
+  if (!hits.length) return false;
+  for (const { o } of hits) { page.strokes.splice(page.strokes.indexOf(o), 1); els.get(o).remove(); }
   els.get(s).remove();
-  undoStack.push({ del: removed }); redoStack.length = 0;
+  undoStack.push({ del: hits.map(h => ({ page, s: h.o })) }); redoStack.length = 0;
   page.changed();
   return true;
 }
@@ -272,7 +256,7 @@ function eraseAt(e) {
 function eraseHit(cx, cy) {
   const page = pageAtPoint(cy); if (!page) return;
   const [sx, y] = page.toPage({ clientX: cx, clientY: cy });
-  const R = 9 / Math.min(st.k, 1.5) * 1.2;
+  const R = eraseR();
   for (let i = page.strokes.length - 1; i >= 0; i--) {
     const s = page.strokes[i], dy = page.dyOf(s), b = s.bb, r = R + s.w / 2, x = sx - offX(zoneOf(s));
     if (x < b[0] - r || x > b[2] + r || y < b[1] + dy - r || y > b[3] + dy + r) continue;

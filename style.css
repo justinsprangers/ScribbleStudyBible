@@ -209,6 +209,10 @@ body.simple #bar { padding-left: 4px; padding-right: 4px; }
 #layoutMenu .qrow select { max-width: 170px; }
 body.simple:not(.searching) #searchForm { display: none; }
 body.simple.searching #searchForm { flex-basis: 100%; order: 9; }
+/* the eraser's reach (erasering.js) */
+#eraseRing { position: fixed; left: 0; top: 0; z-index: 50; box-sizing: border-box; border: 1.5px solid var(--accent); border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); pointer-events: none; }
+#eraseRing[hidden] { display: none; }
 #thumbErase { position: absolute; left: 14px; bottom: 18px; z-index: 6; width: 64px; height: 64px; border-radius: 50%;
   background: var(--bar); border: 1px solid var(--line); box-shadow: 0 2px 8px #0003; color: var(--ink); opacity: .85;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

@@ -141,28 +141,97 @@ function isScribble(p, strict) {
     const nlo = Math.max(lo, a), nhi = Math.min(hi, b);
     if (run && nhi - nlo < span * share) { run = 1; lo = a; hi = b; continue; }
     run++; lo = nlo; hi = nhi;
-    if (run >= SCRIBBLE_PASSES) return true;
+    if (run >= SCRIBBLE_PASSES) return { ax, span };
   }
   return false;
 }
 
 // Modes (Settings "Scribble out to erase", ib.scribble):
 //  strict (default): the stroke has to START with 5 passes over one spot; after that you may keep the pen
-//    down and draw a line, and the whole path erases what it touches. A scribble-like bit in the middle
+//    down and draw a line to erase more (scribbleHits). A scribble-like bit in the middle
 //    of a word never counts.
 //  loose: a scribble anywhere in the stroke counts (the pre-v83 behavior).
 export const scribbleMode = () => { const v = localStorage.getItem('ib.scribble'); return v === '0' ? 'off' : v === 'loose' ? 'loose' : 'strict'; };
-export function hasScribble(p, mode = 'strict') {
-  const strict = mode !== 'loose';
-  if (isScribble(p, strict)) return true;
+export const hasScribble = (p, mode) => !!findScribble(p, mode);
+// The scribble's main direction and length {ax: 0 = sideways | 1 = up and down, span}, or null.
+function findScribble(p, mode = 'strict') {
+  const strict = mode !== 'loose', whole = isScribble(p, strict);
+  if (whole) return whole;
   const n = p.length / 3, step = Math.max(1, Math.floor(n / 60));
   for (let i = 0; i + 12 <= n && !(strict && i > 0); i += step)
     for (let j = i + 12; j <= n; j += step) {
       const q = p.slice(i * 3, j * 3);
-      if (isScribble(q, strict)) return true;
+      const f = isScribble(q, strict); if (f) return f;
       if (pathLength(q) > 1500) break;
     }
-  return false;
+  return null;
+}
+
+// What a scribble erases. Its shape alone can't tell it from writing (a joined "m" is five stacked passes too), so
+// it also has to go over the same ink again and again:
+//   - pen ink goes when 3+ passes cross it, or when at least half of it lies inside the scribbled patch. A pass
+//     that only reaches it with its tip doesn't count, so the letter next door stays;
+//   - with the pen still down, a long line (over twice the scribble's length) also erases what it crosses;
+//   - a highlight goes only when no pen ink was hit, and the scribble is tight (6+ passes close together).
+// items: [{o: stroke, dx, dy}] (dx, dy: where o is shown relative to the scribble). Returns the items to erase;
+// none = the stroke is writing and stays as ink.
+const HITS = 3, TIP = 0.1;
+export function scribbleHits(s, items, mode) {
+  const f = findScribble(s.p, mode); if (!f) return [];
+  const { ax, span } = f, p = s.p, n = p.length / 3, turns = [0];
+  let dir = 0, e = 0;
+  for (let i = 1; i < n; i++) {
+    const d = p[i * 3 + ax] - p[e * 3 + ax];
+    if (!dir) { if (Math.abs(d) >= span * 0.3) { dir = Math.sign(d); e = i; } continue; }
+    if (d * dir > 0) e = i;
+    else if (-d * dir >= span * 0.3) { turns.push(e); dir = -dir; e = i; }
+  }
+  turns.push(n - 1);
+  const passes = [];
+  for (let k = 1; k < turns.length; k++) {
+    const q = p.slice(turns[k - 1] * 3, (turns[k] + 1) * 3); if (q.length < 6) continue;
+    const b = bbox(q), lo = b[ax], len = b[ax + 2] - lo || 1, pts = [];
+    for (let i = 0; i + 5 < q.length; i += 3) {             // a point every 2 units or closer
+      const m = Math.max(1, Math.ceil(Math.hypot(q[i + 3] - q[i], q[i + 4] - q[i + 1]) / 2));
+      for (let j = 0; j < m; j++) pts.push([q[i] + (q[i + 3] - q[i]) * j / m, q[i + 1] + (q[i + 4] - q[i + 1]) * j / m]);
+    }
+    const line = pathLength(q) > span * 2;
+    passes.push({ q, line, pts: line ? pts : pts.filter(c => { const u = (c[ax] - lo) / len; return u >= TIP && u <= 1 - TIP; }) });
+  }
+  const core = passes.filter(c => !c.line), cq = core.flatMap(c => c.q); if (!cq.length) return [];
+  const cb = bbox(cq), tight = core.length >= 6 && (cb[3 - ax] - cb[1 - ax]) / core.length <= span * 0.1, area = hull(cq);
+  const near = items.map(it => {
+    const { o, dx, dy } = it, r = (s.w + o.w) / 2 + 0.5, a = o.p, b = bbox(a);
+    const touch = c => c.pts.some(([X, Y]) => {
+      const x = X - dx, y = Y - dy;
+      if (x < b[0] - r || x > b[2] + r || y < b[1] - r || y > b[3] + r) return false;
+      if (a.length < 6) return Math.hypot(a[0] - x, a[1] - y) < r;
+      for (let j = 0; j + 5 < a.length; j += 3) if (segDist(x, y, a[j], a[j + 1], a[j + 3], a[j + 4]) < r) return true;
+      return false;
+    });
+    return { it, pen: o.t !== 'hl', crossed: core.filter(touch).length >= HITS, inside: () => share(a, dx, dy, area) >= 0.5,
+      lined: () => passes.some(c => c.line && touch(c)) };
+  });
+  for (const set of [near.filter(c => c.pen), tight ? near.filter(c => !c.pen) : []])
+    if (set.some(c => c.crossed || (tight && c.inside()))) return set.filter(c => c.crossed || c.inside() || c.lined()).map(c => c.it);
+  return [];
+}
+// How much of a stroke (by length) lies inside a convex outline, 0-1.
+function share(a, dx, dy, H) {
+  const inH = (x, y) => H.length > 2 && H.every(([x0, y0], i) => { const [x1, y1] = H[(i + 1) % H.length]; return (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0) >= 0; });
+  if (a.length < 6) return inH(a[0] + dx, a[1] + dy) ? 1 : 0;
+  let L = 0, k = 0;
+  for (let j = 0; j + 5 < a.length; j += 3) {
+    const l = Math.hypot(a[j + 3] - a[j], a[j + 4] - a[j + 1]), m = Math.max(1, Math.ceil(l / 4));
+    for (let i = 0; i < m; i++) { const f = (i + 0.5) / m; L += l / m; if (inH(a[j] + (a[j + 3] - a[j]) * f + dx, a[j + 1] + (a[j + 4] - a[j + 1]) * f + dy)) k += l / m; }
+  }
+  return L ? k / L : inH(a[0] + dx, a[1] + dy) ? 1 : 0;
+}
+function hull(p) {
+  const P = []; for (let i = 0; i < p.length; i += 3) P.push([p[i], p[i + 1]]);
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = Q => { const h = []; for (const c of Q) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (c[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (c[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(c); } h.pop(); return h; };
+  return [...half(P), ...half(P.slice().reverse())];
 }
 
 export function segDist(px, py, ax, ay, bx, by) {
