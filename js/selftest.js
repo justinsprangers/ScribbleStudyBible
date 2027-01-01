@@ -193,7 +193,7 @@ const asyncTests = [
   }],
   ['Offline Bibles', 'a copy counts 30 days from when API.Bible sent it, and is renewed before that', async () => {
     const { expired, LIFE, RENEW, OFFLINE } = await import('./offline.js'), now = Date.now(), d = 864e5;
-    return LIFE === 30 * d && RENEW < LIFE - 5 * d && !expired(now - 29 * d, now) && expired(now - 30 * d, now) && expired(0, now) && expired(NaN, now) && Object.keys(OFFLINE).join() === 'csb,nlt,nkjv';
+    return LIFE === 30 * d && RENEW < LIFE - 5 * d && !expired(now - 29 * d, now) && expired(now - 30 * d, now) && expired(0, now) && expired(NaN, now) && Object.keys(OFFLINE).join() === 'niv,csb,nkjv';
   }],
   ['Intro tour', 'every tour step points at something in the app (index.html)', async () => {
     const { STEPS, HOWTO } = await import('./tour.js');

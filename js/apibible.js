@@ -1,9 +1,9 @@
-// Copyrighted translations fetched live, one chapter at a time: API.Bible (CSB, NLT, NKJV, and any you
-// add with your own key) and Crossway's ESV API. Everyone gets the CSB/NLT/NKJV/ESV through the app's key
+// Copyrighted translations fetched live, one chapter at a time: API.Bible (NIV, CSB, NKJV, and any you
+// add with your own key) and Crossway's ESV API. Everyone gets the NIV/CSB/NKJV/ESV through the app's key
 // server (worker/worker.js, address in SHARED below), which holds the keys and whose limits everyone shares.
 // Bring your own key (Settings): your own API.Bible key (ib.key) and/or ESV key (ib.esvKey) are used first,
 // straight from the browser (both APIs allow it), with the shared server as the fallback if yours fails.
-// Live text is never stored on the device: translations.js keeps only the chapters on screen, in memory. The CSB, NLT
+// Live text is never stored on the device: translations.js keeps only the chapters on screen, in memory. The NIV, CSB
 // and NKJV can be downloaded (offline.js: 30 days at most); a downloaded chapter is used first, online or not. The key
 // server also keeps those three for up to 29 days for everyone (worker.js), so they rarely cost a request.
 // Every fetch reports the view to FUMS, and wherever the text shows we show its copyright line and an
@@ -36,10 +36,10 @@ if ($('#keyTest')) $('#keyTest').onclick = async () => {
 };
 
 // ---- shared-limit usage. The key server reports X-Usage: used/limit (if its counter is set up): API.Bible
-// per calendar month (CSB, NLT, NKJV together, for everyone using this app), ESV per day. We keep the last
+// per calendar month (NIV, CSB, NKJV together, for everyone using this app), ESV per day. We keep the last
 // numbers seen, warn once at 80% and once at 95% of a period, and show them in Settings.
 const PERIOD = { apibible: () => new Date().toISOString().slice(0, 7), esv: () => new Date().toISOString().slice(0, 10) };
-const NAMES = { apibible: 'CSB, NLT and NKJV', esv: 'ESV' };
+const NAMES = { apibible: 'NIV, CSB and NKJV', esv: 'ESV' };
 const readUsage = kind => { try { const u = JSON.parse(localStorage.getItem('ib.usage.' + kind)); return u && u.period === PERIOD[kind]() ? u : null; } catch (e) { return null; } };
 function noteUsage(kind, header) {
   const m = /^(\d+)\/(\d+)$/.exec(header || ''); if (!m) return;
@@ -94,22 +94,30 @@ function fumsSend(token) {
   fumsLoaded.then(() => { try { window.fums && window.fums('trackView', token); } catch (e) {} });
 }
 
+// The chapter from this device's offline copy, or null.
+export async function savedApiBible(id, b, c, name) {
+  const mine = await offlineChapter(id, b, c);
+  if (!mine || !mine.data || !mine.data.content) return null;
+  fumsTrack(mine.meta && mine.meta.fumsToken);
+  return { ...parseApi(mine.data.content), copyright: mine.data.copyright || name, saved: true };
+}
+// Can this Bible be had from API.Bible here: through the shared plan, or with your own key?
+export const canApiBible = id => offerable(id) || !!localStorage.getItem('ib.key');
+
 // -> { verses: {1: 'text', ...}, copyright }. Throws an Error with a message to show.
 export async function fetchApiBible(id, b, c, name = 'this translation') {
-  const mine = await offlineChapter(id, b, c);
-  if (mine && mine.data && mine.data.content) {
-    fumsTrack(mine.meta && mine.meta.fumsToken);
-    return { ...parseApi(mine.data.content), copyright: mine.data.copyright || name, saved: true };
-  }
+  const mine = await savedApiBible(id, b, c, name);
+  if (mine) return mine;
   const key = localStorage.getItem('ib.key');
   if (!key && !SHARED) throw new Error(`Add your API.Bible key in Settings (⚙) to show the ${name}.`);
+  if (!canApiBible(id)) throw new Error(`The ${name} isn't one of the Bibles everyone shares. To read it, add a free API.Bible key of your own that includes it (Settings ⚙ → Bibles & keys).`);
   if (!navigator.onLine) throw new Error(!offerable(id) ? `Offline. The ${name} needs an internet connection.`
     : wantsOffline(name.toLowerCase()) ? `Offline. This chapter of the ${name} isn't saved on this device right now (offline copies last 30 days). Connect to bring it back.`
     : `Offline. To read the ${name} without internet, download it in Settings ⚙ → Bibles & keys next time you're online.`);
   const path = `/bibles/${encodeURIComponent(id)}/chapters/${chapKey(b, c)}?content-type=html&include-notes=true&include-titles=false&include-verse-numbers=true`;
   // Your own key first (if any), then the shared key server: so a wrong or expired key of your own
-  // doesn't block the CSB/NLT/NKJV that everyone gets.
-  const shared = SHARED ? [[`${SHARED}/apibible/${encodeURIComponent(id)}/${chapKey(b, c)}?notes=1`, {}, true]] : [];
+  // doesn't block the NIV/CSB/NKJV that everyone gets.
+  const shared = SHARED && offerable(id) ? [[`${SHARED}/apibible/${encodeURIComponent(id)}/${chapKey(b, c)}?notes=1`, {}, true]] : [];
   const tries = [...(key ? API_BASES.map(base => [base + path, { 'api-key': key }, false]) : []), ...shared];
   let err = '', keyRefused = false;
   for (const [url, headers, viaShared] of tries) {
@@ -125,7 +133,7 @@ export async function fetchApiBible(id, b, c, name = 'this translation') {
     } catch (e) { err = e.message; }
   }
   if (err === 'limit') throw new Error(`The shared ${name} limit for this month has been reached (it's shared by everyone using the app). It resets next month, or add a free API.Bible key of your own in Settings (⚙).`);
-  throw new Error(key && keyRefused ? `Couldn't load the ${name}: API.Bible refused the key in Settings (⚙). Clear it (the CSB, NLT and NKJV don't need one) or check that your API.Bible plan includes this Bible.`
+  throw new Error(key && keyRefused ? `Couldn't load the ${name}: API.Bible refused the key in Settings (⚙). Clear it (the NIV, CSB and NKJV don't need one) or check that your API.Bible plan includes this Bible.`
     : `Couldn't load the ${name} (${err}). Try again in a minute.`);
 }
 

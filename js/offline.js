@@ -1,15 +1,16 @@
-// Offline copies of the CSB, NLT and NKJV (Settings → Bibles & keys). API.Bible allows text to be stored if it is
+// Offline copies of the NIV, CSB and NKJV (Settings → Bibles & keys). API.Bible allows text to be stored if it is
 // refreshed at least every 30 days, so every part carries the time API.Bible sent it (X-Fetched from the key server,
 // worker.js /pack): past 30 days it is deleted and never shown. Parts are refreshed from day 23, whenever the app is
-// open online. YouVersion (NIV, NASB...) and ESV text must never be stored like this (their terms).
+// open online. YouVersion and ESV text must never be stored like this (their terms): the NIV here is API.Bible's.
+// These are the three copyrighted Bibles of the shared API.Bible plan: keep in step with BIBLES in worker.js.
 // Kept in a database of its own, so it never gets into backups, daily copies or sync. Per device:
 //   ib.offline {id: 1} = Bibles you want offline     ib.offChk = last refresh check     ib.fumsQ = views to report
 import { $, B, esc } from './core.js';
 import { SHARED } from './apibible.js';
 
 export const OFFLINE = {
+  niv: { name: 'NIV', bibleId: '78a9f6124f344018-01' },
   csb: { name: 'CSB', bibleId: 'a556c5305ee15c3f-01' },
-  nlt: { name: 'NLT', bibleId: 'd6e14a625393b4da-01' },
   nkjv: { name: 'NKJV', bibleId: '63097d2a0a2f7db3-01' },
 };
 const DAY = 864e5, PACK = 10;
@@ -18,7 +19,7 @@ export const expired = (t, now = Date.now()) => !(t > 0) || now - t >= LIFE;
 // Every part of a Bible: "GEN.0" = Genesis 1-10, "GEN.1" = 11-20...
 const PARTS = B.flatMap(b => Array.from({ length: Math.ceil(b.ch.length / PACK) }, (_, n) => `${b.code}.${n}`));
 
-// ---- database: "nlt/GEN.0" -> {t, text: the API.Bible replies joined by \x1e}
+// ---- database: "niv/GEN.0" -> {t, text: the API.Bible replies joined by \x1e}
 let dbp;
 const db = () => dbp ||= new Promise((res, rej) => {
   const r = indexedDB.open('scribble-bibles', 1);
@@ -107,7 +108,8 @@ async function remove(id) {
 
 // At start, when coming back online, and every few hours: drop what expired or was withdrawn, renew what is due.
 async function check() {
-  const ids = Object.keys(wanted()).filter(id => OFFLINE[id]);
+  for (const id of Object.keys(wanted())) if (!OFFLINE[id]) await remove(id);   // no longer in the plan (the NLT, January 2027)
+  const ids = Object.keys(wanted());
   if (!ids.length) return;
   for (const id of ids) await have(id);           // deletes expired parts, also offline
   if (!navigator.onLine || Date.now() - (+localStorage.getItem('ib.offChk') || 0) < DAY / 2) return;

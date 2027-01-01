@@ -2,14 +2,14 @@
 // The app asks this Worker for one chapter; the Worker adds the secret API key and fetches it, so the keys
 // never appear in the public app.
 //
-// Shared cache: API.Bible allows cached text that is refreshed at least every 30 days, so CSB/NLT/NKJV chapters are
+// Shared cache: API.Bible allows cached text that is refreshed at least every 30 days, so NIV/CSB/NKJV chapters are
 // kept in KV for up to 29 days and everyone reads that copy. All three Bibles are 3 x 1,189 = 3,567 chapters, so
 // the 5,000 requests a month last however many people use the app. Replies are passed on unchanged, with their
 // FUMS token, so the app still reports every view. ESV (500 verses at most) and YouVersion text is never kept.
 // X-Fetched is when API.Bible sent the text: a device's offline copy counts its 30 days from then, not from
 // when it was downloaded from here.
 //
-//   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (CSB, NLT, NKJV only: the Starter plan's 3)
+//   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (NIV, CSB, NKJV only: the Starter plan's 3)
 //   GET /pack/<bibleId>/<BOOK>.<n>          -> chapters 10n+1 to 10n+10 for offline downloads: the API.Bible replies
 //                                               joined by \x1e (JSON never contains it)
 //   GET /esv/<BOOK.chapter>                  -> {text: "[1] ... [2] ...", canonical}
@@ -77,7 +77,7 @@ async function bump(env, ctx, kind) {
     return `${n}/${LIMITS[kind]}`;
   } catch (e) { return null; }
 }
-const BIBLES = new Set(['a556c5305ee15c3f-01', 'd6e14a625393b4da-01', '63097d2a0a2f7db3-01']); // CSB, NLT, NKJV (NIV/NASB come from YouVersion)
+const BIBLES = new Set(['78a9f6124f344018-01', 'a556c5305ee15c3f-01', '63097d2a0a2f7db3-01']); // NIV, CSB, NKJV: the plan's three (the NIV took the NLT's place 2027-01-01)
 const ESV_BOOKS = {
   GEN: 'Genesis', EXO: 'Exodus', LEV: 'Leviticus', NUM: 'Numbers', DEU: 'Deuteronomy', JOS: 'Joshua', JDG: 'Judges', RUT: 'Ruth',
   '1SA': '1 Samuel', '2SA': '2 Samuel', '1KI': '1 Kings', '2KI': '2 Kings', '1CH': '1 Chronicles', '2CH': '2 Chronicles', EZR: 'Ezra',

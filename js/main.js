@@ -16,8 +16,8 @@
 //   pen.js       pen pressure matching between tablets, pen thickness (Settings → Writing)
 //   ink.js       pen/highlighter/eraser input, finger gestures, undo
 //   search.js    references, Words / Topics / Ink / Mine search
-//   apibible.js  live API.Bible fetch (NIV and others; never stored)
-//   offline.js   downloaded CSB, NLT and NKJV (30 days at most, renewed when online)
+//   apibible.js  live API.Bible fetch (NIV, CSB, NKJV and any you add)
+//   offline.js   downloaded NIV, CSB and NKJV (30 days at most, renewed when online)
 //   theme.js     dark mode and red letter
 //   study.js     Study panel: Parallel translations, Cross-refs
 //   translations.js  every translation and where its text comes from (bible.js, texts/, API.Bible)

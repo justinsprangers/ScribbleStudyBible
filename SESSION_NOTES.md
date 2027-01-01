@@ -5,7 +5,7 @@
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
   - **Search:** Words, Topics, Ink (your handwriting), Greek/Hebrew/Strong's.
-  - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
+  - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (NIV offline, CSB, NKJV; NLT with an own key), ESV; own keys optional.
   - **Sync and safety:** Firebase sync with conflict merge; Trash with Restore; automatic daily backups.
   - **Look and devices:** device modes Tablet / Phone / Computer (auto-detected, Settings override); full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); dark mode, print/PDF, side by side, hide margin.
 - Self-test page (`test.html`, Settings → Help & about → Run self-test): 54 checks, all passing.
@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v149 (2027-01-01, committed, **not pushed**): the user swapped the NLT for the NIV in the API.Bible plan, so the NIV can be downloaded and the NLT needs an own key (old NLT downloads are deleted). Online the NIV still comes from YouVersion first. Tested with made-up chapters; the real NIV is untested until the new `worker/worker.js` is deployed (**deploy before the push**). January's budget: the NLT test used about 1,200 requests, so only about two full Bibles fit before the 4,500 pause; download the NIV first. **Open:** Biblica's license bars AI features; the user keeps Ink search and is to email Biblica for written permission.
 - v148 (2027-01-01, live): offline CSB/NLT/NKJV downloads; AI Meaning search removed (topic plans now match words). Tested in the preview with the real server code and made-up chapters: renewal, expiry, monthly limit, resume, remove, withdrawal. The v148 worker is deployed; a real NLT download on the live site took 65 s (9.5 MB, all 1,189 chapters, read with the network blocked). **Still to deploy:** a later `worker/worker.js` fix: downloads are counted from the saved packs (`monthUsed`), because KV answers up to a minute old and fast counts overwrote each other (562 shown, about 1,200 used). The user was given an email draft asking Biblica about Ink search with the NIV (not sent by Claude).
 - v147 (2027-01-01, live): privacy page, Send feedback, how-to-use-it tour (first run on new devices), accessibility fixes, and a shared 29-day cache for CSB/NLT/NKJV on the key server. Its worker is deployed (feedback route answers). **User's step:** compare the Firestore rules in the console with the README's. Signed-out access was checked from outside: reads, writes and deletes all refused. Not tested: removing the sign-in record in *Delete my cloud data* (needs a real account).
 - Bible access research (2027-01-01): CSB/NLT/NKJV/ESV aren't on YouVersion; the ESV is licensed offline only to organizations; API.Bible allows offline storage refreshed every 30 days, built in v148. API.Bible Pro is $29 a month for all its Bibles.
@@ -120,8 +121,8 @@
 - Text size/font are deliberately not customizable: changing them moves the words under existing ink (only possible for Just read).
 - Customization and phone settings are per device (localStorage), not synced.
 - AI features run on the device (free, offline, private): ink search only (Meaning search removed in v148 at the user's request). No chat API.
-- Shared limits: API.Bible Starter 5,000/**month**, max 3 copyrighted Bibles; ESV 5,000/day. Tyndale's NLT API shuts down 2027-01-01 (we use API.Bible's NLT).
-- Live translations come through the Cloudflare Worker `scribble-bible`; only CSB/NLT/NKJV are ever stored (30 days at most, offline.js and the worker); ESV text may not be processed by AI (check status codes/verse counts only).
+- Shared limits: API.Bible Starter 5,000/**month**, max 3 copyrighted Bibles; ESV 5,000/day. Tyndale's NLT API shuts down 2027-01-01 (API.Bible's NLT needs an own key since v149).
+- Live translations come through the Cloudflare Worker `scribble-bible`; only API.Bible's NIV/CSB/NKJV are ever stored (30 days at most, offline.js and the worker); ESV text may not be processed by AI (check status codes/verse counts only).
 - Ink sits on the BSB (fixed layout, page 1080 wide, saved coordinates layout 2). Never change font/size/margins without bumping `LAYOUT`.
 - Finger scrolling is hand-made (`touch-action: none`) so the stylus never pans. Galaxy S Pen's button never reaches the browser, hence the thumb eraser.
 - The preview pane may never fire `requestAnimationFrame`, which hides scroll bugs (the Study jump measured 0 until it was replaced with a `setTimeout` version). Stub it before measuring movement.

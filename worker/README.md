@@ -1,8 +1,8 @@
 # Translation key server (Cloudflare Worker)
 
-Gives every copy of Scribble the CSB, NLT, NKJV (API.Bible), the NIV, NASB and others (YouVersion) and ESV (Crossway) without putting the API
+Gives every copy of Scribble the CSB, NKJV and downloadable NIV (API.Bible), the NIV, NASB and others online (YouVersion) and ESV (Crossway) without putting the API
 keys in the public app. The app asks the Worker for one chapter; the Worker adds the key, fetches it and
-passes it on. CSB, NLT and NKJV chapters are kept for 29 days so one request serves everyone (below); no other Bible text is stored. Free Cloudflare plan (100,000 requests a day).
+passes it on. API.Bible's NIV, CSB and NKJV chapters are kept for 29 days so one request serves everyone (below); no other Bible text is stored. Free Cloudflare plan (100,000 requests a day).
 
 ## Set up (once)
 1. dash.cloudflare.com → **Workers & Pages** → **Create** → **Create Worker** (Hello World). Name it `scribble-bible`, **Deploy**.
@@ -26,7 +26,7 @@ so the first month reads low. Free KV allows 1,000 writes a day, far above what 
 Without the binding chapters still load, but without counts, the cache or feedback.
 
 **Shared cache** (`ch:<bible>:<chapter>`, and `pk:<bible>:<book>.<n>` = ten chapters at once for offline downloads): API.Bible allows cached text if it is refreshed at least every 30 days
-([their rule](https://care.api.bible/article/401-caching-content), checked 2027-01-01). Each CSB/NLT/NKJV chapter is kept 29 days, then fetched again
+([their rule](https://care.api.bible/article/401-caching-content), checked 2027-01-01). Each NIV/CSB/NKJV chapter is kept 29 days, then fetched again
 the next time someone opens it. All three Bibles are 3,567 chapters, so 5,000 requests a month are enough for any
 number of people. Never lengthen `KEEP` past 30 days. The ESV (500 verses at most) and YouVersion text must not be kept this way.
 Downloads are counted from the saved `pk:` keys, not one by one. They stop at 4,500 requests in a month, so reading never runs out because of them.
@@ -37,7 +37,7 @@ of `worker.js` and Deploy: devices drop their copies within half a day of being 
 **Storage & Databases** → **KV** → `scribble-usage` → **KV Pairs**, and search for the prefix `feedback:`. Kept a year; at most 100 a day.
 
 ## Limits (shared by everyone using the app)
-- API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (CSB, NLT, NKJV; chosen under Plan → Edit Plan on api.bible). A chapter costs 1 request when nobody has opened it in the last 29 days, otherwise none.
+- API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (NIV, CSB, NKJV; chosen under Plan → Edit Plan on api.bible). A chapter costs 1 request when nobody has opened it in the last 29 days, otherwise none.
 - YouVersion Platform: free, non-commercial only (no ads, nothing behind a paywall); limit not published, raised after you press **Make Live** in the portal. Only the Bibles whose licenses you accepted.
 - ESV API: 5,000 a day, 1,000 an hour, 60 a minute, non-commercial, no storing more than 500 verses, no use by AI systems.
 - To allow another site (e.g. a custom domain), add it to `ORIGINS` in `worker.js`.
