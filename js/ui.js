@@ -7,6 +7,7 @@ import { loadMarks, marks, saveMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote, noteTap } from './notes.js';
 import { undo, redo } from './ink.js';
+import { BUTTONS, placeOf } from './custom.js';
 import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools
@@ -156,26 +157,57 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
   $('#searchForm').addEventListener('submit', () => setTimeout(() => { $('#q').blur(); shut(); }, 0));
   applyDevice(); applyRail();
 
-  // ⋯ More holds the buttons from the right end of the bar, except Study on tablet and computer (they stay in the DOM, hidden by CSS;
-  // the menu items just click them, so every handler keeps working).
-  const MORE = ['tabBtn', 'studyBtn', 'readBtn', 'stuffBtn', 'marginBtn', 'fs', 'zoomPct', 'imgBtn', 'layoutBtn', 'menuBtn'];
+  // ⋯ More lists every button you keep there (custom.js BUTTONS). The buttons stay in the page, hidden by CSS; the menu
+  // items click them, so every handler keeps working.
+  const NAMES = { zoomPct: () => `Fit width (zoom ${$('#zoomPct').textContent})`, fs: () => document.fullscreenElement ? 'Exit full screen' : 'Full screen', imgBtn: () => 'Add a picture',
+    nbBtn: () => `Translation: ${$('#nbBtn').firstChild.textContent.trim()}`, menuBtn: () => 'Settings', viewBtn: () => 'View only' };
+  const ICONS = { zoomPct: '⤢', nbBtn: '▾' };
   const menu = document.createElement('div');
   menu.id = 'moreMenu'; menu.className = 'popmenu'; menu.hidden = true; menu.setAttribute('role', 'menu');
   document.body.append(menu);
+  const INK = ['pen', 'hl', 'erase', 'lasso', 'text', 'note', 'colors', 'widths', 'undo'];
+  let real = [];                                             // the real control behind each menu item
+  const item = (b, name) => {
+    const icon = ICONS[b.id] || (b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc((b.querySelector('i') || b.firstChild).textContent.trim()));
+    const label = NAMES[b.id] ? NAMES[b.id]() : b.dataset.tool ? name : (b.querySelector('span') || {}).textContent || b.getAttribute('aria-label');
+    return `<button role="menuitem" data-more="${real.push(b) - 1}"${b.classList.contains('on') ? ' class="on"' : ''}><i>${icon}</i>${esc(label)}</button>`;
+  };
+  // Colors and sizes show as they are in the bar, when the tool in use has them.
+  const strip = sels => {
+    const els = sels.flatMap(s => [...document.querySelectorAll(s)]).filter(b => !b.disabled && !b.closest('[style*="hidden"]'));
+    return els.length ? `<div class="mrow">${els.map(b => { const c = b.cloneNode(true); c.removeAttribute('id'); c.dataset.more = real.push(b) - 1; return c.outerHTML; }).join('')}</div>` : '';
+  };
+  const fill = () => {
+    const phone = body.classList.contains('simple'), has = c => body.classList.contains(c), noInk = !has('sermontab') && (st.readOnly || has('viewonly'));
+    real = [];
+    menu.innerHTML = BUTTONS.filter(b => placeOf(b, phone) === 'more').map(b => {
+      const k = b[0];
+      if ((noInk && (INK.includes(k) || k === 'img')) || (k === 'pen' && !has('tablet')) || (k === 'tabs' && has('hastabs')) || (k === 'view' && st.readOnly)) return '';
+      if (k === 'colors') return strip(['#swatches .sw']);
+      if (k === 'widths') return strip(['#widths .wd', '#straight', '#tsize']);
+      return (b[5] || [b[2]]).map(s => $(s)).filter(x => !x.disabled).map(x => item(x, b[1])).join('');
+    }).join('') + '<button role="menuitem" class="mpick" data-pick>Choose buttons…</button>';
+    menu.querySelectorAll('select').forEach(s => { s.value = real[s.dataset.more].value; });
+  };
   $('#moreBtn').onclick = e => {
     e.stopPropagation();
     if (!menu.hidden) { menu.hidden = true; return; }
-    const phone = body.classList.contains('simple');
-    menu.innerHTML = MORE.filter(id => id !== 'imgBtn' || !(st.readOnly || body.classList.contains('viewonly'))).filter(id => phone ? id !== 'zoomPct' : id === 'tabBtn' ? !body.classList.contains('hastabs') && !$('#tabBtn').offsetParent : !$('#' + id).offsetParent).map(id => {
-      const b = $('#' + id), icon = id === 'zoomPct' ? '⤢' : b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc(b.firstChild.textContent.trim());
-      const label = (b.querySelector('span') || b).textContent.trim() || b.title;
-      return `<button role="menuitem" data-more="${id}"${b.classList.contains('on') ? ' class="on"' : ''}><i>${icon}</i>${esc(id === 'menuBtn' ? 'Settings' : id === 'fs' ? (document.fullscreenElement ? 'Exit full screen' : 'Full screen') : id === 'zoomPct' ? `Fit width (zoom ${label})` : label)}</button>`;
-    }).join('');
+    fill();
     const r = $('#moreBtn').getBoundingClientRect();
     menu.hidden = false;
-    menu.style.top = r.bottom + 4 + 'px'; menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
+    menu.style.top = r.bottom + 4 + 'px'; menu.style.maxHeight = innerHeight - r.bottom - 12 + 'px';
+    menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
   };
-  menu.onclick = e => { const b = e.target.closest('[data-more]'); if (!b) return; menu.hidden = true; $('#' + b.dataset.more).click(); };
+  menu.onclick = e => {
+    if (e.target.closest('[data-pick]')) {
+      menu.hidden = true; $('#menuBtn').click();
+      if ($('#barPick').hidden) $('#barPickBtn').click();
+      return void setTimeout(() => $('#barPickBtn').closest('.set-row').scrollIntoView({ block: 'start' }), 50);
+    }
+    const b = e.target.closest('button[data-more]'); if (!b) return;
+    menu.hidden = true; real[b.dataset.more].click();
+  };
+  menu.onchange = e => { const s = e.target.closest('select[data-more]'); if (!s) return; const r = real[s.dataset.more]; r.value = s.value; r.dispatchEvent(new Event('change')); menu.hidden = true; };
   document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#moreBtn')) menu.hidden = true; });
 }
 // Thumb eraser. Toggle mode (default): each press switches the eraser on or off. Hold mode: the pen erases

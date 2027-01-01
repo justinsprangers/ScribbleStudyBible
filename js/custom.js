@@ -1,7 +1,7 @@
 // Look-and-feel choices from Settings, all per device (localStorage), none of which move ink:
-// paper color, margin ruling, highlighter strength, red-letter color, handedness, and the top-bar button picker (Pick buttons…, always applied).
+// paper color, margin ruling, highlighter strength, red-letter color, handedness, and the button picker (Pick buttons…: top bar or ⋯ More).
 // Colors live in style.css under :root[data-paper|data-hl|data-wj] (light and dark versions).
-import { $, esc, emit, hlEven, clearInkColors } from './core.js';
+import { $, esc, on, emit, hlEven, clearInkColors } from './core.js';
 
 const root = document.documentElement;
 const pref = (k, d) => localStorage.getItem('ib.' + k) || d;
@@ -47,32 +47,70 @@ bindSelect('ruling', 'ruling', 'lines', v => {
   };
 }
 
-// Top bar "Pick buttons…": hides the buttons you switch off (⋯ More always stays).
-const BUTTONS = [
-  ['back', 'Back / Forward (← →)', '#hopBtns'], ['nb', 'Notebook / translation', '#nbBtn'], ['tabs', 'New tab', '#tabBtn'],
-  ['search', 'Search box', '#searchForm'],
-  ['pen', 'Pen', '#tools [data-tool="pen"]'], ['hl', 'Highlighter', '#tools [data-tool="hl"]'], ['erase', 'Eraser', '#tools [data-tool="erase"]'],
-  ['lasso', 'Lasso', '#tools [data-tool="lasso"]'], ['text', 'Text box', '#tools [data-tool="text"]'], ['note', 'Sticky note', '#tools [data-tool="note"]'],
-  ['colors', 'Colors', '#swatches'], ['widths', 'Widths and straight line', '#widths, #toolExtra'],
-  ['undo', 'Undo / redo', '#undo, #redo'],
-  ['study', 'Study (else in ⋯ More)', '#studyBtn'], ['labels', 'Button labels', '#bar .nb span'],
+// Top bar "Pick buttons…": each button sits in the top bar (or the docked tool strip) or in ⋯ More. One table for
+// both: the picker and the style rules below, and the ⋯ More menu (ui.js), which clicks the real buttons. The passage
+// button and ⋯ More itself always stay in the bar.
+//   [key, label, selectors, where it starts, where it starts on a phone ('' = no such button there), menu ids]
+// Saved (per device) only where you differ from the start: ib.barHide = moved to ⋯ More, ib.barAdd = moved to the bar.
+const TOOL = k => `#tools [data-tool="${k}"]`;
+export const BUTTONS = [
+  ['back', 'Back / Forward', '#hopBtns', 'bar', 'bar', ['#backBtn', '#fwdBtn']], ['nb', 'Notebook / translation', '#nbBtn', 'bar', 'bar'],
+  ['search', 'Search', '#searchForm, #searchBtn', 'bar', 'bar', ['#searchBtn']], ['view', 'View only', '#viewBtn', '', 'bar'],
+  ['pen', 'Pen', TOOL('pen'), 'bar', ''], ['hl', 'Highlighter', TOOL('hl'), 'bar', 'bar'], ['erase', 'Eraser', TOOL('erase'), 'bar', 'bar'],
+  ['lasso', 'Lasso', TOOL('lasso'), 'bar', 'bar'], ['text', 'Text box', TOOL('text'), 'bar', 'bar'], ['note', 'Sticky note', TOOL('note'), 'bar', 'bar'],
+  ['colors', 'Colors', '#swatches', 'bar', 'bar', []], ['widths', 'Widths, straight line, text size', '#widths, #toolExtra', 'bar', 'bar', []],
+  ['undo', 'Undo / Redo', '#undo, #redo', 'bar', 'bar', ['#undo', '#redo']],
+  ['tabs', 'New tab', '#tabBtn', 'bar', 'more'], ['study', 'Study', '#studyBtn', 'bar', 'more'],
+  ['read', 'Reading', '#readBtn', 'more', 'more'], ['stuff', 'My stuff', '#stuffBtn', 'more', 'more'], ['margin', 'Margin', '#marginBtn', 'more', 'more'],
+  ['fs', 'Full screen', '#fs', 'more', 'more'], ['zoom', 'Zoom', '#zoom', 'more', '', ['#zoomPct']], ['img', 'Add a picture', '#imgBtn', 'more', 'more'],
+  ['layout', 'Layout', '#layoutBtn', 'more', 'more'], ['settings', 'Settings', '#menuBtn', 'more', 'more'],
 ];
+const list = k => { try { return JSON.parse(localStorage.getItem('ib.' + k)) || []; } catch (e) { return []; } };
+const starts = (b, phone) => phone ? b[4] : b[3];
+// 'bar', 'more', or '' when the device has no such button.
+export const placeOf = (b, phone) => { const d = starts(b, phone); return d && (list('barHide').includes(b[0]) ? 'more' : list('barAdd').includes(b[0]) ? 'bar' : d); };
 {
   const box = $('#barPick'), style = document.createElement('style'), btn = $('#barPickBtn');
+  const phone = () => document.body.classList.contains('simple');
   document.head.append(style);
-  const hidden = () => { try { return JSON.parse(localStorage.getItem('ib.barHide')) || []; } catch (e) { return []; } };
+  const save = (k, v) => v.length ? localStorage.setItem('ib.' + k, JSON.stringify(v)) : localStorage.removeItem('ib.' + k);
   const apply = () => {
-    const hide = hidden();
-    style.textContent = BUTTONS.filter(b => hide.includes(b[0])).map(b => b[2].split(', ').map(s => s + '{display:none!important}').join('')).join('');
+    let css = list('barHide').includes('labels') ? '#bar .nb span{display:none!important}' : '';
+    for (const ph of [false, true]) for (const b of BUTTONS) {
+      const p = placeOf(b, ph), body = ph ? 'body.simple' : 'body:not(.simple)';
+      // Search opened from ⋯ More shows its box; a picture can't be added while only reading; the tab strip has its own +.
+      if (p === 'more') css += b[2].split(', ').map(s => `${body}${s === '#searchForm' ? ':not(.searching)' : ''} ${s}{display:none!important}`).join('') + (b[0] === 'search' ? `${body}:not(.searching) #moreBtn{margin-left:auto}` : '');   // no search box to push it right
+      else if (p === 'bar' && starts(b, ph) === 'more') css += `${body}${b[0] === 'img' ? ':not(.readonly):not(.viewonly)' : b[0] === 'tabs' ? ':not(.hastabs)' : ''} #bar ${b[2]}{display:inline-flex!important}`;
+    }
+    style.textContent = css;
+    marks();
   };
-  box.innerHTML = BUTTONS.map(([k, label]) => `<label class="set-row"><span><b>${esc(label)}</b></span><input type="checkbox" class="switch" data-bk="${k}"></label>`).join('');
-  box.querySelectorAll('[data-bk]').forEach(c => {
-    c.checked = !hidden().includes(c.dataset.bk);
-    c.onchange = () => {
-      const h = new Set(hidden()); c.checked ? h.delete(c.dataset.bk) : h.add(c.dataset.bk);
-      localStorage.setItem('ib.barHide', JSON.stringify([...h])); apply();
-    };
+  // ⋯ More lights up while the tool in use is one that sits inside it.
+  const marks = () => { const b = BUTTONS.find(x => x[0] === document.body.dataset.tool); $('#moreBtn').classList.toggle('on', !!b && placeOf(b, phone()) === 'more'); };
+  on('tool', marks);
+  const render = () => {
+    const ph = phone(), pen = document.body.classList.contains('tablet');
+    box.innerHTML = BUTTONS.filter(b => placeOf(b, ph) && (b[0] !== 'pen' || pen)).map(b => `<div class="set-row" data-bk="${b[0]}"><span><b>${esc(b[1])}</b></span><span class="seg small" role="group" aria-label="${esc(b[1])}">${
+      [['bar', 'Top bar'], ['more', '⋯ More']].map(([v, n]) => `<button data-to="${v}" class="${placeOf(b, ph) === v ? 'on' : ''}" aria-pressed="${placeOf(b, ph) === v}">${n}</button>`).join('')}</span></div>`).join('')
+      + `<label class="set-row"><span><b>Button labels</b><small>The small words under the icons</small></span><input type="checkbox" class="switch" id="barLabels"${list('barHide').includes('labels') ? '' : ' checked'}></label>`
+      + '<div class="set-row"><span></span><button class="mini" id="barReset">Put everything back</button></div>';
+  };
+  const changed = () => { apply(); dispatchEvent(new Event('resize')); };   // the bar re-measures itself (layout.js)
+  const move = (k, v) => {
+    const b = BUTTONS.find(x => x[0] === k), rest = n => list(n).filter(x => x !== k), same = starts(b, phone()) === v;
+    save('barHide', same || v === 'bar' ? rest('barHide') : [...rest('barHide'), k]);
+    save('barAdd', same || v === 'more' ? rest('barAdd') : [...rest('barAdd'), k]);
+  };
+  box.addEventListener('click', e => {
+    const t = e.target.closest('[data-to]');
+    if (t) {
+      const row = t.closest('[data-bk]'); move(row.dataset.bk, t.dataset.to);
+      row.querySelectorAll('[data-to]').forEach(x => { x.classList.toggle('on', x === t); x.setAttribute('aria-pressed', x === t); });
+      changed();
+    } else if (e.target.id === 'barReset') { save('barHide', []); save('barAdd', []); render(); changed(); }
   });
-  btn.onclick = () => { box.hidden = !box.hidden; btn.setAttribute('aria-expanded', !box.hidden); };
+  box.addEventListener('change', e => { if (e.target.id === 'barLabels') { const r = list('barHide').filter(x => x !== 'labels'); save('barHide', e.target.checked ? r : [...r, 'labels']); changed(); } });
+  btn.onclick = () => { box.hidden = !box.hidden; if (!box.hidden) render(); btn.setAttribute('aria-expanded', !box.hidden); };
+  on('device', () => { if (!box.hidden) render(); marks(); });
   apply();
 }

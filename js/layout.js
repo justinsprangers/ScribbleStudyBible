@@ -174,7 +174,7 @@ const sharing = () => !simple() && ((cl.contains('docked') && cl.contains('noted
     if (!menu.hidden) { menu.hidden = true; return; }
     render();
     menu.hidden = false;
-    const r = $('#moreBtn').getBoundingClientRect();
+    const r = ($('#layoutBtn').offsetParent ? $('#layoutBtn') : $('#moreBtn')).getBoundingClientRect();
     menu.style.top = r.bottom + 4 + 'px'; menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
   };
   document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#layoutBtn')) menu.hidden = true; });

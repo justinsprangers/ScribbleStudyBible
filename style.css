@@ -201,7 +201,11 @@ body.simple #nav .short { display: inline; }
 body.simple #nav { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 body.simple #backBtn, body.simple #searchBtn, body.simple #bar #moreBtn { padding-left: 5px; padding-right: 5px; }
 body.simple #bar { padding-left: 4px; padding-right: 4px; }
-#moreMenu { min-width: 180px; padding: 6px; }
+#moreMenu { min-width: 180px; padding: 6px; overflow-y: auto; }
+body.barwrap #moreBtn { margin-left: auto; }
+#moreMenu .mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; max-width: 260px; }
+#moreMenu .mrow button { width: auto; padding: 4px 8px; justify-content: center; } #moreMenu .mrow .sw { width: 28px; height: 28px; padding: 0; }
+#moreMenu .mpick { border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 4px; color: var(--accent); font-size: 14px; }
 #moreMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; font-size: 15px; }
 #moreMenu button i { display: inline-flex; width: 22px; justify-content: center; font-style: normal; }
 #moreMenu button.on { color: var(--accent); }
@@ -951,7 +955,9 @@ input.switch:checked::after { left: 21px; }
 :root[data-theme="dark"][data-wj="blue"] { --wj: #82aaff; }
 :root[data-wj="purple"] { --wj: #6b2aa3; }
 :root[data-theme="dark"][data-wj="purple"] { --wj: #c7a0f5; }
-#barPick .set-row { border-top: 1px solid var(--line); padding-left: 28px; }
+#barPick .set-row { border-top: 1px solid var(--line); padding: 6px 14px 6px 28px; }
+#barPick .set-row > .seg { display: inline-flex; flex-direction: row; flex: none; gap: 0; }
+#barPick .seg button { min-height: 34px; min-width: 72px; }
 @media print { :root[data-paper] { --paper: var(--c-fffdf8); --paperM: var(--c-fbf6ea); } }   /* paper choice is for the screen */
 #rlistR .mini { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; min-height: 34px; background: var(--c-fff); color: inherit; }
 /* Reading → Stats */
@@ -1266,7 +1272,7 @@ body.fingerink #rtBar { bottom: 14px; }
 #bar #hopBtns .nb + .nb { border-left: 1px solid var(--line); }
 #hopBtns i { font: 600 18px/1 system-ui, sans-serif; font-style: normal; }
 #hopBtns .nb:disabled { opacity: .4; cursor: default; background: none; }
-body.onerow:not(.simple) #bar #hopBtns .nb span, body.onerow:not(.simple) #bar :is(#tabBtn, #studyBtn, #moreBtn) span { display: inline; font-size: 9.5px; }
+body.onerow:not(.simple) #bar #hopBtns .nb span, body.onerow:not(.simple) #bar :is(#tabBtn, #studyBtn, #moreBtn, #readBtn, #stuffBtn, #marginBtn, #fs, #imgBtn, #layoutBtn, #menuBtn) span { display: inline; font-size: 9.5px; }
 body.onerow:not(.simple) #bar #hopBtns .nb { padding: 3px 5px; }
 body.simple #bar #hopBtns .nb { min-width: 30px; padding: 4px 3px; }
 body.simple #fwdBtn:disabled { display: none; }

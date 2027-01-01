@@ -62,7 +62,7 @@ export const STEPS = [
   { sel: [row('hand'), row('thumbSide'), row('thumbMode')], set: true, modes: TAB, title: 'Left or right hand', html: 'Handedness puts the round thumb eraser under your other hand and the docked tools away from your writing hand. The thumb eraser can switch on with a tap, or erase only while you hold it.' },
   { sel: [row('hand')], set: true, modes: PHONE, title: 'Left or right hand', html: 'Handedness puts the scroll strip on your writing side (Settings → Device &amp; touch → Scroll strip picks it yourself).' },
   { sel: ['#keyBox'], card: true, set: true, title: 'What your colors mean', html: 'Give each color pair a meaning (for example blue = questions), or start from a ready-made scheme. Picking a named color then shows its meaning for a moment.' },
-  { sel: ['#barPickBtn'], set: true, title: 'Top bar buttons', html: '<b>Pick buttons…</b> hides the buttons you never use, to keep the bar short.' },
+  { sel: ['#barPickBtn'], set: true, title: 'Top bar buttons', html: '<b>Pick buttons…</b> chooses which buttons sit in the top bar and which stay in ⋯ More.' },
   { sel: ['#tourBtn'], set: true, title: 'That’s it', html: 'Replay this any time with <b>Tour: set up my screen</b>, here in Settings → Help &amp; about. <b>How to use Scribble</b> explains every tool.', last: true },
 ];
 
