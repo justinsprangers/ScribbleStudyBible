@@ -249,7 +249,7 @@ const body0 = document.body.classList;
 addEventListener('keydown', e => {
   if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); return back(); }
   if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); return forward(); }
-  if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal:not(.astab), #reading:not(.astab)').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
+  if (e.key === 'Escape') { clearLasso(); document.querySelectorAll('.modal:not(.astab), #reading:not(.astab), #stuff:not(.astab)').forEach(m => m.hidden = true); if (document.activeElement) document.activeElement.blur(); return; }
   if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); return setZoom(st.zoom * 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); return setZoom(st.zoom / 1.25); }
   if ((e.ctrlKey || e.metaKey) && e.key === '0') { e.preventDefault(); return setZoom(1); }
@@ -280,6 +280,12 @@ for (const b of document.querySelectorAll('[data-full]')) {
   const id = b.dataset.full, key = 'ib.full.' + id, el = $('#' + id);
   el.classList.toggle('full', (localStorage.getItem(key) ?? (id === 'reading' ? '1' : '0')) === '1');
   b.onclick = () => { const on = el.classList.toggle('full'); localStorage.setItem(key, on ? '1' : '0'); };
+}
+// Their buttons light up while the panel is open, like Study's, however it was opened or closed.
+for (const [id, btn] of [['reading', '#readBtn'], ['stuff', '#stuffBtn']]) {
+  const mark = () => $(btn).classList.toggle('on', !$('#' + id).hidden);
+  new MutationObserver(mark).observe($('#' + id), { attributes: true, attributeFilter: ['hidden'] });
+  mark();
 }
 // Settings screen: the section list (sidebar, or chips on phones) jumps to a section and follows the scroll.
 {
