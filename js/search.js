@@ -1,4 +1,4 @@
-// Search: references ("Jn 3:16"), and three result tabs: Words (exact words), Topics (Nave's), Meaning (on-device AI).
+// Search: references ("Jn 3:16"), and the result tabs: Words, Topics (Nave's), Ink (handwriting), Mine.
 import { $, B, NT_START, st, esc, show, toast, on, emit, offX, ask } from './core.js';
 import { open, pageFor, scroller } from './viewer.js';
 import { loadBook } from './translations.js';
@@ -55,8 +55,8 @@ function buildIndex() {
 const fold = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Search has three tabs: Words (exact words), Topics (Nave's Topical Bible), Meaning (AI, by meaning).
-let lastQ = '', rtab = ['words', 'topics', 'meaning', 'hw', 'mine'].includes(localStorage.getItem('ib.rtab')) ? localStorage.getItem('ib.rtab') : 'words';
+// Words (exact words, then close matches), Topics (Nave's Topical Bible), Ink, Mine.
+let lastQ = '', rtab = ['words', 'topics', 'hw', 'mine'].includes(localStorage.getItem('ib.rtab')) ? localStorage.getItem('ib.rtab') : 'words';
 // Scope: a range of books [first, last] (indexes into B). Named ranges, "This book", or your own (ib.scopeCustom).
 const bi = code => B.findIndex(b => b.code === code);
 const RANGES = { law: ['GEN', 'DEU'], hist: ['JOS', 'EST'], wis: ['JOB', 'SNG'], proph: ['ISA', 'MAL'], gosp: ['MAT', 'JHN'],
@@ -172,7 +172,7 @@ function renderWords(w) {
   const shown = res.slice(0, shownN);
   h += shown.map((r, i) => (i === firstClose ? `<h4 class="minesec">Close matches <span class="fine">most of the words, best first (wording differs between translations)</span></h4>` : '') + `<div class="hitw">${hitHtml(r, i, esc(r.t).replace(w.hl, '<mark>$1</mark>'))}<button class="ctx cap" data-i="${i}" title="Verses around it">⋯<span>Context</span></button><div class="ctxv" hidden></div></div>`).join('');
   if (res.length > shownN) h += `<button id="moreHits" class="morehits">Show ${Math.min(200, res.length - shownN)} more (${res.length - shownN} left)</button>`;
-  if (!both.length) h += '<p class="fine">No verses contain all or most of those words. Try the Topics or Meaning tab, another translation, or a wider range of books.</p>';
+  if (!both.length) h += '<p class="fine">No verses contain all or most of those words. Try the Topics tab, another translation, or a wider range of books.</p>';
   $('#rlist').innerHTML = h;
   bindHits(shown);
   $('#rlist').querySelectorAll('[data-bk]').forEach(el => el.onclick = () => { const b = +el.dataset.bk; bookPick = bookPick === b ? null : b; shownN = 200; renderWords(w); });
@@ -212,7 +212,7 @@ const refCount = t => t[1].reduce((n, l) => n + (l[2] ? l[2].split(' ').length :
 function renderTopicList(list) {
   $('#rlist').innerHTML = list.length
     ? list.map((t, i) => `<button class="hit topic" data-t="${i}"><b>${esc(tcase(t[0]))}</b><span class="fine">${t[1].length} heading${t[1].length === 1 ? '' : 's'} · ${refCount(t)} references</span></button>`).join('')
-    : '<p class="fine">No Nave\'s topics match. Try another word (e.g. "anger" rather than "angry"), or the Meaning tab.</p>';
+    : '<p class="fine">No Nave\'s topics match. Try another word (e.g. "anger" rather than "angry"), or the Words tab.</p>';
   $('#rlist').querySelectorAll('[data-t]').forEach(el => el.onclick = () => openTopic(list[+el.dataset.t], () => renderTopicList(list)));
 }
 export function parseNaveRef(s) {
@@ -274,72 +274,23 @@ function openTopic(t, back) {
   });
 }
 
-// ---- Meaning (semantic search, runs on the device)
-// The verse vectors (semantic.bin) were made by build_semantic.py with the same model the browser runs here.
-const TFJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-const SEM = { meta: null, vecs: null, embed: null, loading: null };
-export function loadSemantic(progress) {
-  return SEM.loading ||= (async () => {
-    progress('Loading verse data…');
-    const [meta, buf] = await Promise.all([fetch('semantic.json').then(r => r.json()), fetch('semantic.bin').then(r => r.arrayBuffer())]);
-    SEM.meta = meta; SEM.vecs = new Int8Array(buf);
-    progress('Loading the AI model (first time only, about 35 MB)…');
-    const T = await import(TFJS);
-    T.env.allowLocalModels = false;
-    const extractor = await T.pipeline('feature-extraction', meta.model, {
-      dtype: 'q8',
-      progress_callback: p => { if (p.status === 'progress' && p.file && p.file.endsWith('.onnx')) progress(`Loading the AI model… ${Math.round(p.progress)}%`); },
-    });
-    SEM.embed = async text => (await extractor(text, { pooling: meta.pooling, normalize: true })).data;
-    localStorage.setItem('ib.semantic', '1');
-  })().catch(err => { SEM.loading = null; throw err; });
-}
-export async function meaningSearch(q, opts = {}) {   // opts: {all: ignore the scope menu, limit}
-  const qv = await SEM.embed(SEM.meta.query_prefix + q);
-  const { dim, count, refs } = SEM.meta, V = SEM.vecs, scores = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    let s = 0;
-    for (let j = 0, o = i * dim; j < dim; j++) s += V[o + j] * qv[j];
-    scores[i] = s;
-  }
-  const order = Array.from(scores.keys()).filter(i => opts.all || inScope(refs[i][0])).sort((a, b) => scores[b] - scores[a]);
-  const res = [], taken = new Set();
-  for (const i of order) {                    // skip near-duplicates (neighboring verses of a hit)
-    const [b, c, v] = refs[i];
-    if ([-2, -1, 0, 1, 2].some(d => taken.has(`${b}.${c}.${v + d}`))) continue;
-    taken.add(`${b}.${c}.${v}`);
-    res.push({ b, c, v, s: scores[i] * SEM.meta.scale / 127 });
-    if (res.length >= (opts.limit || 60)) break;
-  }
-  return res;
-}
-async function renderMeaning(q) {
-  const list = $('#rlist');
-  if (!SEM.embed) {
-    if (!localStorage.getItem('ib.semantic')) {
-      list.innerHTML = `<div class="sem-off"><p><b>Meaning search</b> finds verses about an idea even when they don't use your words (try <i>God's care when I'm worried</i>).</p>
-        <p class="fine">It runs a small AI model on this device. The first time, it downloads about 50 MB (the model plus verse data); after that it works offline. Nothing you type is sent anywhere.</p>
-        <button id="semOn">Turn on meaning search</button></div>`;
-      $('#semOn').onclick = () => { localStorage.setItem('ib.semantic', '1'); renderMeaning(q); };
-      return;
-    }
-    try { await loadSemantic(msg => list.innerHTML = `<p class="fine">${msg}</p>`); }
-    catch (err) { list.innerHTML = `<p class="fine">Couldn't load meaning search (${esc(err.message || String(err))}). The first load needs an internet connection.</p>`; return; }
-  }
-  if (q !== lastQ || rtab !== 'meaning') return;
-  list.innerHTML = '<p class="fine">Searching…</p>';
+// ---- Chapters about a topic, for reading plans (reading.js): every verse of the BSB with most of the words that
+// matter (or some of them, when those are few), whatever the scope menu says. -> [{b, c, v, s: 0..1}], best first
+export function topicVerses(q) {
   if (!INDEX) buildIndex();
-  const res = await meaningSearch(q);
-  if (q !== lastQ || rtab !== 'meaning') return;
-  // Lift verses that also share your important words (same loose matching as close matches), so a verse that is
-  // close in meaning AND wording comes first. Meaning alone still decides the rest.
-  const key = [...new Set(fold(q).split(/[^a-z']+/).filter(w => w && !MINOR.has(w)).map(stem))], kre = key.map(s => new RegExp('\\b' + s + '\\w*', 'i'));
-  if (kre.length) { for (const r of res) { const t = fold(verseText(r.b, r.c + 1, r.v) || ''); r.s += 0.08 * kre.filter(re => re.test(t)).length / kre.length; } res.sort((a, b) => b.s - a.s); }
-  const top = res.length ? res[0].s : 1;
-  list.innerHTML = `<p class="fine">Closest in meaning first. These are suggestions; read them in context.</p>` +
-    res.map((r, i) => hitHtml({ b: r.b, c: r.c, v: r.v }, i,
-      `<span class="bar" style="width:${Math.max(8, Math.round(100 * r.s / top))}%"></span>${esc(verseText(r.b, r.c + 1, r.v) || '')}`)).join('');
-  bindHits(res);
+  const stems = [...new Set(fold(q).split(/[^a-z']+/).filter(w => w && !MINOR.has(w)).map(stem))], res = stems.map(x => new RegExp('\\b' + x.replace(/[^a-z']/g, '') + '\\w*', 'i'));
+  if (!stems.length) return [];
+  const has = INDEX.map(r => res.map(re => re.test(r.l)));
+  const wt = res.map((_, i) => Math.log((INDEX.length + 1) / (has.filter(h => h[i]).length + 1)) + 0.5), total = wt.reduce((x, y) => x + y, 0);
+  const all = INDEX.map((r, k) => ({ b: r.b, c: r.c, v: r.v, s: has[k].reduce((n, h, i) => n + (h ? wt[i] : 0), 0) / total })).filter(r => r.s >= 0.3).sort((x, y) => y.s - x.s);
+  const most = all.filter(r => r.s >= 0.6);
+  return most.length >= 40 ? most : all;                      // few verses with most of the words: one of them will do
+}
+
+// The Meaning search (an AI model) was removed in v148: free the space its model took on this device.
+if (localStorage.getItem('ib.semantic')) {
+  localStorage.removeItem('ib.semantic');
+  if (window.caches) caches.open('transformers-cache').then(async c => { for (const r of await c.keys()) if (r.url.includes('bge-small')) await c.delete(r); }).catch(() => {});
 }
 
 function setTab(t) {
@@ -349,8 +300,7 @@ function setTab(t) {
   if (t === 'words') renderWords(search.words);
   else if (t === 'topics') renderTopicList(search.topics);
   else if (t === 'hw') renderHw(lastQ);
-  else if (t === 'mine') renderMine(lastQ);
-  else renderMeaning(lastQ);
+  else renderMine(lastQ);
 }
 function search(q) {
   lastQ = q; bookPick = null; shownN = 200; remember(q);
@@ -370,8 +320,8 @@ function search(q) {
   // Stay on the last-used tab unless it found nothing.
   let t = rtab;
   const anyWords = search.words.res.length + search.words.close.length;
-  if (t === 'words' && !anyWords) t = search.topics.length ? 'topics' : 'meaning';
-  if (t === 'topics' && !search.topics.length) t = anyWords ? 'words' : 'meaning';
+  if (t === 'words' && !anyWords) t = search.topics.length ? 'topics' : 'words';
+  if (t === 'topics' && !search.topics.length) t = 'words';
   updHwCount(q); updMineCount(q);
   setTab(t);
   if (t !== rtab) rtab = t;
@@ -567,7 +517,7 @@ const lemmas = () => LEMMAS ||= fetch('texts/lemmas.json').then(r => r.json()).c
 const sgroup = id => id[0] + Math.floor(+id.slice(1) / 100);
 async function origSearch(q, pick) {
   show('results');
-  ['words', 'topics', 'meaning', 'hw'].forEach(t => $('#rt-' + t).classList.toggle('on', t === 'words'));
+  ['words', 'topics', 'hw', 'mine'].forEach(t => $('#rt-' + t).classList.toggle('on', t === 'words'));
   $('#rt-words').textContent = 'Original'; $('#rt-topics').textContent = 'Topics'; 
   const list = $('#rlist');
   list.innerHTML = '<p class="fine">Looking up…</p>';

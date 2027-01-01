@@ -3,12 +3,14 @@
 // server (worker/worker.js, address in SHARED below), which holds the keys and whose limits everyone shares.
 // Bring your own key (Settings): your own API.Bible key (ib.key) and/or ESV key (ib.esvKey) are used first,
 // straight from the browser (both APIs allow it), with the shared server as the fallback if yours fails.
-// Never stored on the device: translations.js keeps only the chapters on screen, in memory. The key server keeps
-// API.Bible chapters up to 29 days for everyone (allowed by their terms; see worker.js), so they rarely cost a request.
+// Live text is never stored on the device: translations.js keeps only the chapters on screen, in memory. The CSB, NLT
+// and NKJV can be downloaded (offline.js: 30 days at most); a downloaded chapter is used first, online or not. The key
+// server also keeps those three for up to 29 days for everyone (worker.js), so they rarely cost a request.
 // Every fetch reports the view to FUMS, and wherever the text shows we show its copyright line and an
 // api.bible link.
 import { $, chapKey, toast } from './core.js';
 import { parseYv, parseApi, parseEsv } from './notehtml.js';
+import { offlineChapter, offerable, wantsOffline } from './offline.js';
 
 // The key server (Cloudflare Worker). Empty = not set up yet: then only your own API.Bible key works.
 export const SHARED = 'https://scribble-bible.justinsprangers.workers.dev';
@@ -71,11 +73,19 @@ export async function refreshUsage() {
     noteUsage('esv', `${j.esv}/${j.esvLimit}`);
   } catch (e) {}
 }
-new MutationObserver(() => { if (!$('#menu').hidden) refreshUsage(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
+if ($('#menu')) new MutationObserver(() => { if (!$('#menu').hidden) refreshUsage(); }).observe($('#menu'), { attributes: true, attributeFilter: ['hidden'] });
 
+// A chapter read from an offline copy is a view too: without a connection its report waits until there is one.
 let fumsLoaded;
+const waiting = () => { try { return JSON.parse(localStorage.getItem('ib.fumsQ') || '[]'); } catch (e) { return []; } };
 function fumsTrack(token) {
-  if (!token) return;
+  if (!navigator.onLine) { if (token) localStorage.setItem('ib.fumsQ', JSON.stringify([...waiting(), token].slice(-500))); return; }
+  const late = waiting();
+  if (late.length) { localStorage.removeItem('ib.fumsQ'); for (const t of late) fumsSend(t); }
+  if (token) fumsSend(token);
+}
+addEventListener('online', () => setTimeout(fumsTrack, 2000));
+function fumsSend(token) {
   fumsLoaded ||= new Promise(res => {
     const s = document.createElement('script');
     s.src = 'https://pkg.api.bible/fumsV3.min.js'; s.onload = res; s.onerror = res;
@@ -86,9 +96,16 @@ function fumsTrack(token) {
 
 // -> { verses: {1: 'text', ...}, copyright }. Throws an Error with a message to show.
 export async function fetchApiBible(id, b, c, name = 'this translation') {
+  const mine = await offlineChapter(id, b, c);
+  if (mine && mine.data && mine.data.content) {
+    fumsTrack(mine.meta && mine.meta.fumsToken);
+    return { ...parseApi(mine.data.content), copyright: mine.data.copyright || name, saved: true };
+  }
   const key = localStorage.getItem('ib.key');
   if (!key && !SHARED) throw new Error(`Add your API.Bible key in Settings (⚙) to show the ${name}.`);
-  if (!navigator.onLine) throw new Error(`Offline. The ${name} needs an internet connection.`);
+  if (!navigator.onLine) throw new Error(!offerable(id) ? `Offline. The ${name} needs an internet connection.`
+    : wantsOffline(name.toLowerCase()) ? `Offline. This chapter of the ${name} isn't saved on this device right now (offline copies last 30 days). Connect to bring it back.`
+    : `Offline. To read the ${name} without internet, download it in Settings ⚙ → Bibles & keys next time you're online.`);
   const path = `/bibles/${encodeURIComponent(id)}/chapters/${chapKey(b, c)}?content-type=html&include-notes=true&include-titles=false&include-verse-numbers=true`;
   // Your own key first (if any), then the shared key server: so a wrong or expired key of your own
   // doesn't block the CSB/NLT/NKJV that everyone gets.
@@ -170,6 +187,8 @@ export async function fetchYv(id, b, c, name = 'this translation') {
   return { ...parseYv(j.content || ''), copyright: copyright || name, html: true };
 }
 
+// After a credit line: whether this text is kept on the device.
+export const keptNote = r => r.saved ? 'Saved on this device, renewed every 30 days.' : 'Shown live; not saved.';
 // Credit lines the publishers require under their text.
 export const ESV_NOTICE = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
 export const viaHtml = src => src === 'esv'

@@ -9,7 +9,7 @@ import { open, here, back, forward, backTo, forwardTo, pageFor, saveAll } from '
 import { openNote } from './notes.js';
 import { notebooks, nbById, switchTo } from './notebooks.js';
 import { trById, translations, loadBook, chapterVerses, LIVE_SRC } from './translations.js';
-import { viaHtml } from './apibible.js';
+import { viaHtml, keptNote } from './apibible.js';
 import { sermonList, openItem, newSermon, passageLabels, importSermons } from './sermons.js';
 import { trashList, restore, emptyTrash } from './trash.js';
 import { renderTags } from './tagview.js';
@@ -336,7 +336,7 @@ async function renderNotes() {
       ${r.hits.map((it, j) => `<button class="snip${it.kind === 'ink' ? ' ink' : ''}" data-i="${i}" data-j="${j}">${entry(it)}</button>`).join('')}
     </div>`).join('') + (rows.length > shown ? `<button class="add" id="moreNotes">Show more (${rows.length - shown} more chapters)</button>` : '')
     : `<p class="fine">${q || colorFilter ? 'Nothing matches. Searches look at your typed notes, the text of verses you marked, and your color names.' : 'No notes yet. Anything you write, type or stick on a chapter shows up here.'}</p>`) +
-    [...credits].map(([id, r]) => `<p class="fine">${esc(trById(id).name)}: ${esc(r.copyright)} ${viaHtml(r.src || trById(id).src)} Shown live; not saved.</p>`).join('');
+    [...credits].map(([id, r]) => `<p class="fine">${esc(trById(id).name)}: ${esc(r.copyright)} ${viaHtml(r.src || trById(id).src)} ${keptNote(r)}</p>`).join('');
   list.querySelectorAll('.kchip').forEach(el => {
     const set = ks => { localStorage.setItem('ib.stuffKinds', JSON.stringify([...ks])); render(); };
     el.onclick = () => { const ks = kindsOn(), k = el.dataset.k; if (ks.has(k)) { if (ks.size > 1) ks.delete(k); } else ks.add(k); set(ks); };

@@ -2,15 +2,19 @@
 // The app asks this Worker for one chapter; the Worker adds the secret API key and fetches it, so the keys
 // never appear in the public app.
 //
-// Shared cache: API.Bible allows cached text that is refreshed at least every 30 days, so each CSB/NLT/NKJV chapter
-// is kept in KV for 29 days and everyone reads that copy. All three Bibles are 3 x 1,189 = 3,567 chapters, so
-// the 5,000 requests a month last however many people use the app. The reply is passed on unchanged, with its
+// Shared cache: API.Bible allows cached text that is refreshed at least every 30 days, so CSB/NLT/NKJV chapters are
+// kept in KV for up to 29 days and everyone reads that copy. All three Bibles are 3 x 1,189 = 3,567 chapters, so
+// the 5,000 requests a month last however many people use the app. Replies are passed on unchanged, with their
 // FUMS token, so the app still reports every view. ESV (500 verses at most) and YouVersion text is never kept.
+// X-Fetched is when API.Bible sent the text: a device's offline copy counts its 30 days from then, not from
+// when it was downloaded from here.
 //
 //   GET /apibible/<bibleId>/<BOOK.chapter>   -> API.Bible chapter JSON (CSB, NLT, NKJV only: the Starter plan's 3)
+//   GET /pack/<bibleId>/<BOOK>.<n>          -> chapters 10n+1 to 10n+10 for offline downloads: the API.Bible replies
+//                                               joined by \x1e (JSON never contains it)
 //   GET /esv/<BOOK.chapter>                  -> {text: "[1] ... [2] ...", canonical}
 //   Add ?notes=1 to any chapter for its footnotes (API.Bible then answers in html, ESV lists them after the text).
-//   GET /usage                               -> {month, apibible, apibibleLimit, day, esv, esvLimit}
+//   GET /usage                               -> {month, apibible, apibibleLimit, day, esv, esvLimit, offline, staleBefore}
 //   POST /feedback  {text, contact, info}    -> keeps a message from the app's Send feedback (needs the KV binding)
 //   GET /yv/bibles                           -> YouVersion Platform: English Bibles this App Key may use
 //   GET /yv/<bibleId>                        -> YouVersion Bible details (copyright line to show)
@@ -19,7 +23,7 @@
 // Usage counter (optional): bind a KV namespace as USAGE (Settings -> Bindings -> KV namespace). Each
 // forwarded request adds one to "apibible:<YYYY-MM>" or "esv:<YYYY-MM-DD>" (UTC), and responses carry
 // X-Usage: <used>/<limit> so the app can warn before the shared limit runs out. The same namespace holds the
-// shared cache (ch:...) and feedback (feedback:<time>, kept a year). Without the binding chapters still work,
+// shared cache (ch:... and pk:...) and feedback (feedback:<time>, kept a year). Without the binding chapters still work,
 // just without counts, cache or feedback.
 //
 // Secrets (Workers dashboard -> this Worker -> Settings -> Variables and Secrets, type "Secret"):
@@ -31,7 +35,17 @@
 const ORIGINS = ['https://justinsprangers.github.io', 'http://localhost:8820'];
 const LIMITS = { apibible: 5000, esv: 5000 };   // API.Bible free plan: per month; ESV: per day
 
-const KEEP = 29 * 24 * 60 * 60;                  // seconds a cached API.Bible chapter is kept (their limit: 30 days)
+const DAY = 24 * 60 * 60;
+const KEEP = 29 * DAY;                            // seconds a cached API.Bible chapter is kept (their limit: 30 days)
+// A download gets text fetched at most this long ago, so it is good for at least another week offline. Not shorter:
+// 3,567 chapters every 23 days is about 4,800 requests in a 31-day month.
+const FRESH = 23 * DAY * 1000;
+const PACK = 10;
+const RESERVE = 4500;                             // past this many requests in a month, no new downloads: the rest is for reading
+// If API.Bible or a publisher asks for a correction or removal: set this to now (Date.parse('2027-02-01T12:00Z')) to refetch
+// everything older, here and on every device; or take the Bible out of BIBLES to remove it from both. Then Deploy.
+const STALE_BEFORE = 0;
+const CHAPTERS = { GEN: 50, EXO: 40, LEV: 27, NUM: 36, DEU: 34, JOS: 24, JDG: 21, RUT: 4, '1SA': 31, '2SA': 24, '1KI': 22, '2KI': 25, '1CH': 29, '2CH': 36, EZR: 10, NEH: 13, EST: 10, JOB: 42, PSA: 150, PRO: 31, ECC: 12, SNG: 8, ISA: 66, JER: 52, LAM: 5, EZK: 48, DAN: 12, HOS: 14, JOL: 3, AMO: 9, OBA: 1, JON: 4, MIC: 7, NAM: 3, HAB: 3, ZEP: 3, HAG: 2, ZEC: 14, MAL: 4, MAT: 28, MRK: 16, LUK: 24, JHN: 21, ACT: 28, ROM: 16, '1CO': 16, '2CO': 13, GAL: 6, EPH: 6, PHP: 4, COL: 4, '1TH': 5, '2TH': 3, '1TI': 6, '2TI': 4, TIT: 3, PHM: 1, HEB: 13, JAS: 5, '1PE': 5, '2PE': 3, '1JN': 5, '2JN': 1, '3JN': 1, JUD: 1, REV: 22 };
 const FEEDBACK_A_DAY = 100;                       // more than this in a day is spam
 
 // Feedback from the app: only what the person typed plus the app version and kind of device. No address is kept.
@@ -54,11 +68,11 @@ async function feedback(req, env, headers) {
 }
 
 // Add one to this period's count (approximate: KV isn't atomic, fine for a warning). Never blocks or breaks a request.
-async function bump(env, ctx, kind) {
+async function bump(env, ctx, kind, by = 1) {
   if (!env.USAGE) return null;
   const now = new Date().toISOString(), key = kind === 'esv' ? 'esv:' + now.slice(0, 10) : 'apibible:' + now.slice(0, 7);
   try {
-    const n = (parseInt(await env.USAGE.get(key), 10) || 0) + 1;
+    const n = (parseInt(await env.USAGE.get(key), 10) || 0) + by;
     ctx.waitUntil(env.USAGE.put(key, String(n), { expirationTtl: 60 * 60 * 24 * 70 }).catch(() => {}));
     return `${n}/${LIMITS[kind]}`;
   } catch (e) { return null; }
@@ -76,6 +90,39 @@ const ESV_BOOKS = {
   '1JN': '1 John', '2JN': '2 John', '3JN': '3 John', JUD: 'Jude', REV: 'Revelation',
 };
 
+// A cached text and when API.Bible sent it, or null. Anything without a date, or older than allowed, is not used.
+async function cached(env, key) {
+  const { value, metadata } = await env.USAGE.getWithMetadata(key).catch(() => ({})), t = metadata && metadata.t;
+  return value && t > STALE_BEFORE && Date.now() - t < KEEP * 1000 ? { value, t } : null;
+}
+const keep = (env, key, value, t) => env.USAGE.put(key, value, { expirationTtl: KEEP, metadata: { t } });
+const apiBible = (env, id, chap, notes) => fetch(`https://rest.api.bible/v1/bibles/${id}/chapters/${chap}?content-type=${notes ? 'html' : 'text'}&include-notes=${notes}&include-titles=false&include-verse-numbers=true`, { headers: { 'api-key': env.APIBIBLE_KEY } });
+const whole = body => { try { return !!JSON.parse(body).data.content; } catch (e) { return false; } };   // never keep an error or an empty chapter
+
+// Ten chapters for an offline download. One KV write holds all ten: the free plan allows 1,000 writes a day.
+async function pack(env, ctx, id, book, n, headers) {
+  const first = n * PACK + 1, last = Math.min(first + PACK - 1, CHAPTERS[book] || 0);
+  if (!BIBLES.has(id) || first > last) return new Response('Not found', { status: 404, headers });
+  if (!env.USAGE) return new Response('Downloads need the KV binding', { status: 503, headers });
+  const key = `pk:${id}:${book}.${n}`, old = await cached(env, key);
+  const send = (value, t) => new Response(value, { headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8', 'X-Fetched': String(t) } });
+  const instead = (status, why) => old ? send(old.value, old.t) : new Response(why, { status, headers });
+  if (old && Date.now() - old.t < FRESH) return send(old.value, old.t);
+  const count = last - first + 1, used = +(await env.USAGE.get('apibible:' + new Date().toISOString().slice(0, 7))) || 0;
+  if (used + count > RESERVE) return instead(429, 'Downloads are paused until next month');
+  const t = Date.now();
+  let bodies;
+  try {
+    const got = await Promise.all(Array.from({ length: count }, (_, i) => apiBible(env, id, `${book}.${first + i}`, true).then(async r => ({ status: r.status, body: await r.text() }))));
+    await bump(env, ctx, 'apibible', count);
+    const bad = got.find(g => g.status !== 200 || !whole(g.body));
+    if (bad) return instead(bad.status === 429 ? 429 : 502, `API.Bible ${bad.status}`);
+    bodies = got.map(g => g.body).join('\x1e');
+  } catch (e) { return instead(502, 'API.Bible could not be reached'); }
+  ctx.waitUntil(keep(env, key, bodies, t).catch(() => {}));
+  return send(bodies, t);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
@@ -84,7 +131,7 @@ export default {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Cache-Control': 'no-store',
       'Vary': 'Origin',
-      'Access-Control-Expose-Headers': 'X-Usage',
+      'Access-Control-Expose-Headers': 'X-Usage, X-Fetched',
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (req.method === 'POST' && new URL(req.url).pathname === '/feedback')
@@ -98,7 +145,7 @@ export default {
       if (!env.USAGE) return Response.json({ counting: false }, { headers: cors });
       const now = new Date().toISOString(), month = now.slice(0, 7), day = now.slice(0, 10);
       const [a, e] = await Promise.all([env.USAGE.get('apibible:' + month), env.USAGE.get('esv:' + day)]);
-      return Response.json({ counting: true, month, apibible: +a || 0, apibibleLimit: LIMITS.apibible, day, esv: +e || 0, esvLimit: LIMITS.esv }, { headers: cors });
+      return Response.json({ counting: true, month, apibible: +a || 0, apibibleLimit: LIMITS.apibible, day, esv: +e || 0, esvLimit: LIMITS.esv, offline: [...BIBLES], staleBefore: STALE_BEFORE }, { headers: cors });
     }
     // YouVersion Platform (free, non-commercial; text is for display only, never stored here).
     if (parts[0] === 'yv' && env.YVP_KEY) {
@@ -110,6 +157,10 @@ export default {
         return pass(await yv(`/bibles/${parts[1]}/passages/${parts[2]}?format=html${notes ? '&include_notes=true' : ''}`));
       return new Response('Not found', { status: 404, headers: cors });
     }
+    if (parts[0] === 'pack' && parts.length === 3) {
+      const p = /^([1-3A-Z]{3})\.(\d{1,2})$/.exec(parts[2]);
+      return p ? pack(env, ctx, parts[1], p[1], +p[2], cors) : new Response('Not found', { status: 404, headers: cors });
+    }
     const chap = parts.at(-1) || '';
     const m = /^([1-3A-Z]{3})\.(\d{1,3})$/.exec(chap);
     if (!m) return new Response('Not found', { status: 404, headers: cors });
@@ -117,18 +168,15 @@ export default {
     if (parts[0] === 'apibible' && parts.length === 3) {
       if (!BIBLES.has(parts[1])) return new Response('Bible not offered', { status: 404, headers: cors });
       const json = { ...cors, 'Content-Type': 'application/json' }, key = `ch:${parts[1]}:${chap}`, cache = notes && env.USAGE;
-      const hit = cache ? await env.USAGE.get(key).catch(() => null) : null;
-      if (hit) return new Response(hit, { headers: { ...json, 'X-Cache': 'hit' } });      // costs no API.Bible request
-      const url = `https://rest.api.bible/v1/bibles/${parts[1]}/chapters/${chap}?content-type=${notes ? 'html' : 'text'}&include-notes=${notes}&include-titles=false&include-verse-numbers=true`;
-      const r = await fetch(url, { headers: { 'api-key': env.APIBIBLE_KEY } });
-      const used = await bump(env, ctx, 'apibible');
-      const body = await r.text();
-      if (cache && r.ok) {
-        let good = false;
-        try { good = !!JSON.parse(body).data.content; } catch (e) {}                       // never keep an error or an empty chapter
-        if (good) ctx.waitUntil(env.USAGE.put(key, body, { expirationTtl: KEEP }).catch(() => {}));
+      if (cache) {                                            // a copy we already have costs no API.Bible request
+        const i = m[2] - 1, n = Math.floor(i / PACK), p = await cached(env, `pk:${parts[1]}:${m[1]}.${n}`);
+        const one = p && p.value.split('\x1e')[i - n * PACK], hit = one ? { value: one, t: p.t } : await cached(env, key);
+        if (hit) return new Response(hit.value, { headers: { ...json, 'X-Cache': 'hit', 'X-Fetched': String(hit.t) } });
       }
-      return new Response(body, { status: r.status, headers: { ...json, ...(used ? { 'X-Usage': used } : {}) } });
+      const t = Date.now(), r = await apiBible(env, parts[1], chap, notes);
+      const used = await bump(env, ctx, 'apibible'), body = await r.text();
+      if (cache && r.ok && whole(body)) ctx.waitUntil(keep(env, key, body, t).catch(() => {}));
+      return new Response(body, { status: r.status, headers: { ...json, 'X-Fetched': String(t), ...(used ? { 'X-Usage': used } : {}) } });
     }
     if (parts[0] === 'esv' && parts.length === 2) {
       const book = ESV_BOOKS[m[1]];

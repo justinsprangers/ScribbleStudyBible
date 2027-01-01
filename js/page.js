@@ -4,7 +4,7 @@
 // Stacking: margin, highlights, text, pen ink, text boxes, sticky notes.
 import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } from './core.js';
 import { chapterVerses, trById, isRtl, langOf, loadBook } from './translations.js';
-import { viaHtml } from './apibible.js';
+import { viaHtml, keptNote } from './apibible.js';
 import { makePath, segDist, bbox, hlReach } from './geometry.js';
 import { loadRecord, saveRecord } from './store.js';
 import { addTextEl, placeText, plainText } from './textboxes.js';
@@ -39,7 +39,7 @@ export class ChapterPage {
   // the same way (verses the BSB leaves out, like Matt 17:21 in the KJV, follow the verse before them).
   async loadText() {
     try {
-      const { verses, notes, copyright, src, notice } = await chapterVerses(this.tr, this.b, this.c);
+      const { verses, notes, copyright, src, notice, saved } = await chapterVerses(this.tr, this.b, this.c);
       this.fnotes = notes || {};
       const have = new Set(Object.keys(verses).map(Number)), bsb = new Set();
       const blocks = B[this.b].ch[this.c];
@@ -58,7 +58,7 @@ export class ChapterPage {
         html += `<p class="${k}">${inner.trim()}</p>`;
       }
       if (notice) html += `<p class="tcopy">${notice}</p>`;
-      if (copyright) html += `<p class="tcopy">${esc(trById(this.tr).name)}: ${esc(copyright)} ${viaHtml(src || trById(this.tr).src)} Shown live and not saved.</p>`;
+      if (copyright) html += `<p class="tcopy">${esc(trById(this.tr).name)}: ${esc(copyright)} ${viaHtml(src || trById(this.tr).src)} ${keptNote({ saved })}</p>`;
       this.text.innerHTML = html;
       this.text.lang = langOf(this.tr, this.b);
       if (isRtl(this.tr, this.b)) this.text.dir = 'rtl';

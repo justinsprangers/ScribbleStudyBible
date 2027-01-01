@@ -32,7 +32,7 @@ export const HOWTO = [
   { sel: ['#viewBtn'], modes: PHONE, title: 'Just reading?', html: '<b>View</b> lets one finger scroll, and nothing gets marked by accident. Tap it again to highlight.' },
   { sel: ['#tools [data-tool="text"]'], title: 'Type a note', html: 'Pick <b>T</b>, tap the margin where you want the note, and type.' },
   { sel: ['#undo'], title: 'Made a mistake?', html: d => d === 'tablet' ? 'Undo takes back the last thing you did. The eraser removes whole strokes, or scribble back and forth over your ink to erase it.' : 'Undo takes back the last thing you did. The eraser removes whole strokes.' },
-  { sel: ['#searchBtn', '#searchForm'], title: 'Search', html: 'Type a word, a topic, or a reference like <i>Rom 8:28</i>. <b>Meaning</b> finds verses about an idea even when the words are different.' },
+  { sel: ['#searchBtn', '#searchForm'], title: 'Search', html: 'Type a word, a topic, or a reference like <i>Rom 8:28</i>. <b>Topics</b> lists verses by subject, such as prayer or forgiveness.' },
   { find: verseNumber, title: 'Study a verse', html: 'Tap a verse number to study that verse. A small dot on a number means there’s a footnote.' },
   { sel: ['#sttabs'], study: true, title: 'The Study panel', html: '<b>Parallel</b> compares translations, <b>Words</b> shows the Greek and Hebrew, and there are commentaries and cross-references. It follows the verse you’re reading.' },
   { sel: ['#stTag'], study: true, title: 'Tag a verse', html: 'Give a verse a tag like <i>prayer</i> or <i>promise</i>, then find everything with that tag in My Stuff.' },

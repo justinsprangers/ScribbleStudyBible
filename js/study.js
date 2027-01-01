@@ -11,7 +11,7 @@ import { showNotes, wireRefs } from './footnotes.js';
 import { linkNote, connects, covers, isRefNote } from './noterefs.js';
 import { verseText } from './search.js';
 import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
-import { viaHtml } from './apibible.js';
+import { viaHtml, keptNote } from './apibible.js';
 import { renderVerseWords, verseWords, rowForToken, lxxOn } from './words.js';
 import { renderCommentary, commFocus } from './commentary.js';
 import { renderGospels, setSynopsisNav } from './parallels.js';
@@ -299,7 +299,7 @@ async function renderParallel(key) {
       const r = await chapterVerses(id, b, c);
       data[id] = r.verses; own[id] = await notesOf(id, b, c);
       if (r.notice) notes.push(`<p class="fine">${r.notice}</p>`);
-      if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} Shown live; not saved.</p>`);
+      if (r.copyright) notes.push(`<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} ${keptNote(r)}</p>`);
     } catch (e) {
       notes.push(`<p class="fine">${t.src === 'local' ? `Couldn't load the ${t.name} (each book downloads the first time you open it).` : esc(e.message)}</p>`);
     }

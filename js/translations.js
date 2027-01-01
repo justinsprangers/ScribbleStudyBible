@@ -2,12 +2,13 @@
 //   builtin   the BSB in bible.js (headings, paragraphs, red letter)
 //   local     public-domain texts built into texts/<id>/<BOOK>.json by build_texts.py
 //   apibible  copyrighted texts fetched live from API.Bible with your key (NIV, and any you add in the
-//             menu, e.g. NASB or CSB). Never stored: only the chapters on screen are held, in memory.
+//             menu). Only the chapters on screen are held, in memory; the CSB, NLT and NKJV can be downloaded (offline.js).
 //   yv        copyrighted texts fetched live from the YouVersion Platform through the key server (yvId).
 //             NIV and NASB come from here first, with API.Bible (bibleId) as the fallback.
 // To add another kind of source later, add a `src` and a branch in chapterVerses(), and list it in LIVE_SRC.
 import { B, NT_START, on, emit } from './core.js';
 import { fetchApiBible, fetchEsv, fetchYv, ESV_NOTICE } from './apibible.js';
+import { OFFLINE } from './offline.js';
 
 export const NET_NOTICE = 'Scripture quoted from the <a href="https://netbible.org" target="_blank" rel="noopener">NET</a> Bible® https://netbible.com copyright ©1996, 2019 used with permission from Biblical Studies Press, L.L.C. All rights reserved.';
 const BASE = [
@@ -32,9 +33,9 @@ const BASE = [
   { id: 'nivuk', name: 'NIV UK', full: 'New International Version (Anglicized)', src: 'yv', yvId: 113 },
   { id: 'lsv', name: 'LSV', full: 'Literal Standard Version', src: 'yv', yvId: 2660 },
   { id: 'gnv', name: 'Geneva', full: 'Geneva Bible (1599)', src: 'yv', yvId: 2163 },
-  { id: 'csb', name: 'CSB', full: 'Christian Standard Bible', src: 'apibible', bibleId: () => 'a556c5305ee15c3f-01' },
-  { id: 'nlt', name: 'NLT', full: 'New Living Translation', src: 'apibible', bibleId: () => 'd6e14a625393b4da-01' },
-  { id: 'nkjv', name: 'NKJV', full: 'New King James Version', src: 'apibible', bibleId: () => '63097d2a0a2f7db3-01' },
+  { id: 'csb', name: 'CSB', full: 'Christian Standard Bible', src: 'apibible', bibleId: () => OFFLINE.csb.bibleId },
+  { id: 'nlt', name: 'NLT', full: 'New Living Translation', src: 'apibible', bibleId: () => OFFLINE.nlt.bibleId },
+  { id: 'nkjv', name: 'NKJV', full: 'New King James Version', src: 'apibible', bibleId: () => OFFLINE.nkjv.bibleId },
 ];
 // Extra API.Bible translations you add in the menu: [{id, name, bibleId}] in localStorage.
 const extra = () => { try { return JSON.parse(localStorage.getItem('ib.apiTrs') || '[]'); } catch (e) { return []; } };
@@ -114,7 +115,7 @@ export async function chapterVerses(id, b, c) {
     live.set(key, get.then(r => {
       const verses = {};
       for (const [v, s] of Object.entries(r.verses)) verses[v] = r.html ? s : escHtml(s);   // YouVersion comes as cleaned HTML
-      return { verses, notes: r.notes || {}, copyright: r.copyright, src: r.src };
+      return { verses, notes: r.notes || {}, copyright: r.copyright, src: r.src, saved: r.saved };
     }).catch(e => { live.delete(key); throw e; }));
     while (live.size > 8) live.delete(live.keys().next().value);
   }

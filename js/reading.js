@@ -14,7 +14,7 @@ import { $, B, NT_START, st, esc, on, emit, toast, ask, show, chapKey, refName, 
 import { getMeta, putMeta, getPrefix } from './store.js';
 import { open, pages, scroller } from './viewer.js';
 import { toTrash } from './trash.js';
-import { findBook, loadSemantic, meaningSearch, topicSearch, parseNaveRef } from './search.js';
+import { findBook, topicVerses, topicSearch, parseNaveRef } from './search.js';
 
 // ---- dates (local calendar days)
 const pad = n => String(n).padStart(2, '0');
@@ -163,20 +163,16 @@ async function buildPlan(f) {
       for (const line of t[1]) for (const ref of (line[2] || '').split(' ')) {
         const p = parseNaveRef(ref); if (!p) continue;
         const k = chapKey(p.b, p.c - 1);
-        score[k] = Math.min(0.45, (score[k] || 0) + 0.15);
+        score[k] = Math.min(1.2, (score[k] || 0) + 0.2);
         if (p.v1 && !why[k]) why[k] = p.v1;
       }
-    // 2) Meaning search on the device: chapters whose verses are closest in meaning to your words.
-    try {
-      await loadSemantic(msg => { $('#rdStatus').textContent = msg; });
-      $('#rdStatus').textContent = 'Finding chapters…';
-      const best = {};
-      for (const h of await meaningSearch(q, { all: true, limit: Math.max(300, want * 8) })) {
-        const k = chapKey(h.b, h.c);
-        best[k] = (best[k] || 0) + 1;            // a chapter counts its best verse and half its second, so long chapters of short sayings don't pile up points
-        if (best[k] === 1) { score[k] = (score[k] || 0) + h.s; why[k] ??= h.v; } else if (best[k] === 2) score[k] += h.s * 0.5;
-      }
-    } catch (e) { if (!Object.keys(score).length) throw new Error("Couldn't load the Meaning search (it needs internet the first time): " + e.message); }
+    // 2) Chapters whose verses use your words: the best verse counts most, a few more add a little.
+    const n2 = {};
+    for (const h of topicVerses(q)) {
+      const k = chapKey(h.b, h.c), i = n2[k] = (n2[k] || 0) + 1;
+      if (i <= 4) score[k] = (score[k] || 0) + h.s * (i === 1 ? 0.5 : 0.15);
+      why[k] ??= h.v;
+    }
     // No more than a few chapters from one book, so a long topic plan isn't all Psalms.
     const cap = Math.max(2, Math.ceil(want / 6)), perBook = {}, top = [];
     for (const k of Object.keys(score).sort((a, z) => score[z] - score[a])) {
@@ -185,7 +181,7 @@ async function buildPlan(f) {
       perBook[b] = (perBook[b] || 0) + 1; top.push(k);
       if (top.length >= want) break;
     }
-    if (!top.length) throw new Error('No chapters matched that topic.');
+    if (!top.length) throw new Error('No chapters matched that topic. Try one or two plain words, like "prayer".');
     top.sort((a, z) => ALL.indexOf(a) - ALL.indexOf(z));
     days = Array.from({ length: Math.ceil(top.length / per) }, (_, i) => top.slice(i * per, i * per + per));
     for (const k of Object.keys(why)) if (!top.includes(k)) delete why[k];
@@ -495,7 +491,7 @@ function renderPlans() {
     <button id="rpGo">Start plan</button>
     <p class="fine" id="rdStatus"></p>
     <p class="fine">Pick whether you set the total days or the chapters a day; the other is worked out for you. Slower than a chapter a day (under 1, e.g. 0.5 = half a chapter a day, or more days than chapters) splits chapters into parts at verse breaks.</p>
-    <p class="fine">Topic plans use the Meaning search on this device (no internet AI): they pick the chapters that best match your words and put them in Bible order. The verse shown beside each chapter is the best match. Results are a starting point, not a curated study.</p></div>${plans.length ? '</details>' : ''}`;
+    <p class="fine">Topic plans use Nave's Topical Bible and a word search: they pick the chapters that best match your words and put them in Bible order. The verse shown beside each chapter is the best match. Results are a starting point, not a curated study.</p></div>${plans.length ? '</details>' : ''}`;
   return h;
 }
 

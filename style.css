@@ -303,6 +303,7 @@ mark { background: var(--c-ffe58a); }
 .sheet.small input:not([type=checkbox]) { padding: 7px; border: 1px solid var(--line); border-radius: 6px; }
 .sheet.small h3 { font-size: 14px; margin-top: 16px; }
 #lyResetSize, #barPickBtn { min-height: 32px; }
+.set-row.offrow .offb { display: flex; flex: none; width: auto; gap: 8px; } .set-row.offrow button { width: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
 #feedback textarea { font: inherit; font-size: 15px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--c-fff); color: inherit; resize: vertical; }
 .btn, .sheet.small > button { display: block; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; text-align: left; cursor: pointer; }
 .chk { display: flex; gap: 8px; font-size: 14px; align-items: flex-start; }
@@ -317,7 +318,7 @@ mark { background: var(--c-ffe58a); }
   padding: 8px 16px; border-radius: 20px; z-index: 50; font-size: 14px; }
 
 
-/* Search tabs, topics, meaning */
+/* Search tabs, topics */
 #rtabs { display: flex; gap: 2px; flex: 1; }
 #rtabs button { font-size: 13px; padding: 5px 8px; }
 .hit.topic { display: flex; flex-direction: column; gap: 2px; font-family: system-ui, sans-serif; }
@@ -335,7 +336,6 @@ mark { background: var(--c-ffe58a); }
 .vtext sup { font-size: 10px; color: var(--accent); margin: 0 2px; }
 .sem-off { padding: 10px 4px; line-height: 1.45; }
 .sem-off button { border: 1px solid var(--accent); color: var(--accent); margin-top: 6px; }
-.hit .bar { display: block; height: 3px; background: var(--c-d9c3a0); border-radius: 2px; margin: 2px 0 4px; }
 
 /* Sticky notes */
 .notes { position: absolute; left: 0; top: 0; width: 1080px; z-index: 5; }

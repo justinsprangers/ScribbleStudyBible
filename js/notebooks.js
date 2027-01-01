@@ -5,6 +5,7 @@
 import { $, st, esc, on, emit, show, toast, ask } from './core.js';
 import { getMeta, putMeta, allRecords, deleteKeys } from './store.js';
 import { translations, trById, addApiTranslation, removeApiTranslation, LIVE_SRC } from './translations.js';
+import { OFFLINE, wantsOffline } from './offline.js';
 import { saveAll, reload } from './viewer.js';
 import { toTrash } from './trash.js';
 
@@ -98,7 +99,7 @@ function render() {
     ${rows || `<p class="fine">No ${esc(t.name)} notebooks yet.</p>`}
     <div class="nbacts"><button class="add" id="nbNew">+ New ${esc(t.name)} notebook</button>
       <button class="add" id="nbRead" title="Read the ${esc(t.full)} without making a notebook; writing is off">${st.readOnly && st.nbTr === pickTr ? 'Just reading this now' : `Just read ${esc(t.name)}`}</button></div>
-    ${LIVE.includes(t.src) ? `<p class="fine">The ${esc(t.name)} needs internet; its text is never saved, only your notes.</p>` : ''}
+    ${!LIVE.includes(t.src) ? '' : OFFLINE[t.id] ? `<p class="fine">${wantsOffline(t.id) ? `The ${esc(t.name)} is set to work offline on this device (Settings ⚙ → Bibles &amp; keys).` : `The ${esc(t.name)} needs internet, unless you download it in Settings ⚙ → Bibles &amp; keys.`}</p>` : `<p class="fine">The ${esc(t.name)} needs internet; its text is never saved, only your notes.</p>`}
     <p class="fine">Each notebook has its own ink, text boxes and sticky notes. Bookmarks, ribbons and history are shared, and My Stuff searches all notebooks.</p>
     <details class="nbapi"><summary class="fine">Other translations from API.Bible (needs your own key)</summary>
       <button class="add" id="addApiTr">+ Add a translation from API.Bible</button>

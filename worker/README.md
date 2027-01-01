@@ -25,11 +25,13 @@ Counts are approximate (two requests at the same instant can count once) and sta
 so the first month reads low. Free KV allows 1,000 writes a day, far above what the API.Bible limit allows.
 Without the binding chapters still load, but without counts, the cache or feedback.
 
-**Shared cache** (`ch:<bible>:<chapter>`): API.Bible allows cached text if it is refreshed at least every 30 days
+**Shared cache** (`ch:<bible>:<chapter>`, and `pk:<bible>:<book>.<n>` = ten chapters at once for offline downloads): API.Bible allows cached text if it is refreshed at least every 30 days
 ([their rule](https://care.api.bible/article/401-caching-content), checked 2027-01-01). Each CSB/NLT/NKJV chapter is kept 29 days, then fetched again
 the next time someone opens it. All three Bibles are 3,567 chapters, so 5,000 requests a month are enough for any
 number of people. Never lengthen `KEEP` past 30 days. The ESV (500 verses at most) and YouVersion text must not be kept this way.
-To empty the cache early (API.Bible can ask for that), delete the `ch:` keys in the namespace.
+Downloads stop at 4,500 requests in a month, so reading never runs out because of them.
+If API.Bible or a publisher asks for a correction or removal, set `STALE_BEFORE` (or take the Bible out of `BIBLES`) at the top
+of `worker.js` and Deploy: devices drop their copies within half a day of being opened online.
 
 **Feedback** (`feedback:<time>`): messages from *Send feedback* in the app. To read them: dash.cloudflare.com →
 **Storage & Databases** → **KV** → `scribble-usage` → **KV Pairs**, and search for the prefix `feedback:`. Kept a year; at most 100 a day.

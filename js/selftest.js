@@ -191,6 +191,10 @@ const asyncTests = [
     const g = lineGroups(strokes);
     return g.length === 2 && g[0].strokes.length + g[1].strokes.length === 18;
   }],
+  ['Offline Bibles', 'a copy counts 30 days from when API.Bible sent it, and is renewed before that', async () => {
+    const { expired, LIFE, RENEW, OFFLINE } = await import('./offline.js'), now = Date.now(), d = 864e5;
+    return LIFE === 30 * d && RENEW < LIFE - 5 * d && !expired(now - 29 * d, now) && expired(now - 30 * d, now) && expired(0, now) && expired(NaN, now) && Object.keys(OFFLINE).join() === 'csb,nlt,nkjv';
+  }],
   ['Intro tour', 'every tour step points at something in the app (index.html)', async () => {
     const { STEPS, HOWTO } = await import('./tour.js');
     const doc = new DOMParser().parseFromString(await (await fetch('index.html', { cache: 'no-store' })).text(), 'text/html');

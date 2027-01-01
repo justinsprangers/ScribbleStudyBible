@@ -5,7 +5,7 @@
 // Live translations follow the same rules as the Parallel tab: fetched live, never saved, credit shown.
 import { $, B, st, esc, refName, show, emit } from './core.js';
 import { translations, chapterVerses, textAttrs } from './translations.js';
-import { viaHtml } from './apibible.js';
+import { viaHtml, keptNote } from './apibible.js';
 import { parseRef } from './search.js';
 import { open } from './viewer.js';
 
@@ -84,7 +84,7 @@ async function fill(el, p) {
   const inRange = v => p.v && v >= p.v && v <= (p.v2 || p.v);
   box.innerHTML = `<h3>${esc(refName(p.b, p.c))} <span class="fine">${esc(t.name)}</span></h3>` +
     `<div class="cverses" ${textAttrs(p.tr, p.b)}>${vs.map(v => `<span class="cv${inRange(v) ? ' on' : ''}" data-v="${v}"><sup>${v}</sup>${r.verses[v]} </span>`).join('')}</div>` +
-    (r.notice ? `<p class="fine">${r.notice}</p>` : '') + (r.copyright ? `<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} Shown live; not saved.</p>` : '');
+    (r.notice ? `<p class="fine">${r.notice}</p>` : '') + (r.copyright ? `<p class="fine">${esc(t.name)}: ${esc(r.copyright)} ${viaHtml(r.src || t.src)} ${keptNote(r)}</p>` : '');
   const first = box.querySelector('.cv.on');
   if (first) box.scrollTop = Math.max(0, first.offsetTop - box.offsetTop - 40);
   else box.scrollTop = 0;
