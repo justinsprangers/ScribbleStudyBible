@@ -61,10 +61,11 @@ def main():
             b, c, v = names[m.group(1)], int(m.group(2)), int(m.group(3))
         if not orig or b is None:
             continue
-        strongs = (("H" if lang == "Hebrew" else "G") + str(sh if lang == "Hebrew" else sg)) if (sh or sg) else ""
+        heb = lang != "Greek"                           # Hebrew, or the Aramaic of Daniel, Ezra and Jeremiah 10:11
+        strongs = (("H" if heb else "G") + str(sh if heb else sg)) if (sh if heb else sg) else ""
         e = clean(eng)
         e = "" if e in ("-", "vvv") else e
-        order = int(heb_sort if lang == "Hebrew" else grk_sort or 0)
+        order = int((heb_sort if heb else grk_sort) or 0)
         orig, translit, pshort = clean(orig), clean(translit), clean(pshort)
         if pshort and plong:
             parsing[pshort] = clean(plong)

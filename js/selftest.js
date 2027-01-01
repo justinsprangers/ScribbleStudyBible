@@ -5,6 +5,7 @@ import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, 
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
+import { kjvRows, kjvRowAt } from './wordmatch.js';
 
 const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -26,6 +27,22 @@ t('Page layout', 'right margin: margin shown at the right edge', () => { const s
 t('Page layout', 'old items without a column get one from their middle', () => zoneOf({ bb: [10, 0, 100, 5] }) === 'm' && zoneOf({ bb: [400, 0, 600, 5] }) === 't' && zoneOf({ x: 380, w: 100 }) === 't');
 t('Page layout', 'below the text is one full-width area that never shifts', () => { const s = st.side, pg = { textEnd: 500 }; let ok = zoneAt(pg, 50, 600) === 'x' && zoneAt(pg, 50, 400) !== 'x' && ZONE.x[1] <= PAGE_W; for (const sd of ['left', 'right']) { st.side = sd; ok = ok && offX('x') === 0; } st.side = s; return ok; });
 t('Page layout', 'the column split on screen sits between margin and text', () => { const s = st.side; st.side = 'left'; const r = zoneAtScreen(410) === 'm' && zoneAtScreen(430) === 't'; st.side = s; return r; });
+
+// ---- KJV word study
+t('KJV word study', 'KJV words sit on the right Greek words', async () => {
+  const at = async (d, b, c, v) => (await (await fetch(`texts/${d}/${b}.json`)).json())[c - 1][v] || [];
+  const rows = await at('words', 'JHN', 3, 16), ps = await at('wordsk', 'JHN', 3, 16), ks = kjvRows(rows, ps);
+  const eng = id => ks.find(r => r[5] === id)[0];
+  return ks.length === rows.length && eng('G25') === 'loved' && eng('G3439') === 'only begotten' && eng('G622') === 'should … perish' && rows[kjvRowAt(rows, ps, 5)][5] === 'G2889';
+});
+t('KJV word study', 'a verse only the KJV has still shows its words', async () => {
+  const ps = (await (await fetch('texts/wordsk/ACT.json')).json())[7][37];
+  return kjvRows([], ps).length === ps.length && kjvRowAt([], ps, 1) === 1;
+});
+t('KJV word study', 'Aramaic words have their numbers and order', async () => {
+  const r = (await (await fetch('texts/words/DAN.json')).json())[1][5];
+  return r[0][5] === 'H4430' && new Set(r.map(x => x[1])).size === r.length;
+});
 
 // ---- lettered cross-references
 t('Cross-references', 'letters go with their words, strongest reference first, the rest without a letter', () => { const g = groupRefs([[0, 1, [2]], [3, 4, [0, 1]]], [['a', 9], ['b', 5], ['c', 3], ['d', 1]], 'He stayed there: “Out of Egypt.”'); return g.length === 3 && g[0].l === 'b' && g[0].phrase === 'Out of …' && g[1].l === 'a' && g[2].l === '' && eq(g[2].refs, [3]); });

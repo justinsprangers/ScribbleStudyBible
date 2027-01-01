@@ -43,7 +43,7 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
   - Each book's texts download the first time you open it, then work offline.
 - **YouVersion Bibles (online):** NIV and NASB 1995 (with API.Bible as backup), plus NASB 2020, AMP, NIrV, NIV UK, LSV and the Geneva Bible, through the YouVersion Platform (free, non-commercial). Fetched live and never saved.
 - **CSB, NKJV, ESV (online):** they work without a key through the shared key server, whose limits everyone shares (API.Bible 5,000 requests a month, ESV 5,000 a day). For your own limit, get a free key at api.bible and/or api.esv.org and paste it in Settings ⚙ → *Your own Bible keys*; **Check my keys** tests them. Fetched live. The NLT needs an API.Bible key of your own that includes it (the shared plan holds three Bibles; the NIV took its place in January 2027).
-- **Word studies in your Bible:** in Study → Words, *Show verses in* picks the English for the list of verses (this page's Bible unless you choose another). Online Bibles load as you scroll; the word-by-word line and the counts are always the BSB's.
+- **Word studies in your Bible:** in Study → Words, *Show verses in* picks the English for the list of verses (this page's Bible unless you choose another). Online Bibles load as you scroll; the word-by-word line, the counts and the translations of a word come from the KJV when you pick it (or read it), and from the BSB otherwise: those two are matched word by word to the Hebrew and Greek. KJV words with no match in the text shown have a dashed box.
 - **Hide translations you never use:** Settings ⚙ → *Bibles & keys* → *Bibles to show*. Hidden ones leave every list on all your synced devices; notebooks already made in them still open.
 - **Offline commentaries:** Settings ⚙ → *Bibles & keys* → *Commentaries offline* → **Download** (1 to 47 MB each, kept at about a third of that; your favorites come first and have one button for all). They don't expire.
 - **Offline NIV, CSB and NKJV:** Settings ⚙ → *Bibles & keys* → *Read offline* → **Download** (about 12 MB each, per device). Scribble renews a copy when you open it online, from day 23; 30 days after API.Bible sent the text it is removed until you reconnect, which is API.Bible's rule. The downloaded NIV is API.Bible's; YouVersion's Bibles (NASB, AMP...) and the ESV don't allow downloads.
@@ -123,6 +123,7 @@ service cloud.firestore {
 ```
 python build_texts.py        # texts/<translation>, texts/xref (parallel translations and cross-references)
 python build_words.py        # texts/words + texts/strongs from ../GospelParallels/data/bsb_tables.xlsx
+python build_kjv_words.py    # texts/wordsk + texts/strongsk, the KJV's word study (after build_texts and build_words, under a minute)
 python build_xref_phrases.py # texts/xrefp (the letters; after build_texts and build_words, about 1.5 minutes; needs data/tsk, see the script)
 python build_original.py     # texts/heb, texts/lxx, texts/grknt (after build_words.py; downloads once into data/)
 python build_parallels.py    # texts/parallels.json from ../GospelParallels/pericopes.txt

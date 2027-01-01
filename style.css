@@ -1132,6 +1132,7 @@ body.onerow:not(.simple):not(.barwrap) #bar:has(#searchForm:focus-within) #tools
 .iw .it b { font-weight: 700; color: var(--ink); }
 .iw .ie { font: 600 12.5px system-ui, sans-serif; }
 .iw .is { display: none; }
+.iw.extra { border: 1px dashed var(--line); border-radius: 6px; }
 /* ---- Cross-refs: cards with the reference in a header bar */
 .xrrow { display: block; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .xrh { display: flex; align-items: center; background: var(--c-f0ece3); border-bottom: 1px solid var(--line); }

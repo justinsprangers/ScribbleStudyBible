@@ -1,6 +1,7 @@
 // Words: the Hebrew/Greek behind a verse (Berean interlinear tables, public domain) and word studies.
 //   texts/words/<BOOK>.json   per verse: [[english, order, original, translit, parsing, strongs], ...] in BSB order
 //   texts/strongs/<G|H><n/100>.json   per Strong's number: common form, translit, renderings, every occurrence
+//   texts/wordsk/<BOOK>.json, texts/strongsk/<G|H><n/100>.json   the same for the KJV (build_kjv_words.py)
 //   texts/lex/<G|H><n/100>.json       definitions: [gloss, html] from STEPBible's TBESG/TBESH (build_lexicon.py)
 //   texts/lxxwords/<BOOK>.json, texts/lxxocc/G<n/100>.json   OT in the Septuagint (build_lxx_words.py): the
 //     Hebrew | LXX switch in OT books. Rahlfs LXX tagging from CATSS/CCAT via Eliran Wong: NON-COMMERCIAL only.
@@ -8,7 +9,7 @@ import { B, NT_START, st, esc, refName } from './core.js';
 import { loadBook, shownTranslations, trById, langOf, chapterVerses } from './translations.js';
 import { viaHtml, keptNote } from './apibible.js';
 import { verseText } from './search.js';
-import { toks, markLike } from './wordmatch.js';
+import { toks, markLike, kjvRows, kjvRowAt } from './wordmatch.js';
 
 const cache = new Map();
 const getJSON = url => {
@@ -25,6 +26,8 @@ const lxxWords = async (b, c, v) => ((await loadBook('lxxwords', b))[c] || {})[v
 const lxxParsing = () => getJSON('texts/lxxwords/parsing.json').catch(() => ({}));
 const lxxOcc = async id => { try { return (await getJSON(`texts/lxxocc/${group(id)}.json`))[id] || []; } catch (e) { return []; } };
 const LXX_CREDIT = 'Septuagint (Rahlfs 1935) tagging: Eliran Wong, LXX-Rahlfs-1935 (CC BY-NC-SA 4.0), from the CATSS/CCAT morphological LXX (University of Pennsylvania); Strong\'s numbers from the Open Scriptures Septuagint Project. Non-commercial use.';
+const kjvPieces = async (b, c, v) => ((await loadBook('wordsk', b))[c] || {})[v] || [];
+const kjvStudy = async id => (await getJSON(`texts/strongsk/${group(id)}.json`))[id];
 const study = async id => (await getJSON(`texts/strongs/${group(id)}.json`))[id];
 const HAS_LEX = true;                        // texts/lex/ is built (build_lexicon.py)
 const lexicon = async id => { if (!HAS_LEX) return null; try { return (await getJSON(`texts/lex/${group(id)}.json`))[id]; } catch (e) { return null; } };
@@ -45,8 +48,17 @@ export function rowForToken(words, verseTextStr, k) {
   return null;
 }
 
+// The row in the Words tab for a word tapped on a page (only BSB and KJV pages are matched word by word).
+export async function rowForTap(tr, f) {
+  if (lxxOn(f.b) || (tr !== 'bsb' && tr !== 'kjv')) return null;
+  const rows = await verseWords(f.b, f.c, f.v);
+  if (tr === 'bsb') return rowForToken(rows, f.text, f.k);
+  const i = kjvRowAt(rows, await kjvPieces(f.b, f.c, f.v), f.k);
+  return i >= rows.length && engTr() !== 'kjv' ? null : i;
+}
+
 // ---- rendering
-const isHeb = w => /[֐-׿]/.test(w[2]);
+const isHeb = w => w[2] ? /[֐-׿]/.test(w[2]) : w[5][0] === 'H';
 export async function renderVerseWords(el, f, sel, on) {
   const ot = f.b < NT_START, lxx = lxxOn(f.b);
   const sw = ot ? `<div class="wsrc" role="group" aria-label="Original text"><button data-src="heb" class="${lxx ? '' : 'on'}">Hebrew</button><button data-src="lxx" class="${lxx ? 'on' : ''}" title="The Septuagint: the Greek Old Testament the New Testament writers often quoted">Greek (LXX)</button></div>` : '';
@@ -54,22 +66,28 @@ export async function renderVerseWords(el, f, sel, on) {
     if (b.dataset.src === src) return;
     src = b.dataset.src; localStorage.setItem('ib.wsrc', src); on.reload();
   });
-  const words = lxx ? await lxxWords(f.b, f.c, f.v) : await verseWords(f.b, f.c, f.v);
+  const kjv = !lxx && engTr() === 'kjv', name = kjv ? 'KJV' : 'BSB';
+  let words = lxx ? await lxxWords(f.b, f.c, f.v) : await verseWords(f.b, f.c, f.v);
+  const matched = words.length;
+  if (kjv) {
+    words = kjvRows(words, await kjvPieces(f.b, f.c, f.v));
+    for (const w of words.slice(matched)) w[2] = ((await study(w[5]).catch(() => null)) || {}).f || '';
+  }
   if (!words.length) {
     el.innerHTML = sw + `<p class="fine">${lxx ? `The Septuagint has no verse matching ${refName(f.b, f.c)}:${f.v} (its text is shorter or ordered differently here, e.g. in Jeremiah and Proverbs).` : `No word data for ${refName(f.b, f.c)}:${f.v}.`}</p>`;
     wire(); return;
   }
   const heb = !lxx && isHeb(words[0]);
   const ordered = words.map((w, i) => [w, i]).sort((a, b) => a[0][1] - b[0][1]);
-  el.innerHTML = sw + `<p class="fine">${lxx ? 'The Septuagint\'s Greek, in its own word order, with a short English gloss for each word.' : heb ? 'Hebrew, read right to left, with the BSB\'s English.' : 'Greek with the BSB\'s English.'} The middle line is how to say it${heb ? '' : ' (stressed syllable in capitals)'}. Tap a word for its meaning, Strong's number and where else it's used.</p>
-    <div class="ilin${heb ? ' rtl' : ''}">${ordered.map(([w, i]) => `<button class="iw${i === sel ? ' on' : ''}" data-i="${i}">
-      <span class="io" lang="${heb ? 'he' : 'grc'}">${esc(w[2])}</span><span class="it" title="How to say it${heb ? '' : ' (capitals = the stressed syllable)'}">${heb ? esc(w[3]) : sayGreek(w[2], w[3])}</span>
+  el.innerHTML = sw + `<p class="fine">${lxx ? 'The Septuagint\'s Greek, in its own word order, with a short English gloss for each word.' : heb ? `Hebrew, read right to left, with the ${name}'s English.` : `Greek with the ${name}'s English.`} The middle line is how to say it${heb ? '' : ' (stressed syllable in capitals)'}. Tap a word for its meaning, Strong's number and where else it's used.${kjv ? ' A dash means the KJV\'s word numbers skip that word.' : ''}${words.length > matched ? ` Dashed boxes are KJV words with no match in this ${heb ? 'Hebrew' : 'Greek'} text.` : ''}</p>
+    <div class="ilin${heb ? ' rtl' : ''}">${ordered.map(([w, i]) => `<button class="iw${i >= matched ? ' extra' : ''}${i === sel ? ' on' : ''}" data-i="${i}">
+      <span class="io" lang="${heb ? 'he' : 'grc'}">${esc(w[2] || w[5])}</span><span class="it" title="How to say it${heb ? '' : ' (capitals = the stressed syllable)'}">${heb ? esc(w[3]) : sayGreek(w[2], w[3])}</span>
       <span class="ie">${esc(w[0] || '–')}</span></button>`).join('')}</div>
     <div class="wdetail"></div>`;
   if (lxx) el.insertAdjacentHTML('beforeend', `<p class="fine lcredit">${LXX_CREDIT}</p>`);
   wire();
   el.querySelectorAll('.iw').forEach(b => b.onclick = () => on.select(+b.dataset.i));
-  if (sel != null && words[sel]) await renderWord(el.querySelector('.wdetail'), words[sel], f, on, lxx);
+  if (sel != null && words[sel]) await renderWord(el.querySelector('.wdetail'), words[sel], f, on, lxx, sel >= matched);
 }
 
 // How to say a Greek word: its transliteration split into syllables, the accented one in capitals
@@ -123,10 +141,12 @@ function sayGreek(greek, tr) {
 }
 
 // ---- which Bible the verse lists are shown in: the one you're reading ('auto'), or one you pick (ib.wordTr).
-// The word-by-word table, the counts and the renderings are always the BSB's: only it is matched word by word to the original.
+// The word-by-word table, the counts and the renderings are the KJV's when that's the one, else the BSB's: only those two
+// are matched word by word to the original here.
 const english = id => langOf(id, 0) === 'en';
 const pick = () => localStorage.getItem('ib.wordTr') || 'auto';
 const listTr = () => { const id = pick() === 'auto' ? st.nbTr : pick(); return english(id) ? id : 'bsb'; };
+const engTr = () => listTr() === 'kjv' ? 'kjv' : 'bsb';
 const trPicker = () => `<div class="wtr"><label>Show verses in <select><option value="auto">This page's Bible (${esc(trById(english(st.nbTr) ? st.nbTr : 'bsb').name)})</option>${
   shownTranslations(pick()).filter(t => english(t.id)).map(t => `<option value="${t.id}"${t.id === pick() ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label><p class="fine" hidden></p></div>`;
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('sup').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); };
@@ -183,15 +203,17 @@ function fillVerses(box, list, note, markOf) {
   }
 }
 
-async function renderWord(el, w, f, on, lxx = false) {
+async function renderWord(el, w, f, on, lxx = false, extra = false) {
   const [eng, , orig, translit, pcode, id] = w;
-  const heb = isHeb(w);
+  const heb = isHeb(w), wantKjv = engTr() === 'kjv';
   el.innerHTML = '<p class="fine">Loading…</p>';
-  const [pmap, s, lex, locc] = await Promise.all([lxx ? lxxParsing() : parsing(), id ? study(id).catch(() => null) : null, id ? lexicon(id) : null, lxx && id ? lxxOcc(id) : null]);
+  const [pmap, own, lex, locc, ks] = await Promise.all([lxx ? lxxParsing() : parsing(), id ? study(id).catch(() => null) : null, id ? lexicon(id) : null, lxx && id ? lxxOcc(id) : null, wantKjv && id ? kjvStudy(id).catch(() => null) : null]);
+  const s = ks ? { f: (own || {}).f || id, t: (own || {}).t || '', e: ks.e, r: ks.r } : own, name = ks ? 'KJV' : 'BSB';
   const parse = (pmap[pcode] || pcode || '').split(lxx ? ', ' : ' | ').filter(Boolean);
-  let html = `<div class="whead"><span class="wo" lang="${heb ? 'he' : 'grc'}">${esc(orig)}</span><span class="wt">${esc(translit)}</span>
+  let html = `<div class="whead"><span class="wo" lang="${heb ? 'he' : 'grc'}">${esc(orig || id)}</span><span class="wt">${esc(translit)}</span>
     ${id ? `<span class="ws">Strong's ${esc(id)}</span>` : ''}</div>
-    <p class="wline"><b>Here:</b> “${esc(eng || '(not translated separately)')}” · ${parse.map(esc).join(' + ') || ''}</p>`;
+    <p class="wline"><b>Here:</b> “${esc(eng || '(not translated separately)')}”${parse.length ? ' · ' + parse.map(esc).join(' + ') : ''}</p>`;
+  if (extra) html += `<p class="fine">No match in this verse's ${heb ? 'Hebrew' : 'Greek'} text, so the word above is its most common form.${heb ? '' : ' The KJV was translated from a slightly different Greek text.'}</p>`;
   if (lex) {
     // Short entries open; long ones (Abbott-Smith can run a page) start folded under the one-line meaning.
     const [gloss, body] = lex, long = body.length > 700;
@@ -204,15 +226,16 @@ async function renderWord(el, w, f, on, lxx = false) {
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     html += trPicker();
     if (lxx) html += lxxSection(locc);
-    html += `<p class="wline">${lxx ? '<b>In the New Testament:</b> ' : ''}<b>${esc(s.f)}</b> (${esc(s.t)}) (most common form) is used <b>${s.r.length}</b> time${s.r.length === 1 ? '' : 's'}. The BSB translates it:</p>
+    html += `<p class="wline">${lxx ? '<b>In the New Testament:</b> ' : ''}<b>${esc(s.f)}</b>${s.t ? ` (${esc(s.t)})` : ''} (most common form) is used <b>${s.r.length}</b> time${s.r.length === 1 ? '' : 's'}. The ${name} translates it:</p>
       <div class="rend">${top.slice(0, 14).map(([i, n]) => `<button class="rchip" data-e="${i}">${esc(s.e[i])} <i>${n}</i></button>`).join('')}${top.length > 14 ? `<span class="fine">+${top.length - 14} more</span>` : ''}</div>
+      ${listTr() === name.toLowerCase() ? '' : `<p class="fine">${wantKjv ? 'The KJV\'s word numbers skip this word, so this is the BSB.' : `Counted in the BSB: the ${esc(trById(listTr()).name)} isn't matched word by word to the original here. The BSB and KJV are.`}</p>`}
       <div class="occ"></div>`;
   }
   if (lxx && !s) html += (locc && locc.length ? trPicker() : '') + lxxSection(locc) + (id ? '<p class="fine">Not used in the New Testament.</p>' : '<p class="fine">This word has no Strong\'s number (often a name), so it can\'t be traced elsewhere.</p>');
   el.innerHTML = html;
   const note = el.querySelector('.wtr .fine'), redraw = [];     // the lists to draw again for another translation
   const sel = el.querySelector('.wtr select');
-  if (sel) sel.onchange = () => { localStorage.setItem('ib.wordTr', sel.value); note.hidden = true; redraw.forEach(d => d()); };
+  if (sel) sel.onchange = () => { localStorage.setItem('ib.wordTr', sel.value); if (!lxx || s) return on.redo(); note.hidden = true; redraw.forEach(d => d()); };
   if (lxx && locc && locc.length) redraw.push(wireLxx(el, locc, f, on, note));
   el.querySelectorAll('.lref').forEach(a => a.onclick = () => {   // verse references in the definition
     const [b, c, v] = a.dataset.r.split('.').map(Number);
