@@ -87,6 +87,8 @@ Handwriting-on-the-Bible web app (PWA): BSB text, pen ink per chapter, full-text
 
 ## Repo and deploy
 - This folder is its own **public** git repo (MIT), served by GitHub Pages from `main` at https://justinsprangers.github.io/ScribbleStudyBible/. No personal info in any file, including the notes. Commit here, not in the parent workspace repo (which ignores this folder).
+- **Downloaded commentaries** (`commoffline.js`): one `complete.json` per commentary, one gzipped record per book in IndexedDB `scribble-commentaries` (never in backups or sync); `<id>/_` marks a finished one. Keep `booksOf` in step with `chapter()` in `build_commentary.py`, and go by the chapter's own number (`numberOfChapters` only counts chapters with notes). sw.js must not cache `complete.json`.
+- **Hidden translations** (`showbibles.js`, synced `marks.trHide`): any list of translations to pick from uses `shownTranslations(...inUse)`; `translations()` / `trById` stay complete so old notebooks open. The control is only in Settings.
 - `texts/comm/` (~234 MB) and `data/` are gitignored; the app loads commentaries online when local files are missing.
 - **Before every push run `python release.py`** (bumps `VERSION` and rewrites `SUMS` in `sw.js`; `--same` = no bump). Without it installed copies refuse the update. The built-in browser pane can't run service workers: test those in headless Chrome/Edge.
 

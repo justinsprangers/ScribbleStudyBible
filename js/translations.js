@@ -10,6 +10,7 @@
 import { B, NT_START, on, emit } from './core.js';
 import { fetchApiBible, savedApiBible, canApiBible, fetchEsv, fetchYv, ESV_NOTICE } from './apibible.js';
 import { OFFLINE } from './offline.js';
+import { marks } from './marks.js';
 
 export const NET_NOTICE = 'Scripture quoted from the <a href="https://netbible.org" target="_blank" rel="noopener">NET</a> Bible® https://netbible.com copyright ©1996, 2019 used with permission from Biblical Studies Press, L.L.C. All rights reserved.';
 const BASE = [
@@ -43,6 +44,9 @@ const extra = () => { try { return JSON.parse(localStorage.getItem('ib.apiTrs') 
 export function translations() {
   return [...BASE, ...extra().filter(t => !BASE.some(x => x.id === t.id)).map(t => ({ id: t.id, name: t.name, full: `${t.name} (API.Bible)`, src: 'apibible', bibleId: () => t.bibleId }))];
 }
+// The ones to offer in a list: without those hidden in Settings (showbibles.js), except any in `keep` (in use there).
+export const isHidden = id => id !== 'bsb' && !!marks.trHide && marks.trHide.ids.includes(id);
+export const shownTranslations = (...keep) => translations().filter(t => !isHidden(t.id) || keep.includes(t.id));
 export const trById = id => translations().find(t => t.id === id) || BASE[0];
 export const LIVE_SRC = ['apibible', 'esv', 'yv'];
 export const isLive = id => LIVE_SRC.includes(trById(id).src);

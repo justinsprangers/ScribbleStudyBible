@@ -4,7 +4,7 @@
 // The list lives in IndexedDB "_notebooks", so backups include it. Bookmarks and ribbons are shared.
 import { $, st, esc, on, emit, show, toast, ask } from './core.js';
 import { getMeta, putMeta, allRecords, deleteKeys } from './store.js';
-import { translations, trById, addApiTranslation, removeApiTranslation, LIVE_SRC } from './translations.js';
+import { translations, shownTranslations, trById, addApiTranslation, removeApiTranslation, LIVE_SRC } from './translations.js';
 import { OFFLINE, wantsOffline } from './offline.js';
 import { saveAll, reload } from './viewer.js';
 import { toTrash } from './trash.js';
@@ -83,8 +83,8 @@ function ago(t) {
   return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 30 ? `${d} days ago` : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 function render() {
-  const all = translations(), count = id => notebooks.filter(n => n.tr === id).length;
-  const used = all.filter(t => count(t.id) || t.id === pickTr), rest = all.filter(t => !used.includes(t));
+  const all = translations(), seen = shownTranslations(), count = id => notebooks.filter(n => n.tr === id).length;
+  const used = all.filter(t => count(t.id) || t.id === pickTr), rest = seen.filter(t => !used.includes(t));
   const t = trById(pickTr), mine = notebooks.map((n, i) => [n, i]).filter(([n]) => n.tr === pickTr);
   const rows = mine.map(([n, i]) => `<div class="nbrow${n.id === st.nb ? ' on' : ''}">
       <button class="nbgo" data-i="${i}"><span class="nbname">${esc(n.name)}</span>

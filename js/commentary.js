@@ -7,11 +7,12 @@ import { B, esc, refName, on as onEvent } from './core.js';
 import { marks, saveMarks } from './marks.js';
 import { loadBook } from './translations.js';
 import { withoutLatin } from './latin.js';
+import { savedBook } from './commoffline.js';
 import { COMMENTARIES, KINDS, ORDER, commById, noteFor } from './commlist.js';
 
 // Notes for one chapter: from the local book file (texts/comm/<id>/<BOOK>.json, made by
 // build_commentary.py and kept out of git because all of them are ~234 MB) when it's there,
-// otherwise live from the same free source, one chapter at a time (the service worker keeps a copy
+// or from a download on this device (commoffline.js), otherwise live from the same free source, one chapter at a time (the service worker keeps a copy
 // for offline use). -> {i, v: {verse: text}} or null; throws when offline with nothing saved.
 const API = 'https://bible.helloao.org/api/c';
 const books = new Map(), chapters = new Map();
@@ -36,6 +37,8 @@ async function onlineChapter(id, b, c) {
   return chapters.get(k);
 }
 async function commChapter(id, b, c) {
+  const k = `${id}.${b}`, mine = books.has(k) ? undefined : await savedBook(id, B[b].code);
+  if (mine !== undefined) return (mine && mine[c]) || null;
   const book = await localBook(id, b);
   return book ? book[c] || null : onlineChapter(id, b, c);
 }
@@ -115,7 +118,7 @@ export async function renderCommentary(el, f, id, on) {
   const body = el.querySelector('.cbody');
   let ch;
   try { ch = await commChapter(cm.id, f.b, f.c); }
-  catch (e) { body.innerHTML = `<p class="fine">Couldn't load ${esc(cm.name)} for ${refName(f.b, f.c)}. You may be offline: on this device it loads online the first time you open each chapter, then works offline.</p>`; return; }
+  catch (e) { body.innerHTML = `<p class="fine">Couldn't load ${esc(cm.name)} for ${refName(f.b, f.c)}. You may be offline: on this device it loads online the first time you open each chapter, then works offline. To keep all of it, download it in Settings ⚙ → Bibles &amp; keys.</p>`; return; }
   if (ch && cm.id === 'john-calvin') {                       // leave out the Latin printed beside the English (a few notes are only Latin)
     const v = {};
     for (const k of Object.keys(ch.v)) { const t = withoutLatin(ch.v[k]); if (t.trim()) v[k] = t; }

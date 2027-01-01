@@ -3,7 +3,7 @@
 // The preview is editable: trim it for part of a verse, and Copy/Share send the box as it is.
 // Live translations (NIV etc.) are fetched for the preview the same way the Parallel tab does; nothing is kept.
 import { $, B, esc, show, toast, refName } from './core.js';
-import { translations, chapterVerses, langOf } from './translations.js';
+import { translations, shownTranslations, chapterVerses, langOf } from './translations.js';
 
 let at = null;                               // {b, c, v}
 const pref = (k, d) => localStorage.getItem('ib.copy' + k) ?? d;
@@ -13,7 +13,7 @@ const plain = html => { const d = document.createElement('div'); d.innerHTML = h
 // English Bibles only (no Greek/Hebrew); your Parallel picks first.
 function choices() {
   const picked = (() => { try { return JSON.parse(localStorage.getItem('ib.trs')) || []; } catch (e) { return []; } })();
-  const all = translations().filter(t => langOf(t.id, at.b) === 'en');
+  const all = shownTranslations().filter(t => langOf(t.id, at.b) === 'en');
   return [...all.filter(t => picked.includes(t.id)), ...all.filter(t => !picked.includes(t.id))];
 }
 

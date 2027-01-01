@@ -3,8 +3,8 @@
 Source: the Free Use Bible API (https://bible.helloao.org), which serves CrossWire/SWORD and other
 public-domain commentaries as JSON. Tyndale Open Study Notes are CC BY-SA 4.0 (credit kept in the app).
 Writes texts/comm/<id>/<BOOK>.json: one entry per chapter, {"i": introduction, "v": {"16": "text", ...}}
-(null for a chapter with no notes). Books already written are skipped, so you can stop and re-run.
-Run:  python build_commentary.py            (all; takes a while: ~20,000 small requests)
+(null for a chapter with no notes). One download per commentary (240 MB for all); each is written over the old files.
+Run:  python build_commentary.py            (all)
       python build_commentary.py matthew-henry jamieson-fausset-brown   (just these)
       python build_commentary.py --index    (only rebuild texts/commx from the files in texts/comm; also done after a download)
 texts/commx (in the repo) says who comments on what: <BOOK>.json = per chapter {id: [verse, words, verse, words, ...]},
@@ -16,7 +16,6 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 API = "https://bible.helloao.org/api/c"
@@ -27,11 +26,11 @@ IDS = ["matthew-henry", "jamieson-fausset-brown", "adam-clarke", "john-gill", "b
        "tfg", "catena", "lightfoot", "luther"]
 
 
-def get(url, tries=4):
+def get(url, timeout=30, tries=4):
     for k in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Scribble-build/1.0"})
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -50,41 +49,29 @@ def clean(parts):
     return text.replace("\r", "").strip()
 
 
-def chapter(cid, book, n):
-    r = get(f"{API}/{cid}/{book}/{n}.json")
-    if not r:
-        return None
-    d = r["chapter"]
+def chapter(d):
     verses = {str(x["number"]): clean(x.get("content")) for x in d.get("content", []) if x.get("type") == "verse"}
     verses = {k: v for k, v in verses.items() if v}
     intro = (d.get("introduction") or "").strip()
     if not verses and not intro:
         return None
-    out = {"v": verses}
-    if intro:
-        out["i"] = intro
-    return out
+    return {"v": verses, **({"i": intro} if intro else {})}
 
 
 def main(ids):
     for cid in ids:
-        books = get(f"{API}/{cid}/books.json")["books"]
         d = OUT / cid
         d.mkdir(parents=True, exist_ok=True)
-        done = 0
+        books = get(f"{API}/{cid}/complete.json", 300)["books"]
         for bk in books:
-            f = d / f"{bk['id']}.json"
-            if f.exists():
-                continue
-            n = bk.get("numberOfChapters") or 0
-            with ThreadPoolExecutor(6) as pool:
-                chs = list(pool.map(lambda c: chapter(cid, bk["id"], c), range(1, n + 1)))
-            while chs and chs[-1] is None:
-                chs.pop()
-            f.write_text(json.dumps(chs, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-            done += 1
+            # By chapter number: numberOfChapters only counts the chapters that have notes.
+            got = {c["chapter"]["number"]: chapter(c["chapter"]) for c in bk["chapters"]}
+            got = {n: c for n, c in got.items() if c}
+            if got:
+                chs = [got.get(n) for n in range(1, max(got) + 1)]
+                (d / f"{bk['id']}.json").write_text(json.dumps(chs, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         size = sum(p.stat().st_size for p in d.glob("*.json"))
-        print(f"{cid}: {len(books)} books ({done} new), {size / 1e6:.1f} MB", flush=True)
+        print(f"{cid}: {len(books)} books, {size / 1e6:.1f} MB", flush=True)
 
 
 def build_index():

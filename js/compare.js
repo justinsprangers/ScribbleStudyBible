@@ -4,7 +4,7 @@
 // header (⇆) and from each cross-reference (⇆). Remembers the last two passages in localStorage "ib.cmp".
 // Live translations follow the same rules as the Parallel tab: fetched live, never saved, credit shown.
 import { $, B, st, esc, refName, show, emit } from './core.js';
-import { translations, chapterVerses, textAttrs } from './translations.js';
+import { translations, shownTranslations, chapterVerses, textAttrs } from './translations.js';
 import { viaHtml, keptNote } from './apibible.js';
 import { parseRef } from './search.js';
 import { open } from './viewer.js';
@@ -42,7 +42,7 @@ export function openCompare(left, right) {
 }
 
 function draw() {
-  const opts = id => translations().map(t => `<option value="${t.id}"${t.id === id ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+  const opts = id => shownTranslations(id).map(t => `<option value="${t.id}"${t.id === id ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
   $('#cmpBody').innerHTML = panes.map((p, i) => `<section class="cpane" data-i="${i}">
       <div class="cbar"><button class="mini cprev" title="Previous chapter">‹</button>
         <input class="cref" value="${esc(label(p))}" enterkeyhint="go" title="Type a passage (e.g. Romans 3:21-26) and press Enter">

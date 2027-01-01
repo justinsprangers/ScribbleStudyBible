@@ -36,6 +36,7 @@ export function mergeRecords(key, mine, theirs) {
       colors: { ...(theirs.colors || {}), ...(mine.colors || {}) },
       ...((mine.palette || theirs.palette) ? { palette: ((mine.palette && mine.palette.at) || 0) >= ((theirs.palette && theirs.palette.at) || 0) ? mine.palette || theirs.palette : theirs.palette } : {}),   // newest palette wins
       ...((mine.commFavs || theirs.commFavs) ? { commFavs: ((mine.commFavs && mine.commFavs.at) || 0) >= ((theirs.commFavs && theirs.commFavs.at) || 0) ? mine.commFavs || theirs.commFavs : theirs.commFavs } : {}),   // newest favorite commentaries too
+      ...((mine.trHide || theirs.trHide) ? { trHide: ((mine.trHide && mine.trHide.at) || 0) >= ((theirs.trHide && theirs.trHide.at) || 0) ? mine.trHide || theirs.trHide : theirs.trHide } : {}),   // and the newest hidden translations
     };
   }
   if (key === '_tags') {                                          // verse tags: union per verse

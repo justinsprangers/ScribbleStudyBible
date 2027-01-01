@@ -303,6 +303,8 @@ mark { background: var(--c-ffe58a); }
 .sheet.small input:not([type=checkbox]) { padding: 7px; border: 1px solid var(--line); border-radius: 6px; }
 .sheet.small h3 { font-size: 14px; margin-top: 16px; }
 #lyResetSize, #barPickBtn { min-height: 32px; }
+#offComm details { padding: 0 14px; } #offComm details .set-row { padding-left: 0; padding-right: 0; } #offComm > p, #offComm > button { margin: 8px 14px; }
+.trchips button.hid { opacity: .6; text-decoration: line-through; }
 .set-row.offrow .offb { display: flex; flex: none; width: auto; gap: 8px; } .set-row.offrow button { width: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
 #feedback textarea { font: inherit; font-size: 15px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--c-fff); color: inherit; resize: vertical; }
 .btn, .sheet.small > button { display: block; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; text-align: left; cursor: pointer; }

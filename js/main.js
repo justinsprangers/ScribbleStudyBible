@@ -18,6 +18,8 @@
 //   search.js    references, Words / Topics / Ink / Mine search
 //   apibible.js  live API.Bible fetch (NIV, CSB, NKJV and any you add)
 //   offline.js   downloaded NIV, CSB and NKJV (30 days at most, renewed when online)
+//   commoffline.js  downloaded commentaries (Settings → Bibles & keys)
+//   showbibles.js   hide translations you never use (Settings → Bibles & keys)
 //   theme.js     dark mode and red letter
 //   study.js     Study panel: Parallel translations, Cross-refs
 //   translations.js  every translation and where its text comes from (bible.js, texts/, API.Bible)
@@ -49,6 +51,7 @@ import { setTool, applySide } from './ui.js';
 import './layout.js';
 import './tour.js';
 import './feedback.js';
+import './showbibles.js';
 import { startTabs } from './tabs.js';
 
 setTool(device() === 'tablet' ? 'pen' : 'hl');   // phone and computer have no pen

@@ -8,7 +8,7 @@
 // 2×2 or a stack only when the panel is too narrow); "All passages" opens the synopsis window, always in
 // its full layout (passage list + columns); its Full screen button only hides the rest of the screen.
 import { $, B, st, esc, show, on, emit } from './core.js';
-import { chapterVerses, translations, trById, langOf } from './translations.js';
+import { chapterVerses, translations, shownTranslations, trById, langOf } from './translations.js';
 import { verseWords, parsing } from './words.js';
 import { parseRef } from './search.js';
 
@@ -129,7 +129,7 @@ function legend(n, greek) {
 
 // Controls shared by the tab and the full view.
 function controls() {
-  const id = textId(), trs = translations();
+  const id = textId(), trs = shownTranslations(state.tr);
   return `<select class="gptr" title="Text">
       <option value="auto"${state.tr === 'auto' ? ' selected' : ''}>Notebook (${esc(trById(st.nbTr).name)})</option>
       ${trs.map(t => `<option value="${t.id}"${state.tr === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}

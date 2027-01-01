@@ -10,7 +10,7 @@ import { open, reading, scroller, pageFor } from './viewer.js';
 import { showNotes, wireRefs } from './footnotes.js';
 import { linkNote, connects, covers, isRefNote } from './noterefs.js';
 import { verseText } from './search.js';
-import { translations, chapterVerses, loadBook, textAttrs } from './translations.js';
+import { translations, shownTranslations, isHidden, chapterVerses, loadBook, textAttrs } from './translations.js';
 import { viaHtml, keptNote } from './apibible.js';
 import { renderVerseWords, verseWords, rowForToken, lxxOn } from './words.js';
 import { renderCommentary, commFocus } from './commentary.js';
@@ -22,7 +22,8 @@ import { renderDict, dictVerse, setDictEntry } from './dict.js';
 
 const panel = $('#study'), body = $('#studyBody');
 let tab = localStorage.getItem('ib.stTab') || 'par';
-let trs = (() => { try { return JSON.parse(localStorage.getItem('ib.trs')) || ['bsb', 'kjv']; } catch (e) { return ['bsb', 'kjv']; } })();
+const savedTrs = () => { try { return JSON.parse(localStorage.getItem('ib.trs')) || ['bsb', 'kjv']; } catch (e) { return ['bsb', 'kjv']; } };
+let trs = savedTrs();                     // your Parallel picks, without any hidden in Settings
 let focus = null;                        // {b, c, v}
 let shown = null;                        // "b.c.tab.trs" of what's rendered
 let pinned = null;                       // scrollTop when a verse was tapped (stops following until you scroll away)
@@ -153,6 +154,13 @@ function setTab(t, draw = true) {
 }
 document.querySelectorAll('#sttabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 setTab(tab, false);
+let hidKey = '';
+on('marks', () => {                        // translations hidden or shown again in Settings
+  const k = translations().filter(t => isHidden(t.id)).map(t => t.id).join();
+  if (k === hidKey) return;
+  hidKey = k; trs = savedTrs().filter(id => !isHidden(id));
+  if (tab === 'par') render(true);
+});
 function setTrs(list) { trs = translations().map(t => t.id).filter(id => list.includes(id)); localStorage.setItem('ib.trs', JSON.stringify(trs)); }
 
 // ---- following the reader
@@ -271,7 +279,7 @@ async function notesOf(id, b, c) {
 async function renderParallel(key) {
   const { b, c } = focus;
   // One row of chips (the ones you picked first) unless expanded with "More" (ib.parMore).
-  const more = localStorage.getItem('ib.parMore') === '1', all = translations();
+  const more = localStorage.getItem('ib.parMore') === '1', all = shownTranslations();
   const list = more ? all : [...all.filter(t => trs.includes(t.id)), ...all.filter(t => !trs.includes(t.id))];
   const chips = list.map(t => `<button class="trchip${trs.includes(t.id) ? ' on' : ''}" data-tr="${t.id}" title="${t.full}">${t.name}</button>`).join('');
   body.innerHTML = `<div class="trbar">${chips}<button class="trchip trmore" title="${more ? 'Show one row of translations' : 'Show every translation'}">${more ? 'Less ▴' : 'More ▾'}</button></div><div class="par"><p class="fine">Loading…</p></div>`;

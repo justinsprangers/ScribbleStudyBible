@@ -124,6 +124,18 @@ const asyncTests = [
     const o = { commFavs: { ids: ['tyndale'], at: 1 } }, n = { commFavs: { ids: [], at: 2 } };
     return m(o, n).length === 0 && m(n, o).length === 0 && m(o, {})[0] === 'tyndale' && m({}, o)[0] === 'tyndale' && m({}, {}) === undefined;
   }],
+  ['Commentary', 'a whole-commentary download is filed under the right chapters', async () => {
+    const { booksOf } = await import('./commoffline.js'), v = (n, ...t) => ({ type: 'verse', number: n, content: t });
+    return eq(booksOf({ books: [{ id: 'JUD', chapters: [{ chapter: { number: 3, content: [v(2, 'a\r', { text: 'b' }), v(4, ' ')] } }, { chapter: { number: 1, introduction: ' hi ', content: [] } }] }, { id: 'OBA', chapters: [] }] }),
+      { JUD: [{ v: {}, i: 'hi' }, null, { v: { 2: 'ab' } }] });
+  }],
+  ['Translations', 'hidden ones sync (newest wins), leave the lists, and can be kept where in use', async () => {
+    const { mergeRecords } = await import('./merge.js'), { marks } = await import('./marks.js'), T = await import('./translations.js'), was = marks.trHide;
+    const m = (a, b) => (mergeRecords('_marks', { bookmarks: [], ribbons: [], colors: {}, ...a }, { bookmarks: [], ribbons: [], colors: {}, ...b }).trHide || {}).ids, o = { trHide: { ids: ['ylt'], at: 1 } }, n = { trHide: { ids: [], at: 2 } };
+    marks.trHide = { ids: ['bsb', 'ylt', 'gnv'], at: 1 };
+    const ids = T.shownTranslations('gnv').map(t => t.id); marks.trHide = was;
+    return m(o, n).length === 0 && m(n, o).length === 0 && m({}, o)[0] === 'ylt' && m({}, {}) === undefined && ids.includes('bsb') && ids.includes('gnv') && !ids.includes('ylt') && T.trById('ylt').id === 'ylt';
+  }],
   ['Commentary', "Calvin's Latin is left out; his English, footnotes and quotations stay", async () => {
     const { withoutLatin } = await import('./latin.js'), en = ['Ephesians 2:4-7', '4. But God, who is rich in mercy, for his great love wherewith he loved us,', '16. Rejoice evermore.', '1. Let brotherly love continue.'];
     const la = ['4. Deus autem, qui dives est in misericordia, propter multam suam dilectionem, qua nos dilexit,', '16. Semper gaudete.', '1. Fraterna charitas maneat.'];
