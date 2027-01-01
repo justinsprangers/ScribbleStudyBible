@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2027-01-01, v146 live on GitHub Pages)
+## Status (2027-01-01, v148 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -8,15 +8,15 @@
   - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
   - **Sync and safety:** Firebase sync with conflict merge; Trash with Restore; automatic daily backups.
   - **Look and devices:** device modes Tablet / Phone / Computer (auto-detected, Settings override); full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); dark mode, print/PDF, side by side, hide margin.
-- Self-test page (`test.html`, Settings → Help & about → Run self-test): 53 checks, all passing.
+- Self-test page (`test.html`, Settings → Help & about → Run self-test): 54 checks, all passing.
 - Intro tour (v111, reworked v112 per device mode); since v147 a how-to-use-it tour runs first. Both in Help & about.
 - **Not yet on real devices:** v111–v112 (tour, device modes, phone word snap, two-finger scroll while highlighting, More menu). Detection was only checked in the desktop emulator (touch tablet emulation isn't available there; Tablet tested via the override).
 - User tested v95–v106 on the tablet (all good) and confirmed the phone eraser works after v110.
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- v148 (2027-01-01, committed, **not pushed**): offline CSB/NLT/NKJV downloads; AI Meaning search removed (topic plans now match words). Tested in the preview with the real server code and made-up chapters: renewal, expiry, monthly limit, resume, remove, withdrawal. Real downloads need the new `worker/worker.js` deployed (the v148 one). The user was given an email draft asking Biblica about Ink search with the NIV (not sent by Claude).
-- v147 (2027-01-01, committed, **not pushed**): privacy page, Send feedback, how-to-use-it tour (first run on new devices), accessibility fixes, and a shared 29-day cache for CSB/NLT/NKJV on the key server. **User's steps:** deploy the new `worker/worker.js` before the push (feedback fails politely until then), and compare the Firestore rules in the console with the README's. Signed-out access was checked from outside: reads, writes and deletes all refused. Not tested: removing the sign-in record in *Delete my cloud data* (needs a real account).
+- v148 (2027-01-01, live): offline CSB/NLT/NKJV downloads; AI Meaning search removed (topic plans now match words). Tested in the preview with the real server code and made-up chapters: renewal, expiry, monthly limit, resume, remove, withdrawal. **Still to deploy:** the v148 `worker/worker.js` (on 2027-01-01 Cloudflare had the v147 one, without `/pack`); until then Download says it isn't available yet. The user was given an email draft asking Biblica about Ink search with the NIV (not sent by Claude).
+- v147 (2027-01-01, live): privacy page, Send feedback, how-to-use-it tour (first run on new devices), accessibility fixes, and a shared 29-day cache for CSB/NLT/NKJV on the key server. Its worker is deployed (feedback route answers). **User's step:** compare the Firestore rules in the console with the README's. Signed-out access was checked from outside: reads, writes and deletes all refused. Not tested: removing the sign-in record in *Delete my cloud data* (needs a real account).
 - Bible access research (2027-01-01): CSB/NLT/NKJV/ESV aren't on YouVersion; the ESV is licensed offline only to organizations; API.Bible allows offline storage refreshed every 30 days, built in v148. API.Bible Pro is $29 a month for all its Bibles.
 - Proposed, waiting for the user: simpler start for new devices only.
 - v146 (2027-01-01, live): Calvin's own Latin translation, printed beside the English verses, is left out (`js/latin.js`, when shown; data files unchanged).
