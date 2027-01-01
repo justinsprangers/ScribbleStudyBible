@@ -68,11 +68,11 @@ async function feedback(req, env, headers) {
 }
 
 // Add one to this period's count (approximate: KV isn't atomic, fine for a warning). Never blocks or breaks a request.
-async function bump(env, ctx, kind, by = 1) {
+async function bump(env, ctx, kind) {
   if (!env.USAGE) return null;
   const now = new Date().toISOString(), key = kind === 'esv' ? 'esv:' + now.slice(0, 10) : 'apibible:' + now.slice(0, 7);
   try {
-    const n = (parseInt(await env.USAGE.get(key), 10) || 0) + by;
+    const n = (parseInt(await env.USAGE.get(key), 10) || 0) + 1;
     ctx.waitUntil(env.USAGE.put(key, String(n), { expirationTtl: 60 * 60 * 24 * 70 }).catch(() => {}));
     return `${n}/${LIMITS[kind]}`;
   } catch (e) { return null; }
@@ -99,22 +99,35 @@ const keep = (env, key, value, t) => env.USAGE.put(key, value, { expirationTtl: 
 const apiBible = (env, id, chap, notes) => fetch(`https://rest.api.bible/v1/bibles/${id}/chapters/${chap}?content-type=${notes ? 'html' : 'text'}&include-notes=${notes}&include-titles=false&include-verse-numbers=true`, { headers: { 'api-key': env.APIBIBLE_KEY } });
 const whole = body => { try { return !!JSON.parse(body).data.content; } catch (e) { return false; } };   // never keep an error or an empty chapter
 
+const packSize = (book, n) => Math.max(0, Math.min(PACK, (CHAPTERS[book] || 0) - n * PACK));
+// API.Bible requests this month: chapters read (bump) plus downloads. Downloads come too fast for bump (KV can answer
+// with a number up to a minute old, so counts overwrite each other); they are added up from the saved packs instead.
+async function monthUsed(env) {
+  const month = new Date().toISOString().slice(0, 7), since = Date.parse(month + '-01T00:00Z');
+  let used = +(await env.USAGE.get('apibible:' + month)) || 0, cursor;
+  do {
+    const l = await env.USAGE.list({ prefix: 'pk:', cursor });
+    for (const k of l.keys) { const [book, n] = k.name.split(':')[2].split('.'); if (k.metadata && k.metadata.t >= since) used += packSize(book, +n); }
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+  return used;
+}
+
 // Ten chapters for an offline download. One KV write holds all ten: the free plan allows 1,000 writes a day.
 async function pack(env, ctx, id, book, n, headers) {
-  const first = n * PACK + 1, last = Math.min(first + PACK - 1, CHAPTERS[book] || 0);
-  if (!BIBLES.has(id) || first > last) return new Response('Not found', { status: 404, headers });
+  const first = n * PACK + 1, count = packSize(book, n);
+  if (!BIBLES.has(id) || !count) return new Response('Not found', { status: 404, headers });
   if (!env.USAGE) return new Response('Downloads need the KV binding', { status: 503, headers });
   const key = `pk:${id}:${book}.${n}`, old = await cached(env, key);
   const send = (value, t) => new Response(value, { headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8', 'X-Fetched': String(t) } });
   const instead = (status, why) => old ? send(old.value, old.t) : new Response(why, { status, headers });
   if (old && Date.now() - old.t < FRESH) return send(old.value, old.t);
-  const count = last - first + 1, used = +(await env.USAGE.get('apibible:' + new Date().toISOString().slice(0, 7))) || 0;
+  const used = await monthUsed(env).catch(() => 0);           // can't count right now: API.Bible's own limit still applies
   if (used + count > RESERVE) return instead(429, 'Downloads are paused until next month');
   const t = Date.now();
   let bodies;
   try {
     const got = await Promise.all(Array.from({ length: count }, (_, i) => apiBible(env, id, `${book}.${first + i}`, true).then(async r => ({ status: r.status, body: await r.text() }))));
-    await bump(env, ctx, 'apibible', count);
     const bad = got.find(g => g.status !== 200 || !whole(g.body));
     if (bad) return instead(bad.status === 429 ? 429 : 502, `API.Bible ${bad.status}`);
     bodies = got.map(g => g.body).join('\x1e');
@@ -144,7 +157,7 @@ export default {
     if (parts[0] === 'usage' && parts.length === 1) {
       if (!env.USAGE) return Response.json({ counting: false }, { headers: cors });
       const now = new Date().toISOString(), month = now.slice(0, 7), day = now.slice(0, 10);
-      const [a, e] = await Promise.all([env.USAGE.get('apibible:' + month), env.USAGE.get('esv:' + day)]);
+      const [a, e] = await Promise.all([monthUsed(env).catch(() => env.USAGE.get('apibible:' + month)), env.USAGE.get('esv:' + day)]);
       return Response.json({ counting: true, month, apibible: +a || 0, apibibleLimit: LIMITS.apibible, day, esv: +e || 0, esvLimit: LIMITS.esv, offline: [...BIBLES], staleBefore: STALE_BEFORE }, { headers: cors });
     }
     // YouVersion Platform (free, non-commercial; text is for display only, never stored here).

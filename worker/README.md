@@ -29,7 +29,7 @@ Without the binding chapters still load, but without counts, the cache or feedba
 ([their rule](https://care.api.bible/article/401-caching-content), checked 2027-01-01). Each CSB/NLT/NKJV chapter is kept 29 days, then fetched again
 the next time someone opens it. All three Bibles are 3,567 chapters, so 5,000 requests a month are enough for any
 number of people. Never lengthen `KEEP` past 30 days. The ESV (500 verses at most) and YouVersion text must not be kept this way.
-Downloads stop at 4,500 requests in a month, so reading never runs out because of them.
+Downloads are counted from the saved `pk:` keys, not one by one. They stop at 4,500 requests in a month, so reading never runs out because of them.
 If API.Bible or a publisher asks for a correction or removal, set `STALE_BEFORE` (or take the Bible out of `BIBLES`) at the top
 of `worker.js` and Deploy: devices drop their copies within half a day of being opened online.
 
