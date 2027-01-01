@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2026-12-31, v145 live on GitHub Pages)
+## Status (2027-01-01, v146 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- v146 (2027-01-01, committed, **not pushed**): Calvin's own Latin translation, printed beside the English verses, is left out (`js/latin.js`, when shown; data files unchanged).
+- v146 (2027-01-01, live): Calvin's own Latin translation, printed beside the English verses, is left out (`js/latin.js`, when shown; data files unchanged).
 - v145 (2026-12-31, live): notes sorted between Parallel (wording) and Cross-refs (references, "From the footnotes"); no BSB notes unless BSB is picked; passages linked in every Bible's notes; links open Cross-refs.
 - v144 (2026-12-31, live): favorite commentaries (`marks.commFavs`, synced, newest list wins); phone footnote taps fixed: tap movement is measured from the pointer (highlights snap to words, so a tiny roll looked like a stroke), the card survives a few px of scroll, bigger dots, no palm size limit on phones.
 - v143 also (2026-12-31, user): commentary picker lists who comments on the verse, with label, tradition, good-for and length; coverage table by Bible section. The local Tyndale file for Jude held Judges (fixed at the source, re-downloaded; online readers were fine).
