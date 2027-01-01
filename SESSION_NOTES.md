@@ -8,13 +8,16 @@
   - **Bibles online:** YouVersion (NIV, NASB 1995/2020, AMP, NIrV, NIV UK, LSV, Geneva), API.Bible (CSB, NLT, NKJV), ESV; own keys optional.
   - **Sync and safety:** Firebase sync with conflict merge; Trash with Restore; automatic daily backups.
   - **Look and devices:** device modes Tablet / Phone / Computer (auto-detected, Settings override); full-screen Settings with sections; customization (paper, margin ruling, highlighter strength/style, red-letter color, handedness, top-bar button picker, start screen); dark mode, print/PDF, side by side, hide margin.
-- Self-test page (`test.html`, Settings → Help & about → Run self-test): 43 checks, all passing.
-- Intro tour (v111, reworked v112 per device mode); *Replay tour* in Help & about.
+- Self-test page (`test.html`, Settings → Help & about → Run self-test): 53 checks, all passing.
+- Intro tour (v111, reworked v112 per device mode); since v147 a how-to-use-it tour runs first. Both in Help & about.
 - **Not yet on real devices:** v111–v112 (tour, device modes, phone word snap, two-finger scroll while highlighting, More menu). Detection was only checked in the desktop emulator (touch tablet emulation isn't available there; Tablet tested via the override).
 - User tested v95–v106 on the tablet (all good) and confirmed the phone eraser works after v110.
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v147 (2027-01-01, committed, **not pushed**): privacy page, Send feedback, how-to-use-it tour (first run on new devices), accessibility fixes, and a shared 29-day cache for CSB/NLT/NKJV on the key server. **User's steps:** deploy the new `worker/worker.js` before the push (feedback fails politely until then), and compare the Firestore rules in the console with the README's. Signed-out access was checked from outside: reads, writes and deletes all refused. Not tested: removing the sign-in record in *Delete my cloud data* (needs a real account).
+- Bible access research (2027-01-01): CSB/NLT/NKJV/ESV aren't on YouVersion; the ESV is licensed offline only to organizations; API.Bible allows offline storage refreshed every 30 days, so an optional offline CSB/NLT/NKJV download is possible (proposed). API.Bible Pro is $29 a month for all its Bibles.
+- Proposed, waiting for the user: simpler start for new devices only.
 - v146 (2027-01-01, live): Calvin's own Latin translation, printed beside the English verses, is left out (`js/latin.js`, when shown; data files unchanged).
 - v145 (2026-12-31, live): notes sorted between Parallel (wording) and Cross-refs (references, "From the footnotes"); no BSB notes unless BSB is picked; passages linked in every Bible's notes; links open Cross-refs.
 - v144 (2026-12-31, live): favorite commentaries (`marks.commFavs`, synced, newest list wins); phone footnote taps fixed: tap movement is measured from the pointer (highlights snap to words, so a tiny roll looked like a stroke), the card survives a few px of scroll, bigger dots, no palm size limit on phones.
@@ -34,7 +37,6 @@
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
-- Later (user, 2026-12-25): a "how to use it" tour (writing, search, Study, tags), since today's tour covers settings. Do it after v137 has had a week or two on the real devices, and before sharing the app with others.
 - Maybe later (user's idea): word snap on tablet/computer too.
 - Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).

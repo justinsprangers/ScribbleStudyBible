@@ -56,20 +56,20 @@
     <input id="q" type="search" list="qHist" autocomplete="off" placeholder="Search or go to (e.g. love one another, Jn 3:16)"><datalist id="qHist"></datalist>
   </form>
   <div id="tools">
-    <button data-tool="pen" class="on" title="Pen (P)">✎</button>
+    <button data-tool="pen" class="on" title="Pen (P)" aria-label="Pen">✎</button>
     <button data-tool="hl" title="Highlighter (H)" aria-label="Highlighter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M12.5 5.5l4 4"/><path d="M4.5 13.5l4 4"/><path class="hlTip" d="M21 15v4h-8l4 -4z"/></svg></button>
     <button data-tool="erase" title="Eraser (E). Or scribble out pen ink with the pen." aria-label="Eraser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20 3.6 15.1a1.5 1.5 0 0 1 0-2.1L13 3.6a1.5 1.5 0 0 1 2.1 0l5.3 5.3a1.5 1.5 0 0 1 0 2.1L11.5 20Z"/><path d="m8 9 7 7"/><path d="M8.5 20H21"/></svg></button>
     <button data-tool="lasso" title="Lasso (L): circle ink to select it, then drag to move, drag the corner to resize, or recolor, copy or delete it" aria-label="Lasso"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="9.5" rx="8.5" ry="5.5" stroke-dasharray="3 2.6"/><path d="M7.5 14c-1.5 1.5-1 4 1 4.5 1.6.4 2.6-.8 2-2.2"/></svg></button>
-    <button data-tool="text" title="Text box (T): tap where you want to type">T</button>
+    <button data-tool="text" title="Text box (T): tap where you want to type" aria-label="Text box">T</button>
     <button data-tool="note" title="Sticky note (N): tap to place one; tap a note to open it, drag it to move it." aria-label="Sticky note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4Z"/><path d="M20 14h-6v6"/><path d="M8 9h8M8 13h4"/></svg></button>
     <span id="swatches"></span>
     <span id="widths"></span>
     <span id="toolExtra"><button id="straight" title="Straight highlighter: snaps to a straight line (level when close to level). Tap to switch to freehand." class="cap">⟶<span>Straight</span></button>
     <select id="tsize" title="Text size"><option value="11">11</option><option value="13">13</option><option value="14">14</option><option value="16">16</option><option value="20">20</option><option value="26">26</option></select></span>
-    <button id="undo" title="Undo (Ctrl+Z)">↶</button>
-    <button id="redo" title="Redo (Ctrl+Y)">↷</button>
+    <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+    <button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
   </div>
-  <span id="zoom"><button id="zoomOut" title="Zoom out (Ctrl −)">−</button><button id="zoomPct" title="Back to fit width (Ctrl 0)">100%</button><button id="zoomIn" title="Zoom in (Ctrl +)">+</button></span>
+  <span id="zoom"><button id="zoomOut" aria-label="Zoom out" title="Zoom out (Ctrl −)">−</button><button id="zoomPct" title="Back to fit width (Ctrl 0)">100%</button><button id="zoomIn" aria-label="Zoom in" title="Zoom in (Ctrl +)">+</button></span>
   <button id="marginBtn" class="nb" title="Hide the notes margin (more room for the Bible text)" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="mb-arrow" d="M15 10l-2 2l2 2"/></svg><span>Margin</span></button>
   <button id="fs" class="nb" title="Full screen">⛶<span>Full</span></button>
   <button id="readBtn" class="nb" title="Reading: plans, today's reading, streak and progress"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M15 19l2 2l4 -4"/></svg><span>Reading</span></button>
@@ -94,7 +94,7 @@
 <aside id="results" class="drawer left" hidden>
   <div class="dhead"><span id="rtabs"><button id="rt-words" data-rt="words">Words</button><button id="rt-topics" data-rt="topics">Topics</button><button id="rt-meaning" data-rt="meaning">Meaning</button><button id="rt-hw" data-rt="hw" title="Search your own handwriting">Ink</button><button id="rt-mine" data-rt="mine" title="Your sticky notes, text boxes, sermons and tags, plus People &amp; places">Mine</button></span>
     <select id="str" title="Translation to search (Words tab)"><option value="bsb">BSB</option><option value="blb">BLB</option><option value="kjv">KJV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="net">NET</option></select><select id="scope" title="Which books to search"><option value="all">Whole Bible</option><option value="ot">Old Testament</option><option value="nt">New Testament</option><option value="book">This book</option><option value="law">Law (Genesis–Deuteronomy)</option><option value="hist">History (Joshua–Esther)</option><option value="wis">Wisdom &amp; poetry (Job–Song)</option><option value="proph">Prophets (Isaiah–Malachi)</option><option value="gosp">Gospels</option><option value="ga">Gospels &amp; Acts</option><option value="paul">Paul's letters</option><option value="gen">Hebrews–Revelation</option><option value="custom">Choose books…</option></select>
-    <button class="close" data-close="results">✕</button></div>
+    <button class="close" data-close="results" aria-label="Close">✕</button></div>
   <div id="rlist"></div>
 </aside>
 
@@ -105,19 +105,19 @@
 </aside>
 <aside id="stuff" class="drawer left" hidden>
   <div class="dhead"><span id="stabs"><button data-st="marks">Bookmarks</button><button data-st="notes">Notes</button><button data-st="sermons">Sermons</button><button data-st="tags">Tags</button><button data-st="hist">History</button><button data-st="trash">Trash</button></span>
-    <button class="cap totab" data-totab="stuff" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button><button class="fsbtn" data-full="stuff" title="Switch between full screen and a sidebar"></button><button class="close" data-close="stuff">✕</button></div>
+    <button class="cap totab" data-totab="stuff" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button><button class="fsbtn" data-full="stuff" title="Switch between full screen and a sidebar"></button><button class="close" data-close="stuff" aria-label="Close">✕</button></div>
   <input id="sfilter" type="search" placeholder="Search notes, marked verses, color names" hidden>
   <div id="slist"></div>
 </aside>
 
 <aside id="note" class="drawer right wide" hidden>
-  <div class="dhead"><b id="noteTitle">Note</b><button id="noteTab" class="cap" hidden></button><button id="noteDock" class="cap" title="Move the panel: right side or bottom"></button><button id="noteDel" class="cap" title="Delete this note">🗑<span>Delete</span></button><button id="noteClose" class="close" title="Close">✕</button></div>
+  <div class="dhead"><b id="noteTitle">Note</b><button id="noteTab" class="cap" hidden></button><button id="noteDock" class="cap" title="Move the panel: right side or bottom"></button><button id="noteDel" class="cap" title="Delete this note">🗑<span>Delete</span></button><button id="noteClose" class="close" title="Close" aria-label="Close">✕</button></div>
   <div id="noteBody"></div>
 </aside>
 
 <aside id="study" class="drawer right" hidden>
   <div class="dhead"><span id="sttabs"><button data-tab="par">Parallel</button><button data-tab="words">Words</button><button data-tab="comm">Commentary</button><button data-tab="gp">Gospels</button><button data-tab="xref">Cross-refs</button><button data-tab="dict">People &amp; places</button></span>
-    <span class="stnav"><button id="stPrev" title="Previous verse">‹</button><b id="stRef"></b><button id="stNext" title="Next verse">›</button></span>
+    <span class="stnav"><button id="stPrev" title="Previous verse" aria-label="Previous verse">‹</button><b id="stRef"></b><button id="stNext" title="Next verse" aria-label="Next verse">›</button></span>
     <button id="stCopy" class="mini lbtn" title="Copy or share this verse (pick the translation and how many verses)">⧉<span>Copy</span></button>
     <button id="stTag" class="mini lbtn" title="Tag this verse (find it later in My Stuff → Tags)">#<span>Tag</span></button>
     <span class="stsize"><button id="stSmaller" class="mini" title="Smaller text">A−</button><button id="stBigger" class="mini" title="Bigger text">A+</button></span>
@@ -125,13 +125,13 @@
     <button id="stDock" class="mini lbtn" title="Move the panel: right side or bottom"></button>
     <button class="mini lbtn totab" data-totab="study" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button>
     <button id="stFull" class="mini lbtn" title="Full screen (any tab)">⛶<span>Full</span></button>
-    <button id="studyClose" class="close" title="Close">✕</button></div>
+    <button id="studyClose" class="close" title="Close" aria-label="Close">✕</button></div>
   <div id="stTags" class="tagbar"></div>
   <div id="studyBody"></div>
 </aside>
 
-<div id="copyDlg" class="modal" hidden><div class="sheet cpsheet">
-  <div class="dhead"><b>Copy verses</b><button class="close" data-close="copyDlg">✕</button></div>
+<div id="copyDlg" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet cpsheet">
+  <div class="dhead"><b>Copy verses</b><button class="close" data-close="copyDlg" aria-label="Close">✕</button></div>
   <div class="cpbody">
     <div class="cprow"><span id="cpRef"></span><select id="cpStart" title="First verse" aria-label="First verse"></select> through verse <select id="cpTo" title="Last verse" aria-label="Last verse"></select></div>
     <label class="cprow">Translation <select id="cpTr"></select></label>
@@ -140,12 +140,12 @@
     <p class="fine cphint">Only want part of a verse? Delete the words you don't need here; Copy and Share send this box as it is.</p>
     <div class="dlgbtns"><button id="cpShare">Share…</button><button id="cpCopy" class="primary">Copy</button></div>
   </div></div></div>
-<div id="picker" class="modal" hidden><div class="sheet">
-  <div class="dhead"><b id="pickTitle">Books</b><button class="close" data-close="picker">✕</button></div>
+<div id="picker" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet">
+  <div class="dhead"><b id="pickTitle">Books</b><button class="close" data-close="picker" aria-label="Close">✕</button></div>
   <div id="pickBody"></div>
 </div></div>
 
-<div id="menu" class="modal setpage" hidden><div class="set-wrap">
+<div id="menu" class="modal setpage" role="dialog" aria-modal="true" hidden><div class="set-wrap">
   <header class="set-head"><button class="set-back" data-close="menu" aria-label="Close settings">‹ Back</button><b>Settings</b><input id="setFind" type="search" placeholder="Find a setting…" aria-label="Find a setting" autocomplete="off"></header>
   <div class="set-body">
   <nav class="set-nav" id="setNav"></nav>
@@ -164,18 +164,26 @@
 
 <section class="set-sec" id="set-search" data-title="Search"><h2>🔍 Search</h2><div class="set-card"><label class="set-row"><span><b>Ink search</b><small>Read my handwriting on this device so search can find it (Search → Ink). Downloads a 63 MB model once.</small></span><input id="hwSearch" type="checkbox" class="switch"></label></div><p id="hwLine" class="fine" hidden></p></section>
 
-<section class="set-sec" id="set-sync" data-title="Account &amp; sync"><h2>☁ Account &amp; sync</h2><div class="set-card pad"><p class="fine" id="syncStatus"></p><div class="set-btns"><button id="syncIn">Sign in with Google</button><button id="syncNow" hidden>Sync now</button><button id="syncAgain" hidden title="If something from your other devices is missing here: download everything from your account again. Nothing on this device is lost.">Download everything again</button><button id="syncOut" hidden>Sign out</button><button id="syncDel" hidden>Delete my cloud data</button></div></div></section>
+<section class="set-sec" id="set-sync" data-title="Account &amp; sync"><h2>☁ Account &amp; sync</h2><div class="set-card pad"><p class="fine" id="syncStatus"></p><p class="fine"><a href="privacy.html" target="_blank">Privacy: what is saved, where, and how to delete it</a></p><div class="set-btns"><button id="syncIn">Sign in with Google</button><button id="syncNow" hidden>Sync now</button><button id="syncAgain" hidden title="If something from your other devices is missing here: download everything from your account again. Nothing on this device is lost.">Download everything again</button><button id="syncOut" hidden>Sign out</button><button id="syncDel" hidden>Delete my cloud data</button></div></div></section>
 
 <section class="set-sec" id="set-files" data-title="Backups &amp; files"><h2>💾 Backups &amp; files</h2><div class="set-card pad"><div id="bkBox"></div><div class="set-btns"><button id="printBtn" title="Print chapters with your ink, or save them as a PDF (Ctrl+P)">Print or save as PDF…</button><button id="exportBtn">Export my notes (backup file)</button><label class="btn">Import notes…<input id="importFile" type="file" accept=".json,application/json" hidden></label><label class="btn" title="Bring in highlights, notes, tags and ribbons from an Olive Tree notes export (.csv)">Import from Olive Tree…<input id="otFile" type="file" accept=".csv,text/csv" hidden></label></div></div></section>
 
-<section class="set-sec" id="set-about" data-title="Help &amp; about"><h2>ℹ Help &amp; about</h2><div class="set-card pad"><div class="set-btns"><button id="helpBtn">How to use Scribble</button><button id="tourBtn" title="A short tour of the layout, paper, highlighter and touch settings">Replay tour</button><a class="btn" href="test.html" target="_blank" title="Checks that the app starts, offline files are there, and sync merging and scribble-out work. Changes nothing.">Run self-test</a></div><details><summary>Credits and licenses</summary><p class="fine">BSB text: Berean Standard Bible, public domain (bereanbible.com). Word definitions: STEPBible.org / Tyndale House brief lexicons (CC BY 4.0). Septuagint word study: Eliran Wong's LXX-Rahlfs-1935 from CATSS/CCAT (CC BY-NC-SA 4.0, non-commercial). People and places: Theographic Bible Metadata (CC BY-SA 4.0), Easton's Bible Dictionary, OpenBible.info; maps © OpenStreetMap contributors. Topics: Nave's Topical Bible (public domain), structured by Brady Stephenson's BibleData (CC BY 4.0). Meaning search: bge-small-en-v1.5 model (MIT) via Transformers.js. Parallel: Berean Literal Bible (public domain, literalbible.com); KJV, World English Bible and Young's Literal Translation (public domain, eBible.org). NET: Scripture quoted from the <a href="https://netbible.org" target="_blank" rel="noopener">NET</a> Bible® https://netbible.com copyright ©1996, 2019 used with permission from Biblical Studies Press, L.L.C. All rights reserved (text only, via eBible.org). Cross-references: OpenBible.info (CC BY); their phrase letters: Treasury of Scripture Knowledge (public domain), via CrossWire SWORD. Commentaries: public-domain works via the Free Use Bible API (bible.helloao.org) and CrossWire SWORD modules; Tyndale Open Study Notes © Tyndale House Publishers, CC BY-SA 4.0. Gospel parallels: GospelParallels pericope table. Original languages: Westminster Leningrad Codex (public domain); Brenton's Septuagint Greek (public domain, eBible.org); Statistical Restoration Greek NT © Center for New Testament Restoration, CC BY 4.0.</p></details></div></section>
+<section class="set-sec" id="set-about" data-title="Help &amp; about"><h2>ℹ Help &amp; about</h2><div class="set-card pad"><div class="set-btns"><button id="helpBtn">How to use Scribble</button><button id="howBtn" title="One minute: passages, writing, search, Study and tags">Tour: how to use it</button><button id="tourBtn" title="A short tour of the layout, paper, highlighter and touch settings">Tour: set up my screen</button><button id="fbBtn" title="Report a problem or suggest something">Send feedback</button><a class="btn" href="privacy.html" target="_blank" title="What is saved, where, and how to delete it">Privacy</a><a class="btn" href="test.html" target="_blank" title="Checks that the app starts, offline files are there, and sync merging and scribble-out work. Changes nothing.">Run self-test</a></div><details><summary>Credits and licenses</summary><p class="fine">BSB text: Berean Standard Bible, public domain (bereanbible.com). Word definitions: STEPBible.org / Tyndale House brief lexicons (CC BY 4.0). Septuagint word study: Eliran Wong's LXX-Rahlfs-1935 from CATSS/CCAT (CC BY-NC-SA 4.0, non-commercial). People and places: Theographic Bible Metadata (CC BY-SA 4.0), Easton's Bible Dictionary, OpenBible.info; maps © OpenStreetMap contributors. Topics: Nave's Topical Bible (public domain), structured by Brady Stephenson's BibleData (CC BY 4.0). Meaning search: bge-small-en-v1.5 model (MIT) via Transformers.js. Parallel: Berean Literal Bible (public domain, literalbible.com); KJV, World English Bible and Young's Literal Translation (public domain, eBible.org). NET: Scripture quoted from the <a href="https://netbible.org" target="_blank" rel="noopener">NET</a> Bible® https://netbible.com copyright ©1996, 2019 used with permission from Biblical Studies Press, L.L.C. All rights reserved (text only, via eBible.org). Cross-references: OpenBible.info (CC BY); their phrase letters: Treasury of Scripture Knowledge (public domain), via CrossWire SWORD. Commentaries: public-domain works via the Free Use Bible API (bible.helloao.org) and CrossWire SWORD modules; Tyndale Open Study Notes © Tyndale House Publishers, CC BY-SA 4.0. Gospel parallels: GospelParallels pericope table. Original languages: Westminster Leningrad Codex (public domain); Brenton's Septuagint Greek (public domain, eBible.org); Statistical Restoration Greek NT © Center for New Testament Restoration, CC BY 4.0.</p></details></div></section>
 
   </div></div>
 </div></div>
 
-<div id="bookPick" class="modal" hidden><div class="sheet"><div class="dhead"><b>Choose books</b><button class="close" data-close="bookPick">✕</button></div><div id="bpBody"></div></div></div>
-<div id="help" class="modal" hidden><div class="sheet">
-  <div class="dhead"><b>How to use Scribble</b><button class="close" data-close="help">✕</button></div>
+<div id="bookPick" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet"><div class="dhead"><b>Choose books</b><button class="close" data-close="bookPick" aria-label="Close">✕</button></div><div id="bpBody"></div></div></div>
+<div id="feedback" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet small">
+  <div class="dhead"><b>Send feedback</b><button class="close" data-close="feedback" aria-label="Close">✕</button></div>
+  <label>What happened, or what would help?<textarea id="fbText" rows="6" maxlength="4000"></textarea></label>
+  <label>How to reach you (optional)<input id="fbContact" maxlength="200" autocomplete="off" placeholder="Only if you’d like a reply"></label>
+  <p class="fine">Also sent: <span id="fbInfo"></span>. None of your notes are included.</p>
+  <p class="fine" id="fbMsg" role="status"></p>
+  <div class="set-btns"><button id="fbSend">Send</button><button id="fbCopy" hidden>Copy my message</button></div>
+</div></div>
+<div id="help" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet">
+  <div class="dhead"><b>How to use Scribble</b><button class="close" data-close="help" aria-label="Close">✕</button></div>
   <div class="helptext">
     <p><b>Write:</b> the pen draws, your finger scrolls (like Samsung Notes). The ruled column is for margin notes (Settings ⚙ → Margin side picks left or right). To erase without switching tools, tap the round <i>thumb eraser</i> button (bottom corner; Settings can make it press-and-hold instead), or scribble it out: start a stroke by going back and forth 5 times over the same spot, then keep the pen down and draw through more ink to erase that too (Settings ⚙ → <i>Scribble out to erase</i>: Careful, Easy or Off). Settings ⚙ moves it to the other corner or hides it. Pens whose side button reaches the browser (many Windows pens, some tablets) can also hold it to erase; Galaxy tablets keep the S Pen button for themselves.</p>
     <p><b>Tools:</b> ✎ pen, ▮ highlighter (goes under the words; ⟶ makes it snap straight, on by default), eraser (removes whole strokes), T text box, colors, ● pen width, ↶ ↷ undo/redo. Keyboard: P, H, E, T, Ctrl+Z, Ctrl+Y.</p>
@@ -222,13 +230,14 @@
     <p><b>Sync:</b> Settings ⚙ → Sign in with Google, using the same account on each device. Your notes still save on the device first and work offline; changes go up when you're online and other devices get them within seconds. If the same chapter is changed on two devices before they sync, the newer change wins for that chapter. Sign out keeps your notes on the device. Delete my cloud data removes the cloud copy. Your API.Bible key and BibleNotes link stay on each device.</p>
     <p><b>Deleted something by mistake?</b> My Stuff → <i>Trash</i> keeps deleted notebooks, sermons, sticky notes and reading plans for 30 days; tap <i>Restore</i>. (Erased ink is brought back with Undo instead.)</p>
     <p><b>Something seems broken?</b> Settings ⚙ → <i>Run self-test</i> checks that the app starts, the offline files are there, and that sync merging and scribble-out work. It changes nothing.</p>
-    <p><b>Tour:</b> Settings ⚙ → Help &amp; about → <i>Replay tour</i> walks through the layout, paper, highlighter and touch settings again.</p>
+    <p><b>Tours:</b> Settings ⚙ → Help &amp; about → <i>Tour: how to use it</i> shows the basics in a minute; <i>Tour: set up my screen</i> walks through the layout, paper, highlighter and touch settings.</p>
+    <p><b>Questions, problems, ideas:</b> Settings ⚙ → Help &amp; about → <i>Send feedback</i>. It goes straight to the developer.</p>
     <p><b>Install:</b> in Chrome, menu → <i>Add to Home screen</i> / <i>Install app</i>. It then works offline.</p>
   </div>
 </div></div>
 
-<div id="printSheet" class="modal" hidden><div class="sheet small">
-  <div class="dhead"><b>Print or save as PDF</b><button class="close" data-close="printSheet">✕</button></div>
+<div id="printSheet" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet small">
+  <div class="dhead"><b>Print or save as PDF</b><button class="close" data-close="printSheet" aria-label="Close">✕</button></div>
   <p><b id="prBook"></b> chapters <input id="prFrom" type="number" min="1" inputmode="numeric"> to <input id="prTo" type="number" min="1" inputmode="numeric"> <span id="prRange" class="fine"></span> <button class="mini" id="prAll">Whole book</button></p>
   <label><input id="prNotes" type="checkbox"> Sticky notes' contents after each chapter (numbered to match the page)</label>
   <label><input id="prBreak" type="checkbox"> Start each chapter on a new sheet</label>
@@ -236,35 +245,35 @@
   <p class="fine">Prints the current notebook in light colors, with your ink, text boxes and bookmarks. In the next window pick your printer, or <i>Save as PDF</i> as the destination.</p>
   <button id="prGo" class="btn primary">Print…</button>
 </div></div>
-<div id="sendSheet" class="modal" hidden><div class="sheet small">
-  <div class="dhead"><b>To another notebook</b><button class="close" data-close="sendSheet">✕</button></div>
+<div id="sendSheet" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet small">
+  <div class="dhead"><b>To another notebook</b><button class="close" data-close="sendSheet" aria-label="Close">✕</button></div>
   <div id="sendBody"></div>
 </div></div>
-<div id="nbSheet" class="modal" hidden><div class="sheet small">
-  <div class="dhead"><b>Notebooks</b><button class="close" data-close="nbSheet">✕</button></div>
+<div id="nbSheet" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet small">
+  <div class="dhead"><b>Notebooks</b><button class="close" data-close="nbSheet" aria-label="Close">✕</button></div>
   <div id="nbBody"></div>
 </div></div>
-<div id="cmp" class="modal" hidden><div class="sheet wide">
+<div id="cmp" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet wide">
   <div class="dhead"><b>Side by side</b>
     <span class="gwsize"><button class="mini" id="cmpSmaller" title="Smaller text">A−</button><button class="mini" id="cmpBigger" title="Bigger text">A+</button></span>
     <button class="mini" id="cmpSwap" title="Swap the two sides">⇄ Swap</button>
     <button class="cap totab" data-totab="cmp" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button>
-    <button class="close" data-close="cmp" title="Close">✕</button></div>
+    <button class="close" data-close="cmp" title="Close" aria-label="Close">✕</button></div>
   <div id="cmpBody"></div>
 </div></div>
-<div id="gpWide" class="modal" hidden><div class="sheet wide">
+<div id="gpWide" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet wide">
   <div class="dhead"><button class="mini cap" id="gwSide" title="Show or hide the passage list">☰<span>Passages</span></button><b>Gospel parallels</b>
     <span class="gwsize"><button class="mini" id="gwSmaller" title="Smaller text">A−</button><button class="mini" id="gwBigger" title="Bigger text">A+</button></span>
     <button class="mini" id="gwFull" title="Full screen: hide everything else on the screen">⛶ Full screen</button>
     <button class="cap totab" data-totab="gp" title="Open this in its own tab, to flip between it and the Bible">⧉<span>To tab</span></button>
-    <button class="close" data-close="gpWide">✕</button></div>
+    <button class="close" data-close="gpWide" aria-label="Close">✕</button></div>
   <div class="gwmain"><nav id="gwList" aria-label="Passages"></nav><div id="gpWideBody"></div></div>
 </div></div>
-<div id="dialog" class="modal" hidden><div class="sheet small dlg">
+<div id="dialog" class="modal" role="dialog" aria-modal="true" hidden><div class="sheet small dlg">
   <p id="dlgMsg"></p><input id="dlgInput" list="dlgList" autocomplete="off" hidden><datalist id="dlgList"></datalist>
   <div class="dlgbtns"><button id="dlgCancel">Cancel</button><button id="dlgOk" class="primary">OK</button></div>
 </div></div>
-<div id="toast" hidden></div>
+<div id="toast" role="status" hidden></div>
 <script src="bible.js"></script>
 <script src="topics.js"></script>
 <script type="module" src="js/main.js"></script>

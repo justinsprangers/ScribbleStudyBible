@@ -20,7 +20,7 @@ export function textTap(page, x, y) {
 export function addTextEl(page, t) {
   const box = document.createElement('div');
   box.className = 'tb';
-  box.innerHTML = `<div class="grip"><span class="mv" title="Drag to move">⠿ move</span><span class="rs" title="Drag to change width">⇔</span><button class="del" title="Delete">✕</button></div><textarea spellcheck="true" rows="1"></textarea>`;
+  box.innerHTML = `<div class="grip"><span class="mv" title="Drag to move">⠿ move</span><span class="rs" title="Drag to change width">⇔</span><button class="del" title="Delete" aria-label="Delete">✕</button></div><textarea spellcheck="true" rows="1"></textarea>`;
   const ta = box.querySelector('textarea');
   ta.value = t.t;
   boxEls.set(t, box);

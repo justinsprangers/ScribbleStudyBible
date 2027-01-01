@@ -20,7 +20,7 @@ export function addImgEls(page) {
 async function addImgEl(page, im) {
   const d = document.createElement('div');
   d.className = 'pimg' + (im.ink ? ' ink' : ''); d.dataset.id = im.id;   // ink = handwriting brought in from a PDF: no frame
-  d.innerHTML = '<img alt="" draggable="false"><span class="pgrip" title="Drag to resize"></span><button class="pdel" title="Delete picture">✕</button>';
+  d.innerHTML = '<img alt="" draggable="false"><span class="pgrip" title="Drag to resize"></span><button class="pdel" title="Delete picture" aria-label="Delete picture">✕</button>';
   page.imgL.append(d);
   placeImg(page, im);
   wire(page, im, d);

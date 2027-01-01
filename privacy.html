@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: Scribble Study Bible</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 700px; margin: 24px auto; padding: 0 18px 40px; color: #2a2620; background: #fbf8f1; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 28px 0 6px; }
+  ul { padding-left: 20px; } li { margin: 6px 0; } a { color: #7a4a12; }
+  .short { border: 1px solid #d9d0bd; border-radius: 10px; padding: 4px 16px; background: #fff; }
+  .fine { color: #6a6459; font-size: 14px; }
+  @media (prefers-color-scheme: dark) { body { color: #e9e4da; background: #1c1a17; } a { color: #e0b070; } .short { background: #26231f; border-color: #4a453c; } .fine { color: #b3ab9c; } }
+</style>
+</head>
+<body>
+<h1>Privacy</h1>
+<p class="fine">Scribble Study Bible · Updated January 1, 2027 · <a href="./">Back to Scribble</a></p>
+
+<div class="short">
+<p><b>The short version.</b> Your notes stay on your device unless you sign in. If you sign in, a copy is kept in your own account so your devices match. There are no ads, and your information is never sold.</p>
+</div>
+
+<h2>What is saved on your device</h2>
+<p>Your ink, highlights, notes, tags, sermons, reading history, settings and daily backups are saved in this browser. You don’t need an account.</p>
+
+<h2>What is saved if you sign in</h2>
+<ul>
+<li>You sign in with Google. Scribble receives your email address, name and profile picture from Google, and shows only your email. It never sees your password.</li>
+<li>Your notes, highlights, tags, sermons and reading progress are copied to Google Firebase, under your account. Access rules let only your account read them from the app.</li>
+<li>They are not end-to-end encrypted. The developer manages the database and could technically open what is in it, but doesn’t look at anyone’s notes. Keep very private things out of synced notes.</li>
+</ul>
+
+<h2>When Scribble contacts other services</h2>
+<p>Like any website, these services can see your internet address and which page or chapter was asked for. None of them receive your notes.</p>
+<ul>
+<li><b>The website</b> is hosted by GitHub Pages.</li>
+<li><b>Online Bibles</b> (NIV, CSB, NLT, NKJV, ESV and others) come through Scribble’s own small server on Cloudflare, which asks API.Bible, YouVersion or Crossway for the chapter. The server counts requests, not people. If you add your own key, your device asks API.Bible or Crossway directly.</li>
+<li><b>API.Bible view reports:</b> when CSB, NLT or NKJV text is shown, API.Bible requires a report of the view. It uses a random device number, not your name.</li>
+<li><b>Commentaries</b> that aren’t stored in the app come from the Free Use Bible API (bible.helloao.org).</li>
+<li><b>Maps</b> in People &amp; places come from OpenStreetMap.</li>
+<li><b>Meaning search and Ink search</b> download their models from jsDelivr and Hugging Face once. After that they run on your device: your searches and handwriting are not sent anywhere.</li>
+</ul>
+
+<h2>If you send feedback</h2>
+<p>Your message, the contact details you choose to give, the app version, and your device type, screen size and browser are sent to the developer. Messages are kept for up to a year. Your notes are not included.</p>
+
+<h2>How to delete everything</h2>
+<ul>
+<li><b>Your account:</b> Settings → Account &amp; sync → <i>Delete my cloud data</i>. It removes your synced notes right away. If Scribble says your sign-in is still listed, sign in again and repeat it right away. Sign out on your other devices too, or they will upload their copies again.</li>
+<li><b>Your device:</b> clear this site’s data in your browser’s settings, or uninstall the app and choose to clear its data. This can’t be undone, so export a backup first if you might want one (Settings → Backups &amp; files).</li>
+<li><b>Feedback:</b> send another message asking for it to be removed, and say roughly when you sent the first.</li>
+</ul>
+
+<h2>Questions</h2>
+<p>Use Settings → Help &amp; about → <i>Send feedback</i>, and leave a way to reach you. If this page changes, the date at the top changes too.</p>
+</body>
+</html>

@@ -60,7 +60,9 @@ Paper color (warm, white, gray, sepia; each has a dark version), margin ruling (
 
 **Layout** (Settings → Layout, and the top bar's *Layout* button): one-row top bar (labels hidden; wraps if it still doesn't fit), hide the top bar while you scroll down the page, pen tools in the top bar or docked in a strip at the side ("away from my writing hand" follows Settings → Writing → handedness) (⋯ folds it), *fit text to width* when the margin is hidden, a compact Study header, drag the Study panel's edge to resize it (double-tap the edge for the default), and Comfortable/Compact density for panel lists. The top bar's *Layout* button has the main ones as a quick menu.
 
-**Intro tour:** a new device gets a short step-through tour of these options the first time Scribble opens (it spotlights each button or setting, with steps for the device mode in use). Replay it any time from Settings → Help & about → *Replay tour*.
+**Tours:** a new device gets a one-minute tour of the basics the first time Scribble opens (go to a passage, write or highlight, search, Study, tags, keeping notes safe), with steps for the device mode in use. Its last card offers a second tour of the options above. Both are in Settings → Help & about: *Tour: how to use it* and *Tour: set up my screen*.
+
+**Feedback and privacy:** Settings → Help & about → *Send feedback* sends a message with the app version and kind of device to the key server (reading the messages: `worker/README.md`). *Privacy* (`privacy.html`) says what is saved, where, and how to delete it; keep it true when adding a service or saving something new.
 
 ## Tablet, phone or computer
 
@@ -129,7 +131,7 @@ python build_commentary.py   # texts/comm (~234 MB, optional and not in the repo
 The page is always laid out 1000 px wide and then scaled (fit plus zoom), so line breaks don't change with screen size, rotation, or zoom. Ink is drawn as smoothed vector paths inside the page, so it scrolls and zooms exactly with the text. Each stroke also stores the verse it was written beside. If the text ever lays out differently (for example, another device with a different font), strokes move up or down with their verse.
 
 ## NIV rules (API.Bible, checked 2026-12-10)
-- Non-commercial only. The text must not be altered, and a cache must be refreshed at least every 30 days. This app doesn't cache the NIV at all.
+- Non-commercial only. The text must not be altered, and a cache must be refreshed at least every 30 days. This app doesn't cache the NIV at all. The CSB, NLT and NKJV are cached on the key server for 29 days and shared by everyone (`worker/README.md`).
 - Web apps must report views through FUMS (the app does this), show the copyright notice next to the text, and link to api.bible.
 - The free plan allows 5,000 calls a month; each NIV chapter opened uses one call.
 - Whether your plan includes the NIV is not confirmed. In your API.Bible dashboard, check the Plan tab and add the NIV if it's offered. The default Bible ID in the menu (`78a9f6124f344018-01`) is a guess, so replace it with the NIV ID from your dashboard.

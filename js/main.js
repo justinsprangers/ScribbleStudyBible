@@ -26,7 +26,8 @@
 //   ui.js        toolbar, menu, picker, keys, backup
 //   layout.js    screen layout options (Settings → Layout, top bar Layout menu)
 //   tabs.js      tabs: several places in the Bible and full-screen sermon pages to flip between
-//   tour.js      intro tour of the customization options (first run + Settings → Help & about)
+//   tour.js      the two tours: how to use it (first run) and set up my screen (Settings → Help & about)
+//   feedback.js  Send feedback window (goes to the key server; Settings → Help & about)
 import { st, device } from './core.js';
 import { layout, open } from './viewer.js';
 import './lasso.js';
@@ -46,6 +47,7 @@ import './custom.js';
 import { setTool, applySide } from './ui.js';
 import './layout.js';
 import './tour.js';
+import './feedback.js';
 import { startTabs } from './tabs.js';
 
 setTool(device() === 'tablet' ? 'pen' : 'hl');   // phone and computer have no pen

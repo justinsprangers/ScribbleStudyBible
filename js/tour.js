@@ -1,21 +1,47 @@
-// Intro tour: a step-through spotlight over the real controls, covering how to set Scribble up for your
+// Two tours with one engine, a step-through spotlight over the real controls:
+//   HOWTO  how to use Scribble (go to a passage, write or highlight, search, Study, tags, saving). Shows once on a
+//          new device; its last card offers the second one.
+//   STEPS  how to set Scribble up for your
 // device (Tablet / Phone / Computer) and the screen options (top bar, pen tools, Study panel, paper and margin,
 // highlighter, handedness, color key, top-bar buttons).
-// Shows once on a new device (ib.tour unset and no saved reading position yet, so existing users never
-// get it unasked), and again from Settings → Help & about → Replay tour (#tourBtn).
+// "New device" = ib.tour unset and no saved reading position, so existing users never get a tour unasked. Both
+// are in Settings → Help & about (#howBtn, #tourBtn).
 //   ib.tour   'pending' (new device, not finished yet) | 'done'
 // How it works: the hole (.tourHole) sits over the target with a huge box-shadow that dims the rest; four
 // blockers (.tourBlk) around it catch taps, so only the real control inside the hole (and the card) can be
 // used. A rAF loop keeps everything on the target while things scroll or resize. Steps with `set: true`
-// open Settings and scroll the row into view. `modes` lists the device modes a step is for (data-device on
+// open Settings and scroll the row into view; `study: true` opens the Study panel (put back afterwards);
+// `find` returns an element that isn't in index.html (a verse number on the page). `modes` lists the device modes a step is for (data-device on
 // <body>, set by ui.js; none = every mode). Step targets are checked against index.html by the self-test.
 // Never uses confirm/prompt/alert.
 import { $, device, DEVICE_NAMES } from './core.js';
 
 const row = id => `#${id}`;   // a control id; the spotlight takes its whole .set-row
 const TAB = ['tablet'], PHONE = ['phone'], PC = ['computer'], BIG = ['tablet', 'computer'];
+// A verse number in the upper half of the screen, clear of the bar.
+const verseNumber = () => [...document.querySelectorAll('.page .text sup[data-v]')].find(el => {
+  const r = el.getBoundingClientRect();
+  return r.width && r.left > 0 && r.right < innerWidth && r.top > $('#bar').getBoundingClientRect().bottom + 20 && r.bottom < innerHeight * 0.6;
+});
+export const HOWTO = [
+  { title: 'Welcome to Scribble', html: d => `A Bible you can write in. This one-minute tour shows the basics on your <b>${DEVICE_NAMES[d].toLowerCase()}</b>.<br><small>It’s always in Settings → Help &amp; about.</small>`, first: true },
+  { sel: ['#nav'], title: 'Go to a passage', html: 'Tap the reference to pick a book, chapter and verse. To keep reading, just scroll: the next chapter follows on.' },
+  { sel: ['#tools [data-tool="pen"]'], modes: TAB, title: 'Write', html: 'Write with your pen in the margin or right on the text. Your finger scrolls, and two fingers zoom.' },
+  { sel: ['#tools [data-tool="hl"]'], modes: BIG, title: 'Highlight', html: 'Pick the highlighter and a color, then draw along the words.' },
+  { sel: ['#tools [data-tool="hl"]'], modes: PHONE, title: 'Highlight', html: 'Drag a finger along the words to highlight them. To scroll, use the strip at the side of the page or two fingers.' },
+  { sel: ['#viewBtn'], modes: PHONE, title: 'Just reading?', html: '<b>View</b> lets one finger scroll, and nothing gets marked by accident. Tap it again to highlight.' },
+  { sel: ['#tools [data-tool="text"]'], title: 'Type a note', html: 'Pick <b>T</b>, tap the margin where you want the note, and type.' },
+  { sel: ['#undo'], title: 'Made a mistake?', html: d => d === 'tablet' ? 'Undo takes back the last thing you did. The eraser removes whole strokes, or scribble back and forth over your ink to erase it.' : 'Undo takes back the last thing you did. The eraser removes whole strokes.' },
+  { sel: ['#searchBtn', '#searchForm'], title: 'Search', html: 'Type a word, a topic, or a reference like <i>Rom 8:28</i>. <b>Meaning</b> finds verses about an idea even when the words are different.' },
+  { find: verseNumber, title: 'Study a verse', html: 'Tap a verse number to study that verse. A small dot on a number means there’s a footnote.' },
+  { sel: ['#sttabs'], study: true, title: 'The Study panel', html: '<b>Parallel</b> compares translations, <b>Words</b> shows the Greek and Hebrew, and there are commentaries and cross-references. It follows the verse you’re reading.' },
+  { sel: ['#stTag'], study: true, title: 'Tag a verse', html: 'Give a verse a tag like <i>prayer</i> or <i>promise</i>, then find everything with that tag in My Stuff.' },
+  { sel: ['#moreBtn'], title: 'More', html: d => d === 'phone' ? 'Study, Reading plans, <b>My Stuff</b> (your notes, tags and sermons) and Settings are in here.' : 'Reading plans, <b>My Stuff</b> (your notes, tags and sermons) and Settings are in here. Things you delete stay in My Stuff’s Trash for 30 days.' },
+  { sel: ['#syncIn', '#syncNow'], card: true, set: true, title: 'Keep your notes safe', html: 'Your notes are saved on this device only, until you sign in. Signing in keeps a copy in your account and brings them to your other devices.' },
+  { sel: ['#fbBtn'], set: true, title: 'You’re ready', html: 'If something is confusing or broken, <b>Send feedback</b> is here. Want to adjust the paper, tools and layout? Set up your screen next, or do it later.', last: true, next: 'Set up my screen' },
+];
 export const STEPS = [
-  { title: 'Welcome to Scribble', html: 'A one-minute tour of how Scribble is set up for this device, and how to change the screen to suit you. Everything is saved on this device and can be changed back any time in Settings.<br><small>Replay it any time from Settings → Help &amp; about.</small>', first: true },
+  { title: 'Set up your screen', html: 'How Scribble is set up for this device, and how to change the screen to suit you. Everything is saved on this device and can be changed back any time in Settings.<br><small>Replay it any time from Settings → Help &amp; about.</small>', first: true },
   { sel: [row('device')], set: true, title: 'Tablet, phone or computer', html: d => `Scribble set itself up as a <b>${DEVICE_NAMES[d]}</b>. <b>Tablet</b> has every tool: the pen writes, your finger scrolls. <b>Phone</b>: your finger highlights. <b>Computer</b>: no pen; type your notes. If it guessed wrong, change it here.` },
   // ---- per device
   { sel: ['#tools [data-tool="hl"]'], modes: PHONE, title: 'Highlight with your finger', html: 'Drag along a line of text to highlight it. Highlights snap to the line and to whole words, so a fingertip can’t cut a word in half. To scroll, drag the strip at the side of the page, or use two fingers anywhere.' },
@@ -37,7 +63,7 @@ export const STEPS = [
   { sel: [row('hand')], set: true, modes: PHONE, title: 'Left or right hand', html: 'Handedness puts the scroll strip on your writing side (Settings → Device &amp; touch → Scroll strip picks it yourself).' },
   { sel: ['#keyBox'], card: true, set: true, title: 'What your colors mean', html: 'Give each color pair a meaning (for example blue = questions), or start from a ready-made scheme. Picking a named color then shows its meaning for a moment.' },
   { sel: ['#barPickBtn'], set: true, title: 'Top bar buttons', html: '<b>Pick buttons…</b> hides the buttons you never use, to keep the bar short.' },
-  { sel: ['#tourBtn'], set: true, title: 'That’s it', html: 'Replay this tour any time with <b>Replay tour</b>, here in Settings → Help &amp; about. <b>How to use Scribble</b> explains every tool.', last: true },
+  { sel: ['#tourBtn'], set: true, title: 'That’s it', html: 'Replay this any time with <b>Tour: set up my screen</b>, here in Settings → Help &amp; about. <b>How to use Scribble</b> explains every tool.', last: true },
 ];
 
 // ---- first run: decided at load, before the first chapter saves a reading position
@@ -56,7 +82,14 @@ function targetOf(sel, card) {
   if (!el) return null;
   return (card ? el.closest('.set-card') : el.closest('.set-row')) || el;
 }
-const targets = s => (s.sel || []).map(x => targetOf(x, s.card)).filter(Boolean);
+let found = null;                                      // the `find` target, picked once per step
+const pointed = s => !!(s.sel || s.find);
+const targets = s => s.find ? [found].filter(Boolean) : (s.sel || []).map(x => targetOf(x, s.card)).filter(Boolean);
+
+// Open or close the Study panel with its own buttons; stShut (whether it stays closed) is put back at the end.
+let studyAtStart = false, shutAtStart = null;
+const studyOpen = () => !$('#study').hidden;
+function setStudy(open) { if (open !== studyOpen()) $(open ? '#studyBtn' : '#studyClose').click(); }
 
 function build() {
   ui = document.createElement('div');
@@ -67,7 +100,7 @@ function build() {
     + '<div class="tcBtns"><button class="tcSkip"></button><span class="tcGap"></span><button class="tcBack">‹ Back</button><button class="tcNext primary"></button></div><div class="tcBar"><i></i></div></div>';
   document.body.append(ui);
   ui.querySelector('.tcX').onclick = () => close();
-  ui.querySelector('.tcSkip').onclick = () => close();
+  ui.querySelector('.tcSkip').onclick = () => { const more = steps[i].next; close(); if (more) startTour(STEPS); };
   ui.querySelector('.tcBack').onclick = () => go(i - 1, -1);
   ui.querySelector('.tcNext').onclick = () => (steps[i].last ? close() : go(i + 1, 1));
 }
@@ -87,8 +120,10 @@ function go(n, dir = 1) {
   while (n >= 0 && n < steps.length) {
     const s = steps[n];
     if (!forMode(s)) { n += dir; continue; }
-    if (s.sel) {
+    if (pointed(s)) {
       setMenu(!!s.set);
+      setStudy(!!s.study || (studyAtStart && !s.set));
+      found = s.find ? s.find() : null;
       if (!targets(s).some(visible)) { n += dir; continue; }
     }
     break;
@@ -96,14 +131,14 @@ function go(n, dir = 1) {
   if (n < 0 || n >= steps.length) return n < 0 ? null : close();
   i = n;
   const s = steps[i];
-  if (!s.sel) setMenu(menuAtStart);
+  if (!pointed(s)) setMenu(menuAtStart);
   const card = ui.querySelector('.tourCard');
   const shown = steps.filter(forMode), pos = shown.indexOf(s) + 1;
   card.querySelector('.tcStep').textContent = s.first ? '' : `${pos - 1} of ${shown.length - 1}`;
   card.querySelector('#tourTitle').textContent = s.title;
   card.querySelector('.tcBody').innerHTML = typeof s.html === 'function' ? s.html(device()) : s.html;
-  card.querySelector('.tcSkip').textContent = s.first ? 'Not now' : s.last ? '' : 'Skip tour';
-  card.querySelector('.tcSkip').hidden = !!s.last;
+  card.querySelector('.tcSkip').textContent = s.first ? 'Not now' : s.next || 'Skip tour';
+  card.querySelector('.tcSkip').hidden = !!s.last && !s.next;
   card.querySelector('.tcBack').hidden = !!s.first;
   card.querySelector('.tcNext').textContent = s.first ? 'Show me ›' : s.last ? 'Done' : 'Next ›';
   card.querySelector('.tcBar i').style.width = (pos / shown.length * 100) + '%';
@@ -166,9 +201,10 @@ function onKey(e) {
   else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); if (!steps[i].first) go(i - 1, -1); }
 }
 
-export function startTour() {
+export function startTour(list = STEPS) {
   if (ui) return;
-  steps = STEPS;
+  steps = list;
+  studyAtStart = studyOpen(); shutAtStart = localStorage.getItem('ib.stShut');
   menuAtStart = !$('#menu').hidden;
   document.querySelectorAll('.popmenu').forEach(m => m.hidden = true);
   build();
@@ -183,18 +219,21 @@ function close() {
   removeEventListener('keydown', onKey, true);
   ui.remove(); ui = null;
   localStorage.setItem('ib.tour', 'done');
+  setStudy(studyAtStart);
+  shutAtStart === null ? localStorage.removeItem('ib.stShut') : localStorage.setItem('ib.stShut', shutAtStart);
   setMenu(menuAtStart);
   if (menuAtStart) $('#tourBtn').scrollIntoView({ block: 'center' });
 }
 
 if ($('#tourBtn')) {
-  $('#tourBtn').onclick = () => startTour();
+  $('#tourBtn').onclick = () => startTour(STEPS);
+  $('#howBtn').onclick = () => startTour(HOWTO);
   // First run: once the first chapter is on screen and nothing else is open.
   if (localStorage.getItem('ib.tour') === 'pending') {
     const t0 = Date.now();
     const tryStart = () => {
       const busy = document.querySelector('.modal:not([hidden]), .drawer.full:not([hidden])') || !document.querySelector('.page');
-      if (!busy) startTour();
+      if (!busy) startTour(HOWTO);
       else if (Date.now() - t0 < 60000) setTimeout(tryStart, 1500);
     };
     setTimeout(tryStart, 1500);

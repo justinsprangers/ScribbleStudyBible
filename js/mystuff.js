@@ -77,12 +77,12 @@ function renderMarks() {
   const ribbons = marks.ribbons.map((r, i) => `<div class="srow"><span class="dot" style="background:${r.color}"></span>
       <button class="sgo" data-r="${i}"><b>${esc(r.name)}</b> <span class="fine">${refOf(r)}</span></button>
       <button class="mini" data-move="${i}" title="Move this ribbon to where you are">Move here</button>
-      <button class="mini" data-rdel="${i}" title="Remove ribbon">✕</button></div>`).join('');
+      <button class="mini" data-rdel="${i}" title="Remove ribbon" aria-label="Remove ribbon">✕</button></div>`).join('');
   const bms = marks.bookmarks.slice().sort(order);
   const bmRows = bms.map(m => { const i = marks.bookmarks.indexOf(m); return `<div class="srow"><span class="dot" style="background:${BOOKMARK_COLOR}"></span>
       <button class="sgo" data-bm="${i}"><b>${refOf(m)}</b> ${m.name ? esc(m.name) : ''}</button>
       <button class="mini" data-ren="${i}" title="Name it">✎ Name</button>
-      <button class="mini" data-bdel="${i}" title="Remove bookmark">✕</button></div>`; }).join('');
+      <button class="mini" data-bdel="${i}" title="Remove bookmark" aria-label="Remove bookmark">✕</button></div>`; }).join('');
   list.innerHTML = `<h4>Ribbons <span class="fine">reading places you move along (e.g. daily reading)</span></h4>${ribbons || '<p class="fine">None yet.</p>'}
     <button class="add" id="addRibbon">+ New ribbon at ${h ? refOf(h) : 'this place'}</button>
     <h4>Bookmarks</h4>

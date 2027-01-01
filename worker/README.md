@@ -2,7 +2,7 @@
 
 Gives every copy of Scribble the CSB, NLT, NKJV (API.Bible), the NIV, NASB and others (YouVersion) and ESV (Crossway) without putting the API
 keys in the public app. The app asks the Worker for one chapter; the Worker adds the key, fetches it and
-passes it on. No Bible text is stored (only optional request counts, below). Free Cloudflare plan (100,000 requests a day).
+passes it on. CSB, NLT and NKJV chapters are kept for 29 days so one request serves everyone (below); no other Bible text is stored. Free Cloudflare plan (100,000 requests a day).
 
 ## Set up (once)
 1. dash.cloudflare.com → **Workers & Pages** → **Create** → **Create Worker** (Hello World). Name it `scribble-bible`, **Deploy**.
@@ -13,7 +13,7 @@ passes it on. No Bible text is stored (only optional request counts, below). Fre
    - `YVP_KEY` = your YouVersion Platform App Key (platform.youversion.com → Apps), for the YouVersion Bibles
 4. Copy the Worker's address (`https://scribble-bible.<you>.workers.dev`) into `SHARED` in `js/apibible.js`, bump `sw.js`, commit.
 
-## Usage counter (optional, free)
+## Counter, shared cache and feedback (one KV namespace, free)
 Lets the app show how much of the shared limits is used (Settings ⚙) and warn everyone at 80% and 95%.
 1. dash.cloudflare.com → **Storage & Databases** → **KV** (Workers KV) → **Create** a namespace named `scribble-usage`.
 2. Open the `scribble-bible` Worker → **Settings** → **Bindings** → **Add** → **KV namespace**: variable name `USAGE`, namespace `scribble-usage`. Save.
@@ -23,10 +23,19 @@ Lets the app show how much of the shared limits is used (Settings ⚙) and warn 
 It stores only numbers (`apibible:2026-12` = requests this month, `esv:2026-12-12` = today), which expire after 70 days.
 Counts are approximate (two requests at the same instant can count once) and start from zero when you set it up,
 so the first month reads low. Free KV allows 1,000 writes a day, far above what the API.Bible limit allows.
-Without the binding the Worker works exactly as before.
+Without the binding chapters still load, but without counts, the cache or feedback.
+
+**Shared cache** (`ch:<bible>:<chapter>`): API.Bible allows cached text if it is refreshed at least every 30 days
+([their rule](https://care.api.bible/article/401-caching-content), checked 2027-01-01). Each CSB/NLT/NKJV chapter is kept 29 days, then fetched again
+the next time someone opens it. All three Bibles are 3,567 chapters, so 5,000 requests a month are enough for any
+number of people. Never lengthen `KEEP` past 30 days. The ESV (500 verses at most) and YouVersion text must not be kept this way.
+To empty the cache early (API.Bible can ask for that), delete the `ch:` keys in the namespace.
+
+**Feedback** (`feedback:<time>`): messages from *Send feedback* in the app. To read them: dash.cloudflare.com →
+**Storage & Databases** → **KV** → `scribble-usage` → **KV Pairs**, and search for the prefix `feedback:`. Kept a year; at most 100 a day.
 
 ## Limits (shared by everyone using the app)
-- API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (CSB, NLT, NKJV; chosen under Plan → Edit Plan on api.bible). Each chapter viewed = 1 request.
+- API.Bible Starter: 5,000 requests a **month**, non-commercial, 3 copyrighted Bibles (CSB, NLT, NKJV; chosen under Plan → Edit Plan on api.bible). A chapter costs 1 request when nobody has opened it in the last 29 days, otherwise none.
 - YouVersion Platform: free, non-commercial only (no ads, nothing behind a paywall); limit not published, raised after you press **Make Live** in the portal. Only the Bibles whose licenses you accepted.
 - ESV API: 5,000 a day, 1,000 an hour, 60 a minute, non-commercial, no storing more than 500 verses, no use by AI systems.
 - To allow another site (e.g. a custom domain), add it to `ORIGINS` in `worker.js`.

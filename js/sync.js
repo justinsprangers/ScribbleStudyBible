@@ -229,8 +229,12 @@ async function deleteCloud() {
     }
     localStorage.removeItem('ib.sync.' + user.uid);
     localStorage.removeItem('ib.syncOn');
-    await fb.au.signOut(auth);
-    toast(`Deleted ${snap.docs.length} item(s) from the cloud and signed out`);
+    // The sign-in record (email) goes too. Google only allows that soon after signing in; otherwise just sign out.
+    const gone = await fb.au.deleteUser(auth.currentUser).then(() => true, () => false);
+    if (!gone) await fb.au.signOut(auth);
+    const n = `Deleted ${snap.docs.length} item(s) from the cloud`;
+    if (gone) toast(n + ', and your sign-in record');
+    else ask(n + ' and signed out. Your email is still listed as a past sign-in. To remove that too, sign in again and tap Delete my cloud data right away.', { alert: true });
   } catch (e) { ask('Delete failed: ' + e.message, { alert: true }); }
 }
 

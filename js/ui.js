@@ -436,8 +436,8 @@ function savePalette(pen, hl) {
 function renderPalette() {
   const box = $('#palBox'); if (!box) return;
   const row = (kind, list) => `<div class="palrow"><span class="fine">${kind === 'hl' ? 'Highlighter' : 'Pen'}</span>` +
-    list.map((c, i) => `<span class="palsw"><label style="background:${inkColor(c, kind === 'hl')}" title="Tap to change"><input type="color" value="${c}" data-k="${kind}" data-i="${i}" class="vh"></label>${list.length > 1 ? `<button data-k="${kind}" data-i="${i}" title="Remove this color">✕</button>` : ''}</span>`).join('') +
-    `<label class="paladd" title="Add a color">+<input type="color" value="${kind === 'hl' ? '#ffe15a' : '#1f2a44'}" data-k="${kind}" data-i="new" class="vh"></label></div>`;
+    list.map((c, i) => `<span class="palsw"><label style="background:${inkColor(c, kind === 'hl')}" title="Tap to change"><input type="color" value="${c}" data-k="${kind}" data-i="${i}" class="vh" aria-label="Color ${i + 1}"></label>${list.length > 1 ? `<button data-k="${kind}" data-i="${i}" title="Remove this color" aria-label="Remove color ${i + 1}">✕</button>` : ''}</span>`).join('') +
+    `<label class="paladd" title="Add a color">+<input type="color" value="${kind === 'hl' ? '#ffe15a' : '#1f2a44'}" data-k="${kind}" data-i="new" class="vh" aria-label="Add a color"></label></div>`;
   const custom = !!marks.palette;
   box.innerHTML = row('pen', PEN_COLORS) + row('hl', HL_COLORS) +
     `<p class="fine">Pen and highlighter colors pair up by position (the first pen color goes with the first highlighter color). Changing a color doesn't recolor ink you already drew.${custom ? ' <button id="palReset" class="add">Reset to the standard colors</button>' : ''}</p>`;

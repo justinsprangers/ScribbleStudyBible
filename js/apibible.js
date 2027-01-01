@@ -3,7 +3,8 @@
 // server (worker/worker.js, address in SHARED below), which holds the keys and whose limits everyone shares.
 // Bring your own key (Settings): your own API.Bible key (ib.key) and/or ESV key (ib.esvKey) are used first,
 // straight from the browser (both APIs allow it), with the shared server as the fallback if yours fails.
-// Never stored or cached (API.Bible's terms): translations.js keeps only the chapters on screen, in memory.
+// Never stored on the device: translations.js keeps only the chapters on screen, in memory. The key server keeps
+// API.Bible chapters up to 29 days for everyone (allowed by their terms; see worker.js), so they rarely cost a request.
 // Every fetch reports the view to FUMS, and wherever the text shows we show its copyright line and an
 // api.bible link.
 import { $, chapKey, toast } from './core.js';
