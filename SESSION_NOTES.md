@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v146 (2027-01-01, committed, **not pushed**): Calvin's own Latin translation, printed beside the English verses, is left out (`js/latin.js`, when shown; data files unchanged).
 - v145 (2026-12-31, live): notes sorted between Parallel (wording) and Cross-refs (references, "From the footnotes"); no BSB notes unless BSB is picked; passages linked in every Bible's notes; links open Cross-refs.
 - v144 (2026-12-31, live): favorite commentaries (`marks.commFavs`, synced, newest list wins); phone footnote taps fixed: tap movement is measured from the pointer (highlights snap to words, so a tiny roll looked like a stroke), the card survives a few px of scroll, bigger dots, no palm size limit on phones.
 - v143 also (2026-12-31, user): commentary picker lists who comments on the verse, with label, tradition, good-for and length; coverage table by Bible section. The local Tyndale file for Jude held Judges (fixed at the source, re-downloaded; online readers were fine).

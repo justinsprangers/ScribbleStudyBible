@@ -6,6 +6,7 @@
 import { B, esc, refName, on as onEvent } from './core.js';
 import { marks, saveMarks } from './marks.js';
 import { loadBook } from './translations.js';
+import { withoutLatin } from './latin.js';
 import { COMMENTARIES, KINDS, ORDER, commById, noteFor } from './commlist.js';
 
 // Notes for one chapter: from the local book file (texts/comm/<id>/<BOOK>.json, made by
@@ -115,6 +116,11 @@ export async function renderCommentary(el, f, id, on) {
   let ch;
   try { ch = await commChapter(cm.id, f.b, f.c); }
   catch (e) { body.innerHTML = `<p class="fine">Couldn't load ${esc(cm.name)} for ${refName(f.b, f.c)}. You may be offline: on this device it loads online the first time you open each chapter, then works offline.</p>`; return; }
+  if (ch && cm.id === 'john-calvin') {                       // leave out the Latin printed beside the English (a few notes are only Latin)
+    const v = {};
+    for (const k of Object.keys(ch.v)) { const t = withoutLatin(ch.v[k]); if (t.trim()) v[k] = t; }
+    ch = { ...ch, v };
+  }
   if (!ch) {
     const idx = await chapterIndex(f), w = idx && whoComments(idx, f.v), l = w ? [...w.on, ...w.near].slice(0, 5) : [];
     body.innerHTML = `<p class="fine">${esc(cm.name)} has no notes on ${refName(f.b, f.c)}.${l.length ? ' These do:' : ''}</p><div class="calt">${l.map(({ c }) => `<button class="mini" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`;

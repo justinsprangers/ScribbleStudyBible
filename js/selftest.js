@@ -124,6 +124,12 @@ const asyncTests = [
     const o = { commFavs: { ids: ['tyndale'], at: 1 } }, n = { commFavs: { ids: [], at: 2 } };
     return m(o, n).length === 0 && m(n, o).length === 0 && m(o, {})[0] === 'tyndale' && m({}, o)[0] === 'tyndale' && m({}, {}) === undefined;
   }],
+  ['Commentary', "Calvin's Latin is left out; his English, footnotes and quotations stay", async () => {
+    const { withoutLatin } = await import('./latin.js'), en = ['Ephesians 2:4-7', '4. But God, who is rich in mercy, for his great love wherewith he loved us,', '16. Rejoice evermore.', '1. Let brotherly love continue.'];
+    const la = ['4. Deus autem, qui dives est in misericordia, propter multam suam dilectionem, qua nos dilexit,', '16. Semper gaudete.', '1. Fraterna charitas maneat.'];
+    const rest = ['4. But God, who is rich in mercy. Now follows the second member.', '"Regum timendorum in proprios greges"', 'Amos 1:3-5', 'Footnotes:', '4. Deus autem qui dives est.'];
+    return withoutLatin([en[0], en[1], la[0], en[2], la[1], en[3], la[2], ...rest].join('\n\n')) === [...en, ...rest].join('\n\n');
+  }],
   ['Commentary', 'finds who comments on a verse: exact notes, passage notes and the nearest one', async () => {
     const { noteFor, COMMENTARIES, KINDS } = await import('./commlist.js'), l = [1, 90, 14, 300, 20, 10];
     const a = noteFor(l, 16), b = noteFor(l, 16, 'passage'), c = noteFor(l, 14, 'spot');

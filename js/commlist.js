@@ -26,7 +26,7 @@ export const COMMENTARIES = [
   { id: 'john-calvin', kind: 'ref', view: 'Reformed', style: 'careful explanation', covers: 'Most of the Bible', notes: 'passage',
     good: 'following the writer\'s argument; respected well beyond Reformed churches',
     mind: 'firm on predestination, sacraments and church order',
-    name: 'John Calvin', when: '1540–1564', about: `<b>John Calvin</b> (1509–1564), Reformer in Geneva and the leading figure of Reformed theology. Commentaries on most books (not Revelation and some of the Old Testament). Plain, grammatical-historical exegesis that avoids allegory. Respected as an interpreter well beyond Reformed churches, though readers differ with his views on predestination, the sacraments and church order.` },
+    name: 'John Calvin', when: '1540–1564', about: `<b>John Calvin</b> (1509–1564), Reformer in Geneva and the leading figure of Reformed theology. Commentaries on most books (not Revelation and some of the Old Testament). Plain, grammatical-historical exegesis that avoids allegory. (His own Latin translation of each verse, printed beside the English in this edition, is left out here.) Respected as an interpreter well beyond Reformed churches, though readers differ with his views on predestination, the sacraments and church order.` },
   { id: 'keil-delitzsch', kind: 'ref', view: 'Lutheran (conservative)', style: 'technical, from the Hebrew', covers: 'Old Testament', notes: 'passage',
     good: 'Hebrew wording and Old Testament detail',
     mind: 'heavy reading; archaeology is dated',
