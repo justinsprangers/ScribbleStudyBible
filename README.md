@@ -7,7 +7,7 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
 **Status: test version.** The main question is whether the pen feels good enough on the tablet.
 
 ## Using it
-- **Pen draws, finger scrolls.** The ruled column is for margin notes. Holding the S Pen side button erases.
+- **Pen draws, finger scrolls.** The ruled column is for margin notes. Holding the S Pen side button erases (on a Galaxy tablet, turn off Air command for the button in the tablet's S Pen settings; `pencheck.html` shows what your pen sends).
 - **Margin side:** Menu → *Margin side* (left or right). *Keep ink inside its column* (on by default) stops the pen at the line between the margin and the text, so switching sides keeps everything lined up. Ink drawn across the line (with the setting off, or before it existed) can look off after switching.
 - **Tools:** ✎ pen, ▮ highlighter (draws under the words; it snaps to a straight line, level when it's close to level, and ⟶ switches it to freehand; on Bible text it also snaps to whole words, which Settings → Writing & touch can turn off), eraser (removes whole strokes; a circle shows where it reaches), T text box, sticky note, colors, three thickness dots (pen and highlighter each remember theirs), ↶ ↷ undo/redo.
 - **Straight lines:** draw, then hold the pen still for about half a second: the stroke snaps to a straight line (level if it's nearly level). Keep moving before you lift to place the end.

@@ -1,7 +1,7 @@
 // Input on the pages: pen/mouse draws, highlights, erases; fingers scroll, pan and pinch-zoom
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
-import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
+import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState, hoverButton } from './core.js';
 import { strokeD, bbox, HOLD_MS, pathLength, lineTo, scribbleHits, segDist, scribbleMode, snapSpan, tinyHl, HL_MIN } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
@@ -229,8 +229,20 @@ function scribbleOut(s, page) {
 // Side button held (buttons 2, or button 2 on the press) or the eraser end (buttons 32 / button 5).
 // Some devices only report the button while the pen hovers and drop it on contact, so a hover with the
 // button held is remembered until the pen touches down (or hovers again without it).
-scroller.addEventListener('pointermove', e => { if (e.pointerType === 'pen' && !cur && !e.pressure) penState.hover = !!(e.buttons & 34); }, true);
-scroller.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') penState.hover = false; });
+// On the window, so it also works in an open sticky note. The pen "leaves" just before it touches, so the button
+// still counts for a moment after that (penButton in core.js).
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'pen' || penState.down) return;
+  penState.hover = hoverButton(e);
+  if (penState.hover) penState.at = e.timeStamp;
+}, true);
+addEventListener('pointerout', e => {
+  if (e.pointerType !== 'pen' || e.relatedTarget) return;
+  if (penState.hover) penState.at = e.timeStamp;
+  penState.hover = false;
+}, true);
+addEventListener('pointerdown', e => { if (e.pointerType === 'pen') { penState.erasing = penButton(e); penState.down = true; } }, true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType === 'pen') { penState.down = penState.erasing = penState.hover = false; penState.at = -1e9; } }, true);
 // The verse number under a tap. A dotted one (footnote) is small for a fingertip, so a finger landing close to it
 // counts too, unless a tap there means something else (looking up a word, placing text or a sticky note).
 function supAt(e) {

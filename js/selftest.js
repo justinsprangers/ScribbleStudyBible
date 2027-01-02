@@ -1,7 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
+import { penState, penButton, hoverButton, PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
@@ -57,6 +57,20 @@ t('KJV word study', 'Aramaic words have their numbers and order', async () => {
 // ---- lettered cross-references
 t('Cross-references', 'letters go with their words, strongest reference first, the rest without a letter', () => { const g = groupRefs([[0, 1, [2]], [3, 4, [0, 1]]], [['a', 9], ['b', 5], ['c', 3], ['d', 1]], 'He stayed there: “Out of Egypt.”'); return g.length === 3 && g[0].l === 'b' && g[0].phrase === 'Out of …' && g[1].l === 'a' && g[2].l === '' && eq(g[2].refs, [3]); });
 t('Cross-references', 'a phrase is found again in another translation, or left out', () => { const A = 'and was there: “Out of Egypt I called my son.”'.split(' '), W = 'This was to fulfill: “Out of Egypt I have called my son.”'.split(' '); return findPhrase(W, A, 3, 5) === 4 && findPhrase(A, A, 3, 5) === 3 && findPhrase(['Nothing', 'here'], A, 3, 5) === -1; });
+
+// ---- pen button
+t('Pen', 'the side button counts while hovering, and a plain touch still writes', () => {
+  const ev = (type, buttons, pressure, timeStamp, button = type === 'pointerdown' ? 0 : -1) => ({ pointerType: 'pen', type, buttons, pressure, timeStamp, button });
+  const was = { ...penState };
+  Object.assign(penState, { hover: false, at: -1e9, down: false });
+  const plain = !hoverButton(ev('pointermove', 0, 0, 10)) && !penButton(ev('pointerdown', 1, .3, 20)) && hoverButton(ev('pointermove', 1, 0, 30));
+  penState.at = 1000;                                       // held until just before the touch, then long before it
+  const soon = penButton(ev('pointerdown', 1, .3, 1050)) && !penButton(ev('pointerdown', 1, .3, 1500)) && penButton(ev('pointerdown', 2, .3, 5000));
+  penState.down = true;
+  const touching = !hoverButton(ev('pointermove', 1, 0, 40));  // a feather-light touch isn't the button
+  Object.assign(penState, was);
+  return plain && soon && touching;
+});
 
 // ---- Hebrew stress
 t('Words', 'Hebrew stress comes from the chant marks, or is left out', () => {

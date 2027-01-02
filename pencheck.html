@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pen check: Scribble</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="js/testsite.js"></script>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 20px auto; padding: 0 16px; color: #222; background: #fbf8f1; }
+  h1 { font-size: 21px; margin: 0 0 8px; } a { color: #7a5520; }
+  #pad { height: 260px; border: 2px dashed #c9b894; border-radius: 12px; background: #fff; touch-action: none; user-select: none; display: grid; place-items: center; text-align: center; }
+  #pad.hover { border-color: #2f7d4f; background: #eef8f1; } #pad.down { border-style: solid; }
+  #now { font-weight: 600; } pre { white-space: pre-wrap; background: #fff; border: 1px solid #e3d8c0; border-radius: 10px; padding: 10px; font-size: 13px; min-height: 5em; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; margin-right: 8px; border: 1px solid #7a5520; border-radius: 10px; background: #7a5520; color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Pen check</h1>
+<p>In the box below: <b>1.</b> hover the pen without touching. <b>2.</b> Hover with the side button held. <b>3.</b> Keep it held and draw a line. <b>4.</b> Let go and draw a line without it. Then tap <i>Copy</i>.</p>
+<div id="pad"><div id="now" role="status">Bring the pen here</div></div>
+<p><button id="copy">Copy</button><button id="clear">Start over</button></p>
+<pre id="log"></pre>
+<p><a href="./">Back to Scribble</a></p>
+<script>
+  // Shows what the browser says about the pen. Nothing is saved or sent.
+  const $ = s => document.querySelector(s), pad = $('#pad'), lines = [];
+  let last = '', n = 0;
+  const show = () => { $('#log').textContent = lines.map(l => l.n > 1 ? `${l.t}  ×${l.n}` : l.t).join('\n'); };
+  function log(e) {
+    const touching = e.pressure > 0, t = `${e.type} ${e.pointerType || '-'} button=${e.button} buttons=${e.buttons} pressure=${touching ? 'yes' : '0'}`;
+    if (t === last) lines[lines.length - 1].n++; else { lines.push({ t, n: 1 }); if (lines.length > 60) lines.shift(); }
+    last = t; show();
+    const held = e.pointerType === 'pen' && !touching && e.buttons;
+    pad.classList.toggle('hover', !!held); pad.classList.toggle('down', touching);
+    $('#now').textContent = e.pointerType !== 'pen' ? 'That was a ' + (e.pointerType || 'menu signal') : held ? 'Button seen while hovering ✓' : touching ? (e.buttons & 34 ? 'Touching, with the button ✓' : 'Touching') : 'Hovering, no button';
+  }
+  for (const t of ['pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'pointerleave', 'contextmenu'])
+    pad.addEventListener(t, e => { if (t === 'contextmenu' || t === 'pointerdown') e.preventDefault(); log(e); });
+  $('#clear').onclick = () => { lines.length = 0; last = ''; show(); };
+  $('#copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(navigator.userAgent + '\n' + $('#log').textContent); $('#copy').textContent = 'Copied'; }
+    catch (e) { getSelection().selectAllChildren($('#log')); $('#copy').textContent = 'Selected: copy it'; }
+    setTimeout(() => $('#copy').textContent = 'Copy', 2000);
+  };
+</script>
+</body>
+</html>
