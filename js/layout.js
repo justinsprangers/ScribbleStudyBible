@@ -6,8 +6,8 @@
 //                 set by dragging its edge (#stGrip); removed = default size
 //   ib.noteW, ib.noteH  the same for a sticky note or sermon beside the page (#ntGrip); ib.bothH, ib.bothW = Study's
 //                 share when both are open (#ntSplit, between them)
-//   ib.palette    'bar' (default) | 'auto' | 'left' | 'right': pen tools in the top bar or docked in a strip
-//                 (#floatTools); 'auto' = the side away from your writing hand (ib.hand), so your hand doesn't cover it
+//   ib.palette    'bar' (default) | 'auto' | 'left' | 'right': pen tools in the top bar or docked in a
+//                 full-height pane beside the page (#floatTools, folded to a thin strip by ib.ftMin); 'auto' = the side away from your writing hand (ib.hand), so your hand doesn't cover it
 //   ib.fitText    '1': with the margin hidden, the text column fills the width (no size cap; viewer.layout)
 //   ib.density    'comfortable' (default) | 'compact': tighter panel lists (html[data-density])
 // ⋯ More → Layout (#layoutBtn) opens the same options as a small menu for quick changes.
@@ -55,12 +55,12 @@ addEventListener('resize', () => { apply(); });
 on('barfit', fitBar);                                         // the search box closed
 on('chapter', fitBar);                                        // the book's name changes the room
 
-// ---- floating pen palette: #tools moves into #floatTools (handlers stay, they're bound by id)
+// ---- docked pen tools: #tools moves into #floatTools (handlers stay, they're bound by id)
 const ft = document.createElement('aside');
 ft.id = 'floatTools'; ft.hidden = true;
 ft.innerHTML = '<button id="ftMin" class="ftmin" title="Fold the pen tools away (tap again to open)">⋯</button>';
 document.body.append(ft);
-$('#ftMin').onclick = () => { ft.classList.toggle('min'); localStorage.setItem('ib.ftMin', ft.classList.contains('min') ? '1' : '0'); };
+$('#ftMin').onclick = () => { ft.classList.toggle('min'); localStorage.setItem('ib.ftMin', ft.classList.contains('min') ? '1' : '0'); placeTools(); };
 ft.classList.toggle('min', get('ftMin') === '1');
 function placeTools() {
   const p = get('palette'), side = p === 'auto' ? (localStorage.getItem('ib.hand') === 'left' ? 'right' : 'left') : p;
@@ -69,6 +69,11 @@ function placeTools() {
   ft.classList.toggle('left', side === 'left'); ft.classList.toggle('right', side !== 'left');
   if (float && tools.parentNode !== ft) ft.append(tools);
   if (!float && tools.parentNode !== $('#bar')) $('#bar').insertBefore(tools, $('#zoom'));
+  // The page makes room for the pane (style.css --ptL / --ptR)
+  const was = cl.value;
+  cl.toggle('ptools', float); cl.toggle('ptleft', float && side === 'left'); cl.toggle('ptright', float && side !== 'left');
+  cl.toggle('ptmin', float && ft.classList.contains('min'));
+  if (cl.value !== was) emit('resized');
 }
 // Re-place when phone mode (body.simple) switches. Only that: our own class changes (barwrap, barhid)
 // must not trigger it, or measuring the bar would loop.

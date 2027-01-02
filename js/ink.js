@@ -8,7 +8,7 @@ import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd, lassoResume } from './lasso.js';
 import { pressureOf, penWidth } from './pen.js';
 import { eraseR } from './erasering.js';
-import { scroller, setZoom, pageAtPoint, slide, settle } from './viewer.js';
+import { scroller, setZoom, pageAtPoint } from './viewer.js';
 
 let cur = null, liveRq = 0, holdT = 0;
 const undoStack = [], redoStack = [];
@@ -341,9 +341,7 @@ let lastPen = -1e9;
 for (const t of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(t, e => { if (e.pointerType === 'pen') lastPen = e.timeStamp; }, true);
 export const palmLike = e => e.pointerType === 'touch' && (localStorage.getItem('ib.fingerVerse') === '0'
   || e.timeStamp - lastPen < 2500 || (!onPhone() && Math.max(e.width || 0, e.height || 0) > 30));
-let sway = null;                         // one finger on a page beside docked tools: where it started, which way it goes
 function fingerDown(e) {
-  sway = null;
   scroller.setPointerCapture(e.pointerId);
   cancelAnimationFrame(fling);
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -357,13 +355,7 @@ function fingerMove(e) {
   f.x = e.clientX; f.y = e.clientY;
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null;
   if (touches.size === 1) {
-    // Docked pen tools, page fits: only a clearly sideways swipe slides it, so scrolling up and down stays steady.
-    if (slide.fits && !railIds.has(e.pointerId)) {
-      if (!sway) sway = { x: e.clientX - dx, y: e.clientY - dy, axis: '' };
-      const ax = Math.abs(e.clientX - sway.x), ay = Math.abs(e.clientY - sway.y);
-      if (!sway.axis && Math.max(ax, ay) > 10) sway.axis = ax > 1.7 * ay ? 'x' : 'y';
-      if (sway.axis === 'x') { scroller.scrollLeft -= dx; return; }
-    } else if (!st.lock && !railIds.has(e.pointerId)) scroller.scrollLeft -= dx;
+    if (!st.lock && !railIds.has(e.pointerId)) scroller.scrollLeft -= dx;
     scroller.scrollTop -= dy;
     const dt = Math.max(1, e.timeStamp - lastMove);
     vel = { x: 0.7 * dx / dt * 16 + 0.3 * vel.x, y: 0.7 * dy / dt * 16 + 0.3 * vel.y };
@@ -382,8 +374,6 @@ function fingerUp(e) {
   if (railIds.delete(e.pointerId)) vel.x = 0;
   if (touches.size === 1) { pinch = null; vel = { x: 0, y: 0 }; return; }
   if (touches.size) return;
-  if (sway && sway.axis === 'x') { settle(e.clientX - sway.x); sway = null; return; }
-  sway = null;
   if (tap && tap.sup && e.timeStamp - tap.t < 350) {      // finger tap on a verse number
     const page = pageAtPoint(e.clientY), v = +tap.sup.dataset.v; tap = null;
     if (page) emit('verseTap', { b: page.b, c: page.c, v });
@@ -405,7 +395,7 @@ function fingerUp(e) {
   let { x: vx, y: vy } = vel;
   const go = () => {
     if (Math.abs(vx) < 0.3 && Math.abs(vy) < 0.3) return;
-    if (!st.lock && !slide.fits) scroller.scrollLeft -= vx;
+    if (!st.lock) scroller.scrollLeft -= vx;
     scroller.scrollTop -= vy;
     vx *= 0.95; vy *= 0.95;
     fling = requestAnimationFrame(go);

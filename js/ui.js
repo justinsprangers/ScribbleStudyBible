@@ -2,7 +2,7 @@
 import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc, pickDevice, simpleOn, DEVICE_NAMES, ABBR } from './core.js';
 import { styleText, editActive, textTap } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
-import { open, step, setZoom, setLock, setMode, pages, saveAll, back, forward, pageAtPoint, scroller, slideTo } from './viewer.js';
+import { open, step, setZoom, setLock, setMode, pages, saveAll, back, forward, pageAtPoint, scroller } from './viewer.js';
 import { loadMarks, marks, saveMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote, noteTap } from './notes.js';
@@ -93,7 +93,7 @@ $('#marginBtn').onclick = () => {
   if (st.readOnly) st.readMargin = !st.readMargin; else { st.noMargin = !st.noMargin; prefs(); }
   marginUI();
   emit('resized');
-  sc.scrollTop = y * st.k; slideTo(0);
+  sc.scrollTop = y * st.k; sc.scrollLeft = 0;
 };
 marginUI();
 $('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});

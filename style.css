@@ -177,9 +177,8 @@ body.computer #tools [data-tool="pen"], body.simple #tools [data-tool="pen"] { d
 #scrollRail.left { right: auto; left: -40px; border-left: 0; border-right: 1px solid var(--line); }
 #scrollRail i { position: absolute; top: 50%; left: 50%; width: 6px; height: 64px; margin: -32px 0 0 -3px; border-radius: 3px; background: var(--line); }
 body.fingerink #scrollRail { display: block; }
-body.fingerink:not(.readonly) #stage { right: 40px; }            /* the page makes room for the strip */
-body.fingerink.railleft:not(.readonly) #stage { right: 0; left: 40px; }
-body.fingerink.docked:not(.readonly) #stage { right: calc(var(--stW, min(420px, 100vw)) + 40px); }
+body.fingerink:not(.readonly) { --rlR: 40px; }            /* the page makes room for the strip (#stage's margins) */
+body.fingerink.railleft:not(.readonly) { --rlR: 0px; --rlL: 40px; }
 body.readonly #scrollRail { display: none; }
 /* Phone "View" button: view only. fingerink is off (one finger scrolls), the tools are away, boxes and pictures can't be moved. */
 #viewBtn.on { color: var(--accent); }
@@ -231,12 +230,12 @@ body.simple #toolExtra > [style*="hidden"] { display: none; }   /* phone: no emp
   border: 2px solid var(--c-fff); box-shadow: 0 0 0 1px var(--line); }
 .sw.on { box-shadow: 0 0 0 2px var(--ink); }
 
-#stage { position: fixed; inset: var(--barH, 52px) 0 0 0; }
+/* --ptL/--ptR: the docked pen tools' pane (#floatTools); --rlL/--rlR: the scroll strip. The page stops where they begin. */
+#stage { position: fixed; inset: var(--barH, 52px) 0 0 0; margin: 0 calc(var(--ptR, 0px) + var(--rlR, 0px)) 0 calc(var(--ptL, 0px) + var(--rlL, 0px)); }
 #scroll { position: absolute; inset: 0; overflow: auto; touch-action: none; overscroll-behavior: contain; }
 #scroll.locked { overflow-x: hidden; }
 body.docked #scroll.locked, body.notedock #scroll.locked { overflow-x: auto; }   /* page keeps its size beside a panel: allow sideways */
-#sizer { margin: 0 auto; position: relative; box-sizing: content-box; }
-#scroll.locked.slides { overflow-x: auto; }        /* docked pen tools: the page can still slide out from under them */
+#sizer { margin: 0 auto; position: relative; }
 .swgap { visibility: hidden; }
 #zoom { display: flex; align-items: center; }
 #zoomPct { font-size: 12px; min-width: 48px; padding: 6px 2px; }
@@ -397,7 +396,7 @@ body[data-tool=note] .sticky { cursor: grab; }
 body.docked #stage { right: var(--stW, min(420px, 100vw)); }
 body.docked #study { box-shadow: -1px 0 0 var(--line); }
 body.docked-bottom #stage { bottom: var(--stH, 45vh); }
-body.docked-bottom #study { top: auto; height: var(--stH, 45vh); width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
+body.docked-bottom #study { top: auto; height: var(--stH, 45vh); width: auto; left: var(--ptL, 0px); right: var(--ptR, 0px); box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
 #studyBtn { font-weight: 600; font-size: 13px; }
 #studyBtn.on, #readBtn.on, #stuffBtn.on { color: var(--accent); }
 #study .dhead { flex-wrap: wrap; }
@@ -670,7 +669,7 @@ body.notedock #stage { right: var(--noteW, min(720px, 100vw)); }
 body.notedock #note { box-shadow: -1px 0 0 var(--line); }
 body.notedock-bottom #stage { bottom: var(--ntH, 50vh); }
 body.notedock.has-noteW #note { width: min(var(--ntW), calc(100vw - 280px)); max-width: none; }
-body.notedock-bottom #note { top: auto; height: var(--ntH, 50vh); width: 100vw; left: 0; right: 0; box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
+body.notedock-bottom #note { top: auto; height: var(--ntH, 50vh); width: auto; max-width: none; left: var(--ptL, 0px); right: var(--ptR, 0px); box-shadow: 0 -1px 0 var(--line), 0 -4px 12px var(--c-0003); }
 .shead { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; font: 14px system-ui, sans-serif; }
 .shead input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--c-fff); color: var(--ink); font: inherit; }
 .shead .stitle { font: 600 18px Georgia, serif; }
@@ -1057,7 +1056,8 @@ body.autohide:not(.simple) #stage { top: 0; }
 body.autohide:not(.simple) #sizer { margin-top: var(--barH, 52px); }
 body.autohide:not(.simple) #bar { transition: transform .2s ease; }
 body.autohide.barhid:not(.simple) #bar { transform: translateY(-100%); }
-body.autohide.barhid:not(.simple) .drawer:not(.full), body.autohide.barhid:not(.simple) #floatTools { top: 8px; }
+body.autohide.barhid:not(.simple) .drawer:not(.full) { top: 8px; }
+body.autohide.barhid:not(.simple) #floatTools { top: 0; padding-top: 16px; }      /* below the strip that brings the bar back */
 #barPeek { display: none; position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 5; }
 body.autohide.barhid:not(.simple) #barPeek { display: block; }
 body.stcompact #study .dhead { padding: 4px 8px; row-gap: 2px; gap: 4px; }
@@ -1072,16 +1072,21 @@ body.docked #stGrip { display: block; }
 body.docked-bottom #stGrip { display: block; top: -5px; bottom: auto; left: 0; right: 0; width: auto; height: 10px; cursor: ns-resize; }
 body.docked-bottom #stGrip::after { top: 3px; left: 50%; width: 40px; height: 4px; margin: 0 0 0 -20px; }
 #study.full #stGrip { display: none !important; }
-#floatTools { position: fixed; top: calc(var(--barH, 52px) + 10px); z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  background: var(--bar); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 10px var(--c-0003); padding: 4px;
-  max-height: calc(100dvh - var(--barH, 52px) - 24px); overflow-y: auto; scrollbar-width: none; }
+/* Docked pen tools: a full-height pane, like Study's. Nothing lies under it: the page, Study and notes stop at its edge. */
+body.ptools { --ptW: 58px; } body.ptools.ptmin { --ptW: 28px; }
+body.ptools.ptleft { --ptL: var(--ptW); } body.ptools.ptright { --ptR: var(--ptW); }
+#floatTools { position: fixed; top: var(--barH, 52px); bottom: 0; width: var(--ptW); box-sizing: border-box; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--bar); padding: 4px 0; overflow: hidden auto; scrollbar-width: none; }
 #floatTools[hidden] { display: none; }
-#floatTools.right { right: 8px; } #floatTools.left { left: 8px; }
-body.docked #floatTools.right { right: calc(var(--stW, min(420px, 100vw)) + 8px); }
+#floatTools.right { right: 0; border-left: 1px solid var(--line); } #floatTools.left { left: 0; border-right: 1px solid var(--line); }
+body.docked #floatTools.right { right: var(--stW, min(420px, 100vw)); }        /* between the page and the panel beside it */
+body.notedock #floatTools.right { right: var(--noteW, min(720px, 100vw)); }
+body.docked.notedock #floatTools.right { right: var(--bothW); }
+body.viewtab #floatTools, body:has(> .drawer.left:not([hidden])) #floatTools.left { visibility: hidden; }        /* Search, Reading or My stuff open on that side; or a full-screen view */
 #floatTools #tools, #floatTools #swatches, #floatTools #widths { flex-direction: column; }
 #floatTools #swatches { margin: 4px 0; gap: 5px; }
 #floatTools .ftmin { min-height: 24px; padding: 0 6px; font-size: 16px; line-height: 1; }
-#floatTools.min #tools > :not(.on):not(#undo) { display: none; }
+#floatTools.min #tools { display: none; }
 .popmenu { position: fixed; z-index: 40; background: var(--c-fff); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px var(--c-0003); padding: 8px 10px; min-width: 200px; }
 .popmenu[hidden] { display: none; }
 .popmenu .fine { margin: 0 0 6px; }
@@ -1311,7 +1316,7 @@ body.docked.notedock:not(.simple) #stage { right: var(--bothW); }
 body.docked.notedock:not(.simple) #note { width: var(--bothW); max-width: none; bottom: var(--bothH, 42vh); }
 body.docked.notedock:not(.simple) #study:not(.full) { width: var(--bothW); top: auto; height: var(--bothH, 42vh); border-top: 2px solid var(--line); }
 body.docked-bottom.notedock-bottom:not(.simple) #stage { bottom: var(--ntH, 50vh); }
-body.docked-bottom.notedock-bottom:not(.simple) #note { width: calc(100vw - var(--bothS, 50vw)); right: auto; }
+body.docked-bottom.notedock-bottom:not(.simple) #note { width: calc(100vw - var(--bothS, 50vw) - var(--ptL, 0px) - var(--ptR, 0px)); right: auto; }
 body.docked-bottom.notedock-bottom:not(.simple) #study:not(.full) { width: var(--bothS, 50vw); left: auto; height: var(--ntH, 50vh); border-left: 1px solid var(--line); }
 /* Drag handles of the note panel (layout.js): #ntGrip = the edge toward the page, #ntSplit = between note and Study */
 .ntgrip { position: absolute; z-index: 3; touch-action: none; display: none; }
@@ -1349,9 +1354,9 @@ body.autohide.barhid:not(.simple) #bar { transform: translateY(calc(-100% - 40px
 #tabMenu small { color: var(--c-666); }
 
 /* A sermon in its own tab fills the screen (Study can still sit beside or below it) */
-#note.tabfull { left: 0; right: 0; width: auto; max-width: none; z-index: 5; box-shadow: none; }
+#note.tabfull { left: var(--ptL, 0px); right: var(--ptR, 0px); width: auto; max-width: none; z-index: 5; box-shadow: none; }
 #note.tabfull #noteBody { padding-left: max(14px, calc((100% - 860px) / 2)); padding-right: max(14px, calc((100% - 860px) / 2)); }
-body.docked #note.tabfull { right: var(--stW, min(420px, 100vw)); }
+body.docked #note.tabfull { right: calc(var(--stW, min(420px, 100vw)) + var(--ptR, 0px)); }
 body.docked-bottom #note.tabfull { bottom: var(--stH, 45vh); }
 #note .dhead [hidden] { display: none; }
 @media (max-width: 599px) { #tabs .tab:not(.on) .tabx { display: none; } #tabs .tab { flex-shrink: 1; } #tabs .tab.on { flex-shrink: .6; } #bar #tabs [data-t] { font-size: 13px; padding-right: 6px; } }

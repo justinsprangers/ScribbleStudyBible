@@ -6,7 +6,7 @@
 //   Gospels    the same event in Matthew, Mark, Luke and John (parallels.js)
 //   Cross-refs OpenBible.info cross-references for the focus verse (texts/xref/), most votes first
 import { $, B, st, esc, on, emit, refName, show, marginHidden } from './core.js';
-import { open, reading, scroller, pageFor, slide, slideTo } from './viewer.js';
+import { open, reading, scroller, pageFor } from './viewer.js';
 import { showNotes, wireRefs } from './footnotes.js';
 import { linkNote, connects, covers, isRefNote } from './noterefs.js';
 import { verseText } from './search.js';
@@ -60,12 +60,12 @@ function dock() {
   $('#stDock').innerHTML = side ? '⬓<span>Bottom</span>' : '◨<span>Side</span>';
   $('#stDock').title = side ? 'Move the panel to the bottom' : 'Move the panel to the right side';
   if (side === cl.contains('docked') && bottom === cl.contains('docked-bottom')) return;
-  const wider = scroller.scrollWidth > scroller.clientWidth + slide.room + 2;      // already zoomed in: leave the sideways spot alone too
+  const wider = scroller.scrollWidth > scroller.clientWidth + 2;      // already zoomed in: leave the sideways spot alone too
   cl.toggle('docked', side); cl.toggle('docked-bottom', bottom);
   emit('studyDock'); emit('resized');
   requestAnimationFrame(() => {
     // Beside the page, the page keeps its size and scrolls sideways: line up the Bible text (not the margin).
-    if (side && !wider) slideTo(st.side === 'right' || marginHidden() ? 0 : Math.max(0, 420 * st.k - 8));
+    if (side && !wider) scroller.scrollLeft = st.side === 'right' || marginHidden() ? 0 : Math.max(0, 420 * st.k - 8);
   });
 }
 // Is the focused verse's number in view?
