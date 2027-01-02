@@ -1,6 +1,6 @@
 // The eraser's circle: shows exactly where the eraser reaches, on a page or in a sticky note, while it touches and
 // while a pen or mouse hovers with the eraser picked. Ink is erased when the circle touches it (ERASE_PX / NOTE_R).
-import { st, on, thumb, penState, hoverButton, penArmed } from './core.js';
+import { st, on, thumb, penState } from './core.js';
 
 export const ERASE_PX = 10.8;                                 // eraser radius on screen, at up to 150% zoom
 export const eraseR = () => ERASE_PX / Math.min(st.k, 1.5);   // the same in page units
@@ -22,7 +22,7 @@ function radiusAt(e) {
 }
 function show(e) {
   const cl = document.body.classList;
-  const erasing = st.tool === 'erase' || (e.pointerType !== 'touch' && thumb.held) || (e.pointerType === 'pen' && (!!(e.buttons & 34) || penState.erasing || hoverButton(e) || (!penState.down && penArmed(e))));
+  const erasing = st.tool === 'erase' || (e.pointerType !== 'touch' && thumb.held) || (e.pointerType === 'pen' && (!!(e.buttons & 34) || penState.erasing || penState.hover));
   const scrolls = e.pointerType === 'touch' && (!e.buttons || !cl.contains('fingerink'));   // this finger scrolls
   const r = erasing && !scrolls && !cl.contains('viewonly') ? radiusAt(e) : 0;
   if (!r) return hide();

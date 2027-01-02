@@ -1,7 +1,7 @@
 // Input on the pages: pen/mouse draws, highlights, erases; fingers scroll, pan and pinch-zoom
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
-import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState, hoverButton, airClick } from './core.js';
+import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState, hoverButton, airClick, ANDROID } from './core.js';
 import { strokeD, bbox, HOLD_MS, pathLength, lineTo, scribbleHits, segDist, scribbleMode, snapSpan, tinyHl, HL_MIN } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
@@ -233,7 +233,7 @@ function scribbleOut(s, page) {
 // still counts for a moment after that (penButton in core.js).
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'pen' || penState.down) return;
-  airClick(e);
+  if (ANDROID) { if (airClick(e)) emit('penDouble'); return; }        // there the button is for double-clicks (core.js)
   penState.hover = hoverButton(e);
   if (penState.hover) penState.at = e.timeStamp;
 }, true);
@@ -245,13 +245,13 @@ addEventListener('pointerout', e => {
 addEventListener('pointerdown', e => {
   if (e.pointerType !== 'pen') return;
   // On Android the button can arrive as a press in the air (no pressure). It isn't a touch, so nothing may draw from it.
-  if (!e.pressure && /Android/.test(navigator.userAgent)) { airClick(e); penState.hover = true; penState.at = e.timeStamp; e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (!e.pressure && ANDROID) { airClick(e); e.preventDefault(); e.stopImmediatePropagation(); return; }
   penState.erasing = penButton(e); penState.down = true;
 }, true);
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => {
   if (e.pointerType !== 'pen') return;
-  if (!penState.down) { airClick(e); penState.hover = false; penState.at = -1e9; return; }      // only the button, let go in the air
-  penState.down = penState.erasing = penState.hover = false; penState.at = -1e9; penState.armed = 0; penState.pressed = -1;
+  if (!penState.down) { if (ANDROID && airClick(e)) emit('penDouble'); penState.hover = false; penState.at = -1e9; return; }      // only the button, let go in the air
+  penState.down = penState.erasing = penState.hover = false; penState.at = -1e9; penState.pressed = -1; penState.clicked = -1e9;
 }, true);
 // The verse number under a tap. A dotted one (footnote) is small for a fingertip, so a finger landing close to it
 // counts too, unless a tap there means something else (looking up a word, placing text or a sticky note).

@@ -122,15 +122,13 @@ t('Pen', 'the side button counts while hovering, and a plain touch still writes'
   Object.assign(penState, was);
   return plain && soon && touching;
 });
-t('Pen', 'a click of the side button in the air makes only the next touch erase', () => {
-  const ev = (type, buttons, pressure, timeStamp, button = type === 'pointerdown' ? 0 : -1) => ({ pointerType: 'pen', type, buttons, pressure, timeStamp, button });
-  const was = { ...penState }, set = () => Object.assign(penState, { hover: false, at: -1e9, down: false, pressed: -1, armed: 0 });
-  const click = (a, b) => { airClick(ev('pointermove', 1, 0, a)); airClick(ev('pointermove', 0, 0, b)); }, down = t => penButton(ev('pointerdown', 1, .3, t));
-  set(); click(100, 250); const next = down(900) && !down(5000);
-  click(1000, 1100); const off = !down(1500);               // a second click calls it off
-  set(); click(100, 1500); const long = !down(1700);        // held long: not a click
+t('Pen', 'a double-click of the side button in the air counts once; single, slow or held clicks never', () => {
+  const ev = (buttons, timeStamp) => ({ pointerType: 'pen', type: 'pointermove', buttons, pressure: 0, timeStamp }), was = { ...penState };
+  const run = (...times) => { Object.assign(penState, { down: false, pressed: -1, clicked: -1e9 }); return times.map(([a, b]) => { airClick(ev(1, a)); return airClick(ev(0, b)) ? 1 : 0; }).join(''); };
+  const ok = run([100, 200]) === '0' && run([100, 200], [500, 600]) === '01' && run([100, 200], [500, 600], [900, 1000], [1200, 1300]) === '0101'
+    && run([100, 200], [1500, 1600]) === '00' && run([100, 1200], [1300, 1400]) === '00';
   Object.assign(penState, was);
-  return next && off && long;
+  return ok;
 });
 
 // ---- Hebrew stress

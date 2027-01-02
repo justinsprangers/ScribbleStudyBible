@@ -7,7 +7,7 @@ A Bible you can write on with a pen (S Pen), with full-text search. It aims to c
 **Status: test version.** The main question is whether the pen feels good enough on the tablet.
 
 ## Using it
-- **Pen draws, finger scrolls.** The ruled column is for margin notes. To erase with the S Pen button, click it while the pen hovers, let go, then draw: that one stroke erases (click again to call it off). Holding it down while touching doesn't work in Android browsers. On a Galaxy tablet, turn off Air command for the button in the S Pen settings; `pencheck.html` shows what your pen sends.
+- **Pen draws, finger scrolls.** The ruled column is for margin notes. To erase with the S Pen button, double-click it while the pen hovers: that switches to the eraser, and another double-click goes back to the tool you had. Holding it down while touching doesn't work in Android browsers. On a Galaxy tablet, turn off Air command for the button in the S Pen settings; `pencheck.html` shows what your pen sends.
 - **Margin side:** Menu → *Margin side* (left or right). *Keep ink inside its column* (on by default) stops the pen at the line between the margin and the text, so switching sides keeps everything lined up. Ink drawn across the line (with the setting off, or before it existed) can look off after switching.
 - **Tools:** ✎ pen, ▮ highlighter (draws under the words; it snaps to a straight line, level when it's close to level, and ⟶ switches it to freehand; on Bible text it also snaps to whole words, which Settings → Writing & touch can turn off), eraser (removes whole strokes; a circle shows where it reaches), T text box, sticky note, colors, three thickness dots (pen and highlighter each remember theirs), ↶ ↷ undo/redo.
 - **Straight lines:** draw, then hold the pen still for about half a second: the stroke snaps to a straight line (level if it's nearly level). Keep moving before you lift to place the end.
@@ -77,6 +77,7 @@ Scribble sets itself up for the device it's on (Settings → *Device & layout* �
 
 - **Tablet** (the main one): every tool. The pen writes, your finger scrolls and pinches.
 - **Phone:** no pen. Your finger highlights; with the straight highlighter, highlights snap to the line and to whole words (Settings → Writing & touch). Scroll with the strip at the side of the page (Settings → *Scroll strip* picks the side) or drag with two fingers. Study, Reading, My Stuff, margin, full screen, Layout and Settings are under **⋯ More**; the tools sit in their own row.
+- **Colors look different in Samsung Internet?** In dark mode that browser can recolor every page its own way. Open its Settings → *Labs* and turn on *Use website dark theme*. Scribble also asks browsers to leave its colors alone, but Samsung Internet may ignore that.
 - **Two tablets, different line widths?** Pens report pressure differently. Settings → *Writing & touch* → *Match my pens*: on the tablet that looks right, tap *Use this pen as the model* and write the line; on the other (same account), tap *Match this pen* and write it again. *Pen thickness* fine-tunes one tablet. New writing only; old ink stays as it is.
 - **Computer:** no pen. Type notes with the **T** text box (pick it, click in the margin). The Study panel opens beside the page (close it and it stays closed).
 

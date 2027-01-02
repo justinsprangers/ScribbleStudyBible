@@ -146,8 +146,9 @@
   --c-712b13: #f5c4b3;
   --c-fbeaf0: #3b1625;
   --c-72243e: #f4c0d1;
-  color-scheme: dark;
+  color-scheme: only dark;
 }
+:root { color-scheme: only light; }   /* "only": these colors are final, a browser's own dark mode shouldn't recolor them */
 :root { --bar: var(--c-f6f3ec); --line: var(--c-ddd6c8); --ink: var(--c-222); --accent: var(--c-8a5a2b); --wj: var(--c-b22222); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--c-e9e5dc); color: var(--ink);

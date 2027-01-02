@@ -32,6 +32,15 @@ export function setTool(t) {
   renderSwatches();
   emit('tool', t);
 }
+// Double-click of the pen's button in the air (ink.js): the eraser, and back to the tool before it.
+const TOOL_NAMES = { pen: 'Pen', hl: 'Highlighter', lasso: 'Lasso', text: 'Text box', note: 'Sticky note' };
+let before = null;
+on('tool', t => { if (t !== 'erase') before = t; });
+on('penDouble', () => {
+  if (st.readOnly || document.body.classList.contains('viewonly')) return;
+  const t = st.tool === 'erase' ? before || 'pen' : 'erase';
+  setTool(t); toast(t === 'erase' ? 'Eraser' : TOOL_NAMES[st.tool]);
+});
 function renderSwatches() {
   const kind = st.tool === 'hl' ? 'hl' : 'pen';
   const box = $('#swatches');
