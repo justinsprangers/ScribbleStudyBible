@@ -1,16 +1,19 @@
 // Sign-in and sync (Firebase Auth + Firestore). Everything still lives on the device first (IndexedDB,
 // store.js) and works offline. When you're signed in, each changed record is copied to Firestore at
 // users/<uid>/docs/<key> as {k, t, v: JSON | del: true, st: server time}, and changes from your other
-// devices come back live. Per record (a chapter page, _marks, a sermon...), the newest change wins.
+// devices come back live. A record changed on two devices before they synced is merged (merge.js): "_syncbase/<uid>/<key>"
+// keeps a short summary of each record as of the last sync, so the merge can tell removed from never there. What both
+// devices changed differently waits in "_ask/<key>" for the user to pick (asks.js, review.js).
 // The Firebase SDK loads from gstatic (pinned version, cached by sw.js) only once you've signed in.
 import { $, toast, ask, emit } from './core.js';
-import { writeHooks, allRecords, idb, rawPut, rawDelete } from './store.js';
+import { writeHooks, allRecords, idb, rawPut, rawDelete, remoteBase, getMeta, putMeta } from './store.js';
 import { reload, pages } from './viewer.js';
 import { loadMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { loadSermons } from './sermons.js';
 import { firebaseConfig } from './firebase-config.js';
-import { mergeRecords } from './merge.js';
+import { merge3, digest } from './merge.js';
+import { ASK, withAsks } from './asks.js';
 
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.0/';
 const SKIP = k => k === '_bnotes' || k.startsWith('_sync') || k.startsWith('_trash/') || k.startsWith('_hw/');   // per device: BibleNotes copy, sync bookmark, trash, handwriting index
@@ -56,12 +59,21 @@ async function started(u) {
   state = JSON.parse(localStorage.getItem('ib.sync.' + u.uid) || 'null');
   const mark = await idb('readonly', s => s.get(MARK(u.uid))).catch(() => null);
   if (!state || !state.mark || state.mark !== mark) await fresh(u);
+  else if (!state.based) await firstBases();
   if (my !== startN) return;
   listen();
   render();
 }
+const BASE = (uid, k = '') => `_syncbase/${uid}/${k}`;
+// The first start with v165: what's here and has nothing waiting to go up is what the cloud had, so remember it as that.
+async function firstBases() {
+  const all = await allRecords(), uid = user.uid;
+  await idb('readwrite', s => { for (const [k, v] of Object.entries(all)) if (!SKIP(k) && !dirty[k] && k in state.known) { const d = digest(k, v); if (d) s.put(d, BASE(uid, k)); } return null; });
+  state.based = true; saveState();
+}
 async function fresh(u) {
-  state = { seen: 0, known: {}, init: false, mark: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+  await idb('readwrite', s => s.delete(IDBKeyRange.bound(BASE(u.uid), BASE(u.uid) + '\uffff')));
+  state = { seen: 0, known: {}, init: false, based: true, mark: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
   await rawPut(MARK(u.uid), state.mark);
   localStorage.setItem('ib.sync.' + u.uid, JSON.stringify(state));
 }
@@ -90,20 +102,11 @@ function listen() {
       const x = d.data(), k = x.k ?? decodeURIComponent(d.id), t = x.t || 0;
       if (x.st) seen = Math.max(seen, x.st.toMillis());
       cloudKeys.add(k);
-      if (SKIP(k) || t <= (state.known[k] ?? -1)) continue;   // already have it (e.g. our own write)
-      const theirs = x.del ? undefined : JSON.parse(x.v);
-      if (dirty[k]) {                                           // changed on both sides since the last sync
-        const mine = await idb('readonly', s => s.get(k));
-        const m = mergeRecords(k, mine, theirs);
-        state.known[k] = t;
-        if (m !== null) { if (m === undefined) await rawDelete(k); else await rawPut(k, m); dirty[k] = Date.now(); changed.push(k); continue; }
-        if (dirty[k] > t) continue;                             // no merge rule: the newer one wins (ours goes up)
-      }
-      if (x.del) await rawDelete(k); else await rawPut(k, theirs);
-      state.known[k] = t;
-      if (dirty[k]) delete dirty[k];
+      if (SKIP(k) || t <= (state.known[k] ?? -1) || t === sending[k]) continue;   // already have it (e.g. our own write)
+      if (!(await incoming(k, t, x.del ? undefined : JSON.parse(x.v)))) continue;
       changed.push(k);
     }
+    await keepNotebooks(changed);
     state.seen = seen;
     if (first) {
       first = false;
@@ -122,6 +125,61 @@ function listen() {
   }, e => { err = e.message; render(); });
 }
 
+// One record from the cloud: put it in place, or merge it with what changed here since the last sync. Reading, merging and
+// writing (with the new base and any question for the user) happen in one database step, so nothing typed meanwhile is lost.
+const sending = {};                              // key -> time of our own upload on its way: its echo isn't news
+const live = new Set(), pics = new Set();       // notebooks that must stay (writing merged into them); pictures another device deleted
+async function incoming(k, t, theirs) {
+  const uid = user.uid, bk = BASE(uid, k);
+  let did = false, asked = false;
+  await idb('readwrite', s => {
+    const read = (key, then) => { const r = s.get(key); r.onsuccess = () => then(r.result); };
+    read(k, mine => read(bk, base => read(ASK + k, ask => {
+      if (t <= (state.known[k] ?? -1) || t === sending[k]) return;                      // came in another way meanwhile
+      const mineT = dirty[k], newer = mineT > t;
+      let v = theirs, up = false;
+      if (mineT) {                                                 // changed on both sides since the last sync
+        const m = merge3(k, base, mine, theirs, newer);
+        if (!m) { if (newer) { state.known[k] = t; return; } }     // no merge rule: the newer one wins (ours goes up)
+        else {
+          v = m.v;
+          up = JSON.stringify(v) !== JSON.stringify(theirs);
+          if (m.asks.length) { s.put(withAsks(ask, k, m.asks, [mineT, t], newer), ASK + k); asked = true; }
+          if (v !== undefined && !k.startsWith('_') && k.includes('/')) live.add(k.split('/')[0]);
+        }
+      }
+      if (k.startsWith('_img/') && v === undefined) pics.add(k); else if (v === undefined) s.delete(k); else s.put(v, k);
+      const d = digest(k, theirs); if (d) s.put(d, bk); else s.delete(bk);
+      if (!remoteBase.has(k)) remoteBase.set(k, { d: digest(k, mine), t });
+      state.known[k] = t;
+      if (up) dirty[k] = Date.now(); else delete dirty[k];
+      did = true;
+    })));
+    return null;
+  });
+  if (asked) { dirty[ASK + k] = Date.now(); saveDirty(); emit('synced', [ASK + k]); }
+  if (pics.size) setTimeout(checkPics, 20000);
+  return did;
+}
+// A notebook deleted on one device while another wrote in it comes back with that writing.
+async function keepNotebooks(keys) {
+  const list = (await getMeta('_notebooks')) || [];
+  state.nbs = { ...state.nbs, ...Object.fromEntries(list.map(n => [n.id, n])) };
+  if (keys.includes('_notebooks')) for (const k of Object.keys(dirty)) if (!k.startsWith('_') && k.includes('/') && await getMeta(k)) live.add(k.split('/')[0]);
+  const lost = [...live].filter(id => !list.some(n => n.id === id));
+  live.clear();
+  if (!lost.length || !list.length) return;
+  await putMeta('_notebooks', [...list, ...lost.map(id => state.nbs[id] || { id, name: 'Recovered notebook', tr: 'bsb' })]);
+  if (!keys.includes('_notebooks')) keys.push('_notebooks');
+}
+// A picture deleted on another device goes here too, unless a page still shows it (it was moved here): then it goes back up.
+async function checkPics() {
+  const list = [...pics]; pics.clear(); if (!list.length) return;
+  const used = new Set(Object.entries(await allRecords()).filter(([k]) => !k.startsWith('_')).flatMap(([, r]) => (r.imgs || []).map(i => '_img/' + i.id)));
+  for (const k of list) if (!used.has(k)) await rawDelete(k); else if (await getMeta(k)) dirty[k] = Date.now();
+  saveDirty(); pushSoon();
+}
+
 // Show what came in: re-read marks / notebooks / sermons, and redraw open chapters (not mid-stroke).
 let down = false;
 addEventListener('pointerdown', () => down = true, true);
@@ -138,7 +196,8 @@ async function refresh(keys) {
   if (keys.includes('_notebooks') || keys.some(k => open.has(k))) reloadWhenIdle();
 }
 function reloadWhenIdle() {
-  if (down || document.querySelector('.lsel')) { setTimeout(reloadWhenIdle, 1500); return; }
+  const typing = document.activeElement && document.activeElement.matches('.tb textarea, #note textarea');
+  if (down || typing || document.querySelector('.lsel')) { setTimeout(reloadWhenIdle, 1500); return; }
   reload();
 }
 
@@ -157,37 +216,38 @@ async function push() {
     const merged = [];
     for (let i = 0; i < keys.length; i += 20) await Promise.all(keys.slice(i, i + 20).map(async k => {
       const t = dirty[k];
-      let val = await idb('readonly', s => s.get(k)), mergedFrom = null;
-      const knownBefore = state.known[k];
-      // Check the cloud copy first: if another device changed it since we last saw it (both were offline),
-      // merge the two instead of overwriting theirs.
+      const val = await idb('readonly', s => s.get(k)), knownBefore = state.known[k];
+      let theirs = null, sent = false;
+      // Check the cloud copy first: if another device changed it since we last saw it (both were offline), take theirs in
+      // and merge here (incoming); the result goes up on the next round.
       await runTransaction(db, async tx => {
         const cur = await tx.get(docRef(k)), c = cur.exists() ? cur.data() : null;
-        let v = val;
-        mergedFrom = null;
-        if (c && (c.t || 0) > (state.known[k] ?? -1) && (c.t || 0) !== t) {
-          const m = mergeRecords(k, val, c.del ? undefined : JSON.parse(c.v));
-          if (m !== null) { v = m; mergedFrom = c.t; }
-          else if ((c.t || 0) > t) { v = c.del ? undefined : JSON.parse(c.v); mergedFrom = c.t; }   // theirs is newer
-        }
-        const data = { k, t: Math.max(t, (mergedFrom || 0) + 1), st: serverTimestamp() };
-        if (v === undefined) data.del = true;
+        theirs = null; sent = false;
+        if (c && (c.t || 0) > (knownBefore ?? -1) && (c.t || 0) !== t) { theirs = c; return; }
+        const data = { k, t: c && c.t !== t ? Math.max(t, (c.t || 0) + 1) : t, st: serverTimestamp() };   // always later than the last one, even if this device's clock is behind
+        if (val === undefined) data.del = true;
         else {
-          data.v = JSON.stringify(v);
+          data.v = JSON.stringify(val);
           if (data.v.length > MAX) throw Object.assign(new Error('too big'), { big: true });
         }
-        tx.set(docRef(k), data);
-        val = v; state.known[k] = data.t;      // before the write lands, so the echo from the cloud is skipped
+        tx.set(docRef(k), data); sent = data.t;
+        sending[k] = data.t;
       }).catch(e => {
-        mergedFrom = null;
-        if (knownBefore === undefined) delete state.known[k]; else state.known[k] = knownBefore;
+        delete sending[k]; theirs = null; sent = false;
         if (!e.big) throw e;
         delete dirty[k]; toast(`${k} is too big to sync (it stays on this device)`);
       });
-      if (mergedFrom !== null) { if (val === undefined) await rawDelete(k); else await rawPut(k, val); merged.push(k); }
+      if (theirs) { delete sending[k]; if (await incoming(k, theirs.t, theirs.del ? undefined : JSON.parse(theirs.v))) merged.push(k); return; }
+      if (sent) {
+        const d = digest(k, val), bk = BASE(user.uid, k);
+        await idb('readwrite', s => { const r = s.get(bk); r.onsuccess = () => {        // unless something newer came in meanwhile
+          if (sent > (state.known[k] ?? -1)) { state.known[k] = sent; if (d) s.put(d, bk); else s.delete(bk); }
+        }; return null; });
+        delete sending[k];
+      }
       if (dirty[k] === t) delete dirty[k];
     }));
-    if (merged.length) refresh(merged);
+    if (merged.length) { await keepNotebooks(merged); refresh(merged); }
     lastSync = Date.now(); err = '';
   } catch (e) { err = e.message; retry = 60000; }
   finally {

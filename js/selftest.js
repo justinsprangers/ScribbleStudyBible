@@ -4,7 +4,8 @@
 import { penState, penButton, hoverButton, PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
-import { mergeRecords } from './merge.js';
+import { merge3, digest, withIds } from './merge.js';
+import { answer } from './asks.js';
 import { hebSyllables } from './hebstress.js';
 import { kjvRows, kjvRowAt } from './wordmatch.js';
 
@@ -57,6 +58,43 @@ t('KJV word study', 'Aramaic words have their numbers and order', async () => {
 // ---- lettered cross-references
 t('Cross-references', 'letters go with their words, strongest reference first, the rest without a letter', () => { const g = groupRefs([[0, 1, [2]], [3, 4, [0, 1]]], [['a', 9], ['b', 5], ['c', 3], ['d', 1]], 'He stayed there: “Out of Egypt.”'); return g.length === 3 && g[0].l === 'b' && g[0].phrase === 'Out of …' && g[1].l === 'a' && g[2].l === '' && eq(g[2].refs, [3]); });
 t('Cross-references', 'a phrase is found again in another translation, or left out', () => { const A = 'and was there: “Out of Egypt I called my son.”'.split(' '), W = 'This was to fulfill: “Out of Egypt I have called my son.”'.split(' '); return findPhrase(W, A, 3, 5) === 4 && findPhrase(A, A, 3, 5) === 3 && findPhrase(['Nothing', 'here'], A, 3, 5) === -1; });
+
+// Two devices that had the same page, each with its own change since.
+const pg = (strokes = [], notes = [], texts = []) => ({ v: 2, strokes, texts, notes, updated: 1 });
+const sync3 = (base, a, b, newer = true, key = 'JHN.3') => merge3(key, digest(key, JSON.parse(JSON.stringify(base))), a, JSON.parse(JSON.stringify(b)), newer);
+const moved = (s, d) => ({ ...s, p: s.p.map((v, i) => i % 3 === 2 ? v : v + d), bb: s.bb.map(v => v + d) });
+const nt = (t, o = {}) => ({ id: 'n1', x: 10, y: 10, z: 'm', a: { v: '2', y: 5 }, t, s: [], h: 400, ...o });
+t('Sync merge', 'removed on one device, untouched on the other: stays removed', () => {
+  const r = sync3(pg([A, Bs], [nt('x')], [{ x: 1, y: 2, w: 9, t: 'hi' }]), pg([A]), pg([A, Bs, C], [nt('x')], [{ x: 1, y: 2, w: 9, t: 'hi' }]));
+  return r.v.strokes.length === 2 && !r.v.notes.length && !r.v.texts.length && !r.asks.length;
+});
+t('Sync merge', 'moved or recolored on one device: one copy, the changed one, both ways round', () => [moved(A, 50), { ...A, c: '#f00' }].every(n =>
+  [sync3(pg([A]), pg([n]), pg([A, C])), sync3(pg([A]), pg([A, C]), pg([n]))].every(r => r.v.strokes.length === 2 && r.v.strokes.some(s => eq(s.p, n.p) && s.c === n.c) && !r.asks.length)));
+t('Sync merge', 'the same ink moved on both: the newer is used and you are asked', () => {
+  const a = moved(A, 50), b = moved(A, 90), r = sync3(pg([A, C]), pg([a, C]), pg([b, C]), false), q = r.asks[0];
+  const pick = p => answer(r.v, q, p, 'z').rec.strokes.map(s => s.p[0]).sort().join(), xs = (...l) => l.map(s => s.p[0]).sort().join();
+  return r.v.strokes.length === 2 && r.asks.length === 1 && pick('shown') === xs(b, C) && pick('other') === xs(a, C) && pick('both') === xs(a, b, C);
+});
+t('Sync merge', 'a note edited on one device: that edit; on both: you are asked', () => {
+  const one = sync3(pg([], [nt('old')]), pg([], [nt('old')]), pg([], [nt('new')])), two = sync3(pg([], [nt('old')]), pg([], [nt('mine')]), pg([], [nt('theirs')]));
+  return one.v.notes[0].t === 'new' && !one.asks.length && two.v.notes[0].t === 'mine' && two.asks[0].other.t === 'theirs' && answer(two.v, two.asks[0], 'both', 'z').rec.notes.length === 2;
+});
+t('Sync merge', 'a note moved on one and edited on the other: both changes, nothing to ask', () => {
+  const r = sync3(pg([], [nt('old')]), pg([], [nt('old', { x: 99 })]), pg([], [nt('new')])); return r.v.notes[0].x === 99 && r.v.notes[0].t === 'new' && !r.asks.length;
+});
+t('Sync merge', 'deleted on one, edited on the other: the edited one stays', () => sync3(pg([], [nt('old')]), pg(), pg([], [nt('new')])).v.notes[0].t === 'new' && sync3(pg([], [nt('old')]), undefined, pg([], [nt('old')])).v === undefined);
+t('Sync merge', 'text boxes without an id get the same one on every device', () => { const x = { x: 5, y: 6, w: 80, t: 'a' }; return withIds([x, x])[0].id === withIds([{ ...x }])[0].id && withIds([x, x])[1].id !== withIds([x, x])[0].id; });
+t('Sync merge', 'removed bookmarks, tags and notebooks stay removed', () => {
+  const k = { ribbons: [], colors: {} }, b1 = { b: 1, c: 1, v: 1 }, b2 = { b: 2, c: 1, v: 1 };
+  return sync3({ ...k, bookmarks: [b1] }, { ...k, bookmarks: [] }, { ...k, bookmarks: [b1, b2] }, true, '_marks').v.bookmarks.length === 1
+    && eq(sync3({ 'JHN.3.16': ['a', 'b'] }, { 'JHN.3.16': ['a'] }, { 'JHN.3.16': ['a', 'b', 'c'] }, true, '_tags').v, { 'JHN.3.16': ['a', 'c'] })
+    && sync3([{ id: 'main' }, { id: 'x', used: 1 }], [{ id: 'main' }], [{ id: 'main' }, { id: 'x', used: 5 }], true, '_notebooks').v.length === 1;
+});
+t('Sync merge', 'a sermon edited in two places merges; the same part on both asks', () => {
+  const s = (o = {}) => ({ id: 's', title: 'T', text: 'o', t: 'n', s: [], h: 9, updated: 1, ...o }), K = '_sermon/s';
+  const r = sync3(s(), s({ title: 'A' }), s({ t: 'B' }), true, K), q = sync3(s(), s({ t: 'A' }), s({ t: 'B' }), false, K);
+  return r.v.title === 'A' && r.v.t === 'B' && !r.asks.length && q.v.t === 'B' && q.asks[0].other.t === 'A';
+});
 
 // ---- pen button
 t('Pen', 'the side button counts while hovering, and a plain touch still writes', () => {
@@ -134,6 +172,7 @@ t('Eraser', 'distance to a segment', () => Math.abs(segDist(5, 5, 0, 0, 10, 0) -
 t('Eraser', 'path length', () => Math.abs(pathLength(pts([[0, 0], [3, 4], [3, 10]])) - 11) < 1e-9);
 
 // ---- sync merge
+const mergeRecords = (k, a, b) => { const r = merge3(k, null, a, b); return r && r.v; };   // without a base: a first sign-in
 const A = stroke(line(400, 100, 600, 100)), Bs = stroke(line(400, 200, 600, 200)), C = stroke(line(400, 300, 600, 300));
 t('Sync merge', 'a chapter edited on two devices keeps both sets of ink', () => {
   const m = mergeRecords('JHN.3', { v: 2, strokes: [A, Bs], texts: [], notes: [], updated: 5 }, { v: 2, strokes: [A, C], texts: [], notes: [], updated: 9 });
@@ -191,7 +230,7 @@ const asyncTests = [
     return eq(rows, [{ a: 'x, "y"\nz', b: '2' }]) && r('Psalms:23:1', 'PSA', 22, 1) && r('Song of Songs:2:15', 'SNG', 1, 15) && r('Jude 21', 'JUD', 0, 21) && r('2 John 6', '2JN', 0, 6) && parseRef('Genesis:220') === null;
   }],
   ['Commentary', 'favorites sync: the newest list wins, and older data without one is fine', async () => {
-    const { mergeRecords } = await import('./merge.js'), m = (a, b) => (mergeRecords('_marks', { bookmarks: [], ribbons: [], colors: {}, ...a }, { bookmarks: [], ribbons: [], colors: {}, ...b }).commFavs || {}).ids;
+    const m = (a, b) => (mergeRecords('_marks', { bookmarks: [], ribbons: [], colors: {}, ...a }, { bookmarks: [], ribbons: [], colors: {}, ...b }).commFavs || {}).ids;
     const o = { commFavs: { ids: ['tyndale'], at: 1 } }, n = { commFavs: { ids: [], at: 2 } };
     return m(o, n).length === 0 && m(n, o).length === 0 && m(o, {})[0] === 'tyndale' && m({}, o)[0] === 'tyndale' && m({}, {}) === undefined;
   }],
@@ -205,7 +244,7 @@ const asyncTests = [
     return m('For God so loved the world', 'love') === 'loved' && m('He is loving to all', 'loved') === 'loving' && m('a glove of leather', 'love') === undefined && m('He went to them', 'he') === undefined && m('the LORD’s people', 'people') === 'people' && markLike('a <b', 'x') === 'a &lt;b';
   }],
   ['Translations', 'hidden ones sync (newest wins), leave the lists, and can be kept where in use', async () => {
-    const { mergeRecords } = await import('./merge.js'), { marks } = await import('./marks.js'), T = await import('./translations.js'), was = marks.trHide;
+    const { marks } = await import('./marks.js'), T = await import('./translations.js'), was = marks.trHide;
     const m = (a, b) => (mergeRecords('_marks', { bookmarks: [], ribbons: [], colors: {}, ...a }, { bookmarks: [], ribbons: [], colors: {}, ...b }).trHide || {}).ids, o = { trHide: { ids: ['ylt'], at: 1 } }, n = { trHide: { ids: [], at: 2 } };
     marks.trHide = { ids: ['bsb', 'ylt', 'gnv'], at: 1 };
     const ids = T.shownTranslations('gnv').map(t => t.id); marks.trHide = was;

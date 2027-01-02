@@ -6,7 +6,9 @@ import { B, PAGE_W, st, r1, f1, inkKey, refName, offX, zoneOf, emit, els, esc } 
 import { chapterVerses, trById, isRtl, langOf, loadBook } from './translations.js';
 import { viaHtml, keptNote } from './apibible.js';
 import { makePath, segDist, bbox, hlReach } from './geometry.js';
-import { loadRecord, saveRecord } from './store.js';
+import { loadRecord, saveRecord, remoteBase } from './store.js';
+import { withIds } from './merge.js';
+import { guarded } from './asks.js';
 import { addTextEl, placeText, plainText } from './textboxes.js';
 import { addNoteEl, placeNote, plainNote, ICON } from './notes.js';
 import { marksIn } from './marks.js';
@@ -69,9 +71,10 @@ export class ChapterPage {
 
   async load() {
     if (this.tr !== 'bsb') await this.loadText();
+    if (!this.ro) remoteBase.delete(this.key);
     const rec = this.ro ? null : await loadRecord(this.key);   // "Just read": no notebook, no ink
     this.strokes = rec ? rec.strokes || [] : [];
-    this.texts = rec ? rec.texts || [] : [];
+    this.texts = rec ? withIds(rec.texts) : [];
     this.notes = rec ? rec.notes || [] : [];
     this.extra = rec ? rec.extra || 0 : 0;
     this.imgs = rec ? rec.imgs || [] : [];
@@ -305,7 +308,11 @@ export class ChapterPage {
       if (needsWords(s)) { words ||= this.pageWords(); if (words.length) s.q = this.wordsUnder(s, words); }
     }
     this.dirty = false;
-    await saveRecord(this.key, this.strokes, this.texts.filter(t => t.t.trim()).map(plainText), this.notes.map(plainNote), this.extra, this.imgs.map(({ id, x, y, w, h, z, a, ink }) => ({ id, x, y, w, h, z, a, ...(ink ? { ink } : {}) })));
+    const r = (await guarded(this.key, {
+      strokes: this.strokes, texts: this.texts.filter(t => t.t.trim()).map(plainText), notes: this.notes.map(plainNote), extra: this.extra,
+      imgs: this.imgs.map(({ id, x, y, w, h, z, a, ink }) => ({ id, x, y, w, h, z, a, ...(ink ? { ink } : {}) })),
+    })) || {};
+    await saveRecord(this.key, r.strokes || [], r.texts || [], r.notes || [], r.extra || 0, r.imgs || []);
   }
   // Ruled writing space below the chapter, and the buttons to add or remove a page of it.
   drawExtra() {

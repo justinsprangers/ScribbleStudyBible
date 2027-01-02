@@ -2,7 +2,8 @@
 // church, passages, typed text and handwriting (the sticky-note panel, made wide). Stored in IndexedDB as
 // "_sermon/<id>", so backups and sync include them. Older sermons come in once through Import… (a .json file).
 import { $, B, st, esc, on, emit, show, toast, ask, offX } from './core.js';
-import { getPrefix, putMeta, getMeta, deleteKeys } from './store.js';
+import { getPrefix, putMeta, getMeta, deleteKeys, remoteBase } from './store.js';
+import { guarded } from './asks.js';
 import { openNote, openNoteId, closeNote, refreshNote } from './notes.js';
 import { markSources } from './marks.js';
 import { findBook } from './search.js';
@@ -74,6 +75,7 @@ export async function loadSermons() {
   // unless there are edits here still to be saved.
   const live = sermons.find(s => s.id === openNoteId()), rec = live && recs.find(s => s.id === live.id);
   const mine = live && (pending === live || (!rec && !live.updated));      // unsaved edits, or new and never saved
+  for (const k of [...remoteBase.keys()]) if (k.startsWith('_sermon/') && !(mine && k === '_sermon/' + live.id)) remoteBase.delete(k);   // read fresh here
   sermons.length = 0;
   for (const s of recs) if (s !== rec) sermons.push(s);
   if (live && (rec || mine)) sermons.push(live);
@@ -94,9 +96,11 @@ function saveSoon(s) { pending = s; clearTimeout(saveT); saveT = setTimeout(() =
 async function saveNow(s) {
   clearTimeout(saveT); saveT = 0;
   if (!sermons.includes(s)) return;
-  const rec = plain(s), t = s.updated = rec.updated;
-  await putMeta('_sermon/' + s.id, rec);
+  const key = '_sermon/' + s.id, rec = plain(s), t = s.updated = rec.updated, synced = remoteBase.has(key);
+  const out = await guarded(key, rec);                              // another device changed it meanwhile: both kept
+  if (out) await putMeta(key, out);
   if (pending === s && s.updated === t && !saveT) pending = null;
+  if (synced && !pending) { remoteBase.delete(key); await loadSermons(); }
 }
 
 // Tabs (tabs.js fills these in; it imports this module): has(id), show(s) -> true if a tab holds it, add(s).

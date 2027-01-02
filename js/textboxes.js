@@ -1,16 +1,16 @@
 // Typed text boxes on a page (T tool). Times New Roman, small by default.
-// A text box: {x, y, w, s (font px), c (color), t (text), a (verse anchor), z (column)}.
+// A text box: {id, x, y, w, s (font px), c (color), t (text), a (verse anchor), z (column)}.
 import { st, PAGE_W, ZONE, r1, offX, zoneAtScreen, zoneAt, zoneOf, inkColor } from './core.js';
 
 const boxEls = new WeakMap();
-export const plainText = t => ({ x: t.x, y: t.y, w: t.w, s: t.s, c: t.c, t: t.t, a: t.a, z: t.z });
+export const plainText = t => ({ ...(t.id ? { id: t.id } : {}), x: t.x, y: t.y, w: t.w, s: t.s, c: t.c, t: t.t, a: t.a, z: t.z });
 
 export function textTap(page, x, y) {
   const a = document.activeElement;
   if (a && a.closest && a.closest('.tb')) { a.blur(); return; }   // first tap just finishes editing
   const z = zoneAt(page, x, y), lim = st.contain ? ZONE[z] : [0, PAGE_W];
   const cx = Math.min(Math.max(x - offX(z), lim[0]), lim[1] - 80);
-  const t = { z, x: r1(cx), y: r1(y - st.tsize * 0.7), w: r1(Math.min(280, lim[1] - cx)), s: st.tsize, c: st.color.pen, t: '' };
+  const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), z, x: r1(cx), y: r1(y - st.tsize * 0.7), w: r1(Math.min(280, lim[1] - cx)), s: st.tsize, c: st.color.pen, t: '' };
   t.a = page.anchorAt(t.y + 10);
   page.texts.push(t);
   const el = addTextEl(page, t);

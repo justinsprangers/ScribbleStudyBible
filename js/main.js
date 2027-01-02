@@ -27,6 +27,7 @@
 //   notebooks.js translation switcher: each notebook = a translation + its own notes
 //   reading.js   reading plans, daily reading log, streak, progress, auto check-off
 //   sync.js      Google sign-in + Firebase sync across devices (firebase-config.js)
+//   merge.js     combining what two devices changed (pure); asks.js + review.js: the "which one do you want to keep?" window
 //   ui.js        toolbar, menu, picker, keys, backup
 //   layout.js    screen layout options (Settings → Device & layout, top bar Layout menu)
 //   presets.js   starting layouts with drawings (Settings → Device & layout)
@@ -45,6 +46,7 @@ import { loadNotebooks } from './notebooks.js';
 import './sermons.js';
 import './mystuff.js';
 import './sync.js';
+import './review.js';
 import { startTarget } from './reading.js';
 import './print.js';
 import './backup.js';

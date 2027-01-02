@@ -130,7 +130,7 @@ service cloud.firestore {
 }
 ```
 
-- Each record (a chapter's ink, `_marks`, `_notebooks`, a sermon) is one document at `users/<uid>/docs/<key>`. The newest change to a record wins. The API.Bible key doesn't sync.
+- Each record (a chapter's ink, `_marks`, `_notebooks`, a sermon) is one document at `users/<uid>/docs/<key>`. A record changed on two devices before they synced is merged item by item; if both changed the same item, the app asks which to keep (⇄ in the top bar). Reading plans and other settings: the newest change wins. The API.Bible key doesn't sync.
 - Sign-in: Firebase console → Authentication → Sign-in method → Google. The site's domain must be listed under Authentication → Settings → **Authorized domains** (`localhost` is there by default).
 - Free limits (not re-checked; confirm at firebase.google.com/pricing): 1 GiB stored, 50k reads and 20k writes a day. One person's notes are far below this.
 

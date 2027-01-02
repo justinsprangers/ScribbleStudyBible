@@ -373,7 +373,7 @@ async function renderNotes() {
 async function renderTrash() {
   const items = await trashList(), ago = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'today' : d < 2 ? 'yesterday' : d + ' days ago'; };
   if (tab !== 'trash') return;
-  list.innerHTML = '<p class="fine">Deleted notebooks, sermons, sticky notes and reading plans stay here for 30 days. The trash is kept on this device only.</p>' +
+  list.innerHTML = '<p class="fine">Deleted notebooks, sermons, sticky notes and reading plans, and versions you didn\'t keep, stay here for 30 days. The trash is kept on this device only.</p>' +
     (items.length ? items.map(t => `<div class="srow"><span><b>${esc(t.label)}</b><br><span class="fine">Deleted ${ago(t.at)} · ${30 - Math.floor((Date.now() - t.at) / 864e5)} days left</span></span><button class="mini" data-rest="${t.id}">Restore</button></div>`).join('') +
       '<button class="add" id="emptyTrash">Empty trash now</button>'
       : '<p class="fine">The trash is empty.</p>');

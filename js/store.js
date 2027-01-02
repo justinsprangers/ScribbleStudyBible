@@ -52,6 +52,10 @@ const wrote = keys => { for (const h of writeHooks) h(keys); };
 export const rawPut = (key, val) => idb('readwrite', s => s.put(val, key));
 export const rawDelete = key => idb('readwrite', s => s.delete(key));
 
+// Records that sync changed while a page or sermon may be open with an older copy: key -> {d: what that copy was based on
+// (merge.js digest), t}. Saving the open copy then merges instead of overwriting (asks.js guarded).
+export const remoteBase = new Map();
+
 export const loadRecord = key => idb('readonly', s => s.get(key)).then(migrate);
 export const saveRecord = (key, strokes, texts, notes = [], extra = 0, imgs = []) => idb('readwrite', s => (strokes.length || texts.length || notes.length || extra || imgs.length)
   ? s.put({ v: LAYOUT, updated: Date.now(), strokes, texts, notes, ...(extra ? { extra } : {}), ...(imgs.length ? { imgs } : {}) }, key)
@@ -61,11 +65,13 @@ export const saveRecord = (key, strokes, texts, notes = [], extra = 0, imgs = []
 export const getMeta = key => idb('readonly', s => s.get(key));
 export const putMeta = (key, val) => idb('readwrite', s => s.put(val, key)).then(r => (wrote([key]), r));
 
+// Without sync's own bookkeeping: summaries of the last sync and versions waiting for an answer hold chapter-like data
+// under keys that end like a chapter's, so search, tags, My Stuff and backups must not see them.
 export async function allRecords() {
   const all = {};
   await idb('readonly', s => {
     const r = s.openCursor();
-    r.onsuccess = () => { const c = r.result; if (c) { all[c.key] = c.value; c.continue(); } };
+    r.onsuccess = () => { const c = r.result; if (c) { if (!/^_(syncbase|ask)\//.test(c.key)) all[c.key] = c.value; c.continue(); } };
     return null;
   });
   return all;

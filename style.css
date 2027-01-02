@@ -1421,3 +1421,17 @@ body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
 .psk .pp { fill: var(--c-fffdf8); } .psk .pm { fill: var(--c-fbf6ea); } .psk .pb, .psk .ps { fill: var(--bar); } .psk .pf { fill: var(--line); } .psk .pl { fill: var(--line); }
 .psk .pt { fill: var(--c-666); opacity: .55; } .psk .pi { fill: var(--c-666); } .psk .pa { fill: var(--accent); } .psk .ph { fill: var(--c-b8932b); opacity: .55; }
 .psk .pe { fill: none; stroke: var(--c-666); stroke-width: 1.5; } .psk .pw { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; }
+
+/* Changed on two devices: the top bar button and the window to pick (review.js) */
+#askPill { font: 700 12px system-ui, sans-serif; padding: 6px 10px; border: 0; border-radius: 999px; background: var(--accent); color: var(--c-fff); cursor: pointer; flex: none; }
+#askPill[hidden] { display: none; }
+#rvBody { padding: 12px 16px 16px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+#rvBody > p { margin: 0 0 10px; }
+.rvtwo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.rvcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rvwho { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.rvbox { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 8px; max-height: 38vh; overflow: auto; touch-action: pan-y; }
+.rvbox svg, .rvbox img { display: block; width: 100%; height: auto; max-height: 30vh; }
+.rvtext { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rvcard .main { border: 0; border-radius: 8px; padding: 10px; min-height: 44px; font-weight: 600; background: var(--accent); color: var(--c-fff); cursor: pointer; }
+@media (max-width: 560px) { .rvtwo { grid-template-columns: 1fr; } .rvbox { max-height: 24vh; } .rvbox svg, .rvbox img { max-height: 18vh; } }

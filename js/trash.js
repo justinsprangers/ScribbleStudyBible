@@ -1,7 +1,7 @@
 // Trash: deleted notebooks, sermons, sticky notes and reading plans are kept for 30 days and can be restored
 // (My Stuff → Trash). Each item is one IndexedDB record "_trash/<id>" = {id, kind, label, at, recs, extra}:
 // recs = the records to put back ({key: value}), extra = what else restoring needs (the notebook entry, the
-// note and its chapter key, the plan). The trash stays on this device: sync skips "_trash" keys (deleting
+// note and its chapter key, the plan). kind 'part' = ink, a note etc. you didn't keep when two devices disagreed. The trash stays on this device: sync skips "_trash" keys (deleting
 // still syncs; restoring writes the records again, and those sync back to your other devices).
 // Restore code loads its modules on demand so this file can be imported anywhere without import cycles.
 import { emit } from './core.js';
@@ -39,6 +39,13 @@ export async function restore(id) {
       const rec = (await loadRecord(key)) || { strokes: [], texts: [], notes: [] };
       await saveRecord(key, rec.strokes || [], rec.texts || [], [...(rec.notes || []), note]);
     }
+  } else if (t.kind === 'part') {                                 // a version not kept (review.js): added back beside what's there
+    const { key, part } = t.extra, V = await import('./viewer.js'), r = (await V.saveAll(), await loadRecord(key)) || {}, add = (l, n = 0) => {
+      const have = new Set((r[l] || []).map(x => x.id));
+      return (r[l] || []).concat((part[l] || []).map(x => have.has(x.id) ? { ...x, id: id + n++ } : x));
+    };
+    await saveRecord(key, (r.strokes || []).concat(part.strokes || []), add('texts'), add('notes'), r.extra || 0, add('imgs'));
+    if (V.pages.some(p => p.key === key)) await V.reload();
   } else {
     if (Object.keys(t.recs).length) await putRecords(t.recs);
     if (t.kind === 'notebook') {
