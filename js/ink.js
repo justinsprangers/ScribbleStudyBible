@@ -2,7 +2,7 @@
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
 import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState } from './core.js';
-import { strokeD, bbox, HOLD_MS, pathLength, lineTo, scribbleHits, segDist, scribbleMode, snapSpan, tinyHl } from './geometry.js';
+import { strokeD, bbox, HOLD_MS, pathLength, lineTo, scribbleHits, segDist, scribbleMode, snapSpan, tinyHl, HL_MIN } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
 import { lassoDown, lassoMove, lassoEnd, lassoResume } from './lasso.js';
@@ -26,6 +26,7 @@ on('unload', p => {
 });
 on('undoPush', op => { undoStack.push(op); redoStack.length = 0; });
 
+const SLACK = 5;                         // word snap: a pen may stray this far (about half a letter) into the next word
 scroller.addEventListener('pointerdown', e => {
   if (e.target.closest('.tb, .sticky, .lsel, .smark')) return;            // text boxes and sticky notes handle themselves
   if (st.readOnly || viewOnly()) { if (e.pointerType === 'touch') fingerDown(e); return; }   // "Just read" or the phone's View button: no marking
@@ -64,13 +65,15 @@ scroller.addEventListener('pointerdown', e => {
   cur = { t, z, c: st.color[t], w: under ? 7 : t === 'hl' ? st.hlWidth : penWidth(), p: [r1(clampX(x - offX(z), z)), r1(snapY ?? y), r2(pressureOf(e))] };
   if (t === 'hl') cur.f = 2;                               // color reaches a little past the pen (hlReach)
   if (snapY != null) cur.snapY = snapY;
-  // Phone: the highlight's ends snap to whole words (Settings #hlWords), as a fingertip easily cuts a word.
-  if (snapY != null && document.body.classList.contains('simple') && localStorage.getItem('ib.hlWords') !== '0') {
+  // The highlight's ends snap to whole words (Settings #hlWords), so neither a fingertip nor a pen cuts a word.
+  if (snapY != null && localStorage.getItem('ib.hlWords') !== '0') {
     const lineY = page.lineMidAt(y), dx = offX('t');
     cur._words = lineY == null ? [] : page.wordEdgesAt(lineY).map(([a, b]) => [a - dx, b - dx]);
     cur._x0 = cur.p[0];
+    cur._slack = e.pointerType === 'touch' ? 0 : SLACK;
     if (cur._words.length) cur.f = 1;                      // ends exactly on the word edges
     if (cur._words.length) cur.p[0] = r1(snapSpan(cur._words, cur._x0, cur._x0)[0]);
+    if (cur._slack) cur._far = 0;                          // how far a pen or mouse moved: a tap isn't a highlight
   }
   if (e.pointerType === 'touch') { cur._tid = e.pointerId; cur._tf = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
   cur._page = page; page.busy = true;
@@ -108,8 +111,9 @@ scroller.addEventListener('pointermove', e => {
   if (cur._tf && e.pointerId === cur._tid) { cur._tf.x = e.clientX; cur._tf.y = e.clientY; }
   if ((cur.t === 'hl' && st.hlStraight) || cur.straight) {   // straight: start point -> current point
     const [sx, sy] = page.toPage(e);
-    if (cur._words && cur._words.length) {                  // phone word snap: both ends on word edges
-      const [a, b] = snapSpan(cur._words, cur._x0, clampX(sx - offX(cur.z), cur.z));
+    if (cur._words && cur._words.length) {                  // word snap: both ends on word edges
+      const x = clampX(sx - offX(cur.z), cur.z), [a, b] = snapSpan(cur._words, cur._x0, x, cur._slack);
+      if (cur._far != null) cur._far = Math.max(cur._far, Math.abs(x - cur._x0));
       cur.p[0] = r1(a);
       cur.p = lineTo(cur.p, b, cur.snapY, 0.21);
       if (!liveRq) liveRq = requestAnimationFrame(drawLive);
@@ -192,7 +196,7 @@ function endPointer(e) {
         return emit('verseTap', { b: page.b, c: page.c, v: vt.v });
       }
     }
-    if (tinyHl(s)) { els.get(s).remove(); cur = null; return; }   // a tap or slip, not a highlight
+    if (tinyHl(s) || s._far < HL_MIN) { els.get(s).remove(); cur = null; return; }   // a tap or slip, not a highlight
     drawLive();
     if (s.t === 'pen' && !s.straight && scribbleMode() !== 'off' && scribbleOut(s, page)) { cur = null; return; }
     commitStroke(s, page);
@@ -200,7 +204,7 @@ function endPointer(e) {
   cur = null;
 }
 function commitStroke(s, page = s._page) {
-  delete s._page; delete s._tap; delete s.straight; delete s._pred; delete s.snapY; delete s._hold; delete s._words; delete s._x0; delete s._tid; delete s._tf;
+  delete s._page; delete s._tap; delete s.straight; delete s._pred; delete s.snapY; delete s._hold; delete s._words; delete s._x0; delete s._slack; delete s._far; delete s._tid; delete s._tf;
   page.busy = false;
   els.get(s).setAttribute('d', strokeD(s));
   s.bb = bbox(s.p);

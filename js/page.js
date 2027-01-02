@@ -182,7 +182,7 @@ export class ChapterPage {
     return best;
   }
   // Left and right edges (page units) of each word on the text line whose middle is y (from lineMidAt), for
-  // the phone's word snap. Verse numbers and footnote marks (sup) aren't words.
+  // the highlighter's word snap. Verse numbers and footnote marks (sup) aren't words.
   wordEdgesAt(y) {
     const top = this.el.getBoundingClientRect().top, left = this.el.getBoundingClientRect().left, k = st.k, lh = this.lineH || 30;
     const out = [], rg = document.createRange();

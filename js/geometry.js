@@ -63,7 +63,7 @@ export function hlD(p, reach = 0) {
   return `M${f1(P[0][0])} ${f1(P[0][1])}` + curve(P);
 }
 // Highlighter ends (s.f): none = square caps, half the width past the pen (before v126); 1 = exactly at the pen
-// (v126-v132, and phone highlights snapped to words); 2 = a quarter of the width past it (v133+).
+// (v126-v132, and highlights snapped to words); 2 = a quarter of the width past it (v133+).
 export const hlReach = s => s.f === 2 ? s.w / 4 : 0;
 export const strokeD = s => s.t === 'hl' ? hlD(s.p, hlReach(s)) : penD(s.p, s.w);
 
@@ -92,13 +92,19 @@ export function pathLength(p) {
   return L;
 }
 // A 2-point line from the stroke's start to (x, y); snaps level when nearly horizontal.
-// Word snap (phone highlights): edges = [[x0, x1], …] of the words on the line; a = where the stroke started,
+// Word snap (highlights): edges = [[x0, x1], …] of the words on the line; a = where the stroke started,
 // b = where it is now. Returns [start, end] moved out to the edges of the words nearest a and b, in the
 // stroke's direction (left to right: start of a's word to end of b's word; right to left the other way round).
-export function snapSpan(edges, a, b) {
+// slack: an end less than this far into a word doesn't take that word in (a precise pen just overshot).
+export function snapSpan(edges, a, b, slack = 0) {
   if (!edges.length) return [a, b];
   const near = x => { let best = edges[0], bd = Infinity; for (const e of edges) { const d = x < e[0] ? e[0] - x : x > e[1] ? x - e[1] : 0; if (d < bd) { bd = d; best = e; } } return best; };
-  const ea = near(a), eb = near(b);
+  let ea = near(a), eb = near(b);
+  if (slack && ea !== eb) {
+    const [l, r] = b >= a ? [a, b] : [b, a], over = e => Math.min(e[1], r) - Math.max(e[0], l) < Math.min(slack, (e[1] - e[0]) / 2);
+    const on = edges.filter(e => e[1] > l && e[0] < r && !over(e)).sort((p, q) => p[0] - q[0]);
+    if (on.length) [ea, eb] = b >= a ? [on[0], on[on.length - 1]] : [on[on.length - 1], on[0]];
+  }
   return b >= a ? [ea[0], eb[1]] : [ea[1], eb[0]];
 }
 

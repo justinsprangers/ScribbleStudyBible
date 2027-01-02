@@ -57,7 +57,7 @@ t('KJV word study', 'Aramaic words have their numbers and order', async () => {
 t('Cross-references', 'letters go with their words, strongest reference first, the rest without a letter', () => { const g = groupRefs([[0, 1, [2]], [3, 4, [0, 1]]], [['a', 9], ['b', 5], ['c', 3], ['d', 1]], 'He stayed there: “Out of Egypt.”'); return g.length === 3 && g[0].l === 'b' && g[0].phrase === 'Out of …' && g[1].l === 'a' && g[2].l === '' && eq(g[2].refs, [3]); });
 t('Cross-references', 'a phrase is found again in another translation, or left out', () => { const A = 'and was there: “Out of Egypt I called my son.”'.split(' '), W = 'This was to fulfill: “Out of Egypt I have called my son.”'.split(' '); return findPhrase(W, A, 3, 5) === 4 && findPhrase(A, A, 3, 5) === 3 && findPhrase(['Nothing', 'here'], A, 3, 5) === -1; });
 
-// ---- device modes and the phone's word snap
+// ---- device modes and the highlighter's word snap
 t('Device', 'mouse = computer, small touch screen = phone (also sideways), big touch screen = tablet', () => pickDevice({ short: 900, fine: true, hover: true }) === 'computer' && pickDevice({ short: 390, fine: false, hover: false }) === 'phone' && pickDevice({ short: 800, fine: false, hover: false }) === 'tablet' && pickDevice({ short: 1200, fine: true, hover: false }) === 'tablet');
 t('Device', 'simpler start: only where nothing is saved yet; phones start in View, computers with Study closed', () => {
   const at = (o, d) => simpleStart(k => o[k] ?? null, d), ph = at({}, 'phone'), pc = at({}, 'computer'), tb = at({}, 'tablet');
@@ -65,6 +65,7 @@ t('Device', 'simpler start: only where nothing is saved yet; phones start in Vie
 });
 const WORDS = [[100, 140], [150, 200], [210, 260], [270, 300]];
 t('Highlighters', 'phone word snap: ends go out to whole words', () => eq(snapSpan(WORDS, 160, 230), [150, 260]) && eq(snapSpan(WORDS, 155, 158), [150, 200]));
+t('Highlighters', 'word snap with a pen: barely touching a word leaves it out', () => eq(snapSpan(WORDS, 160, 213, 5), [150, 200]) && eq(snapSpan(WORDS, 160, 230, 5), [150, 260]) && eq(snapSpan(WORDS, 197, 255, 5), [210, 260]) && eq(snapSpan(WORDS, 213, 160, 5), [200, 150]) && eq(snapSpan(WORDS, 155, 158, 5), [150, 200]));
 t('Highlighters', 'phone word snap: right-to-left and between words', () => eq(snapSpan(WORDS, 240, 120), [260, 100]) && eq(snapSpan(WORDS, 207, 267), [210, 300]) && eq(snapSpan([], 5, 9), [5, 9]));
 t('Highlighters', 'color reaches a quarter of the width past the pen (older strokes keep their ends)', () => { const p = [100, 50, .5, 200, 50, .5], xs = f => strokeD({ t: 'hl', w: 24, p, f }).match(/-?[\d.]+/g).map(Number); const n = xs(2), o = xs(1); return n[0] === 94 && n[n.length - 2] === 206 && o[0] === 100 && o[o.length - 2] === 200; });
 t('Highlighters', 'a tap or slip of the highlighter is dropped, a one-letter word is kept', () => tinyHl({ t: 'hl', p: [100, 50, .5, 103, 50, .5] }) && !tinyHl({ t: 'hl', p: [100, 50, .5, 108, 50, .5] }) && !tinyHl({ t: 'pen', p: [100, 50, .5] }));

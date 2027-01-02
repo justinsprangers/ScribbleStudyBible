@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v160 (2027-01-02, on the **test site**, not on the real site yet; user request): highlights snap to whole words with a pen and mouse too, not only on a phone. A pen may stray half a letter into the next word (`SLACK` in ink.js), and a pen tap still marks nothing. The *Highlights snap to whole words* switch was never connected; now it is. Simulated pen, mouse and finger only; **to check on the tablet:** how it feels.
 - v159 (2027-01-02, live; user request): Calvin's and Luther's passage notes are split by verse (`versesplit.js`). Checked over every chapter: no text lost; 2,240 of Calvin's 3,721 passage notes split, the rest (mostly the prophets and Genesis) have no verse marks inside. Henry, Keil & Delitzsch, Burkitt and the Catena run on without verse marks, so they stay whole.
 - v158 (2027-01-02, live; user request): with the pen tools docked, a sideways swipe slides the page out from under them and it stays there (`slide`, `slideTo`, `settle` in viewer.js; `ib.slid`). Simulated swipes checked at tablet size; **to check on the tablet:** how the swipe feels.
 - v157 (2027-01-02, live): test site support (`publish_test.py`, `js/testsite.js`, `testsite.html`): own notes, settings and offline cache, sync off, TEST in the bar. Checked with both sites at one local address and the offline caches in headless Edge. The repo and Pages are set up. Routine: `publish_test.py`, the user tries it, then push.
@@ -48,7 +49,6 @@
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
-- Maybe later (user's idea): word snap on tablet/computer too.
 - Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
 
