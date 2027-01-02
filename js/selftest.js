@@ -5,6 +5,7 @@ import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, 
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
+import { hebSyllables } from './hebstress.js';
 import { kjvRows, kjvRowAt } from './wordmatch.js';
 
 const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
@@ -56,6 +57,13 @@ t('KJV word study', 'Aramaic words have their numbers and order', async () => {
 // ---- lettered cross-references
 t('Cross-references', 'letters go with their words, strongest reference first, the rest without a letter', () => { const g = groupRefs([[0, 1, [2]], [3, 4, [0, 1]]], [['a', 9], ['b', 5], ['c', 3], ['d', 1]], 'He stayed there: “Out of Egypt.”'); return g.length === 3 && g[0].l === 'b' && g[0].phrase === 'Out of …' && g[1].l === 'a' && g[2].l === '' && eq(g[2].refs, [3]); });
 t('Cross-references', 'a phrase is found again in another translation, or left out', () => { const A = 'and was there: “Out of Egypt I called my son.”'.split(' '), W = 'This was to fulfill: “Out of Egypt I have called my son.”'.split(' '); return findPhrase(W, A, 3, 5) === 4 && findPhrase(A, A, 3, 5) === 3 && findPhrase(['Nothing', 'here'], A, 3, 5) === -1; });
+
+// ---- Hebrew stress
+t('Words', 'Hebrew stress comes from the chant marks, or is left out', () => {
+  const say = (w, t) => { const r = hebSyllables(w.normalize('NFC'), t); return r.syl.map((x, i) => i === r.hit ? x.toUpperCase() : x).join('·'); };
+  return say('בְּרֵאשִׁ֖ית', 'bə·rê·šîṯ') === 'bə·rê·ŠÎṮ' && say('הַשָּׁמַ֖יִם', 'haš·šā·ma·yim') === 'haš·šā·MA·yim' && say('הָאָֽרֶץ׃', 'hā·’ā·reṣ') === 'hā·’Ā·reṣ'
+    && say('אֲשֶׁר֩', '’ă·šer') === '’ă·šer' && say('יְהוָ֥ה', 'Yah·weh') === 'Yah·WEH' && say('עַל־', '‘al-') === '‘al-';
+});
 
 // ---- device modes and the highlighter's word snap
 t('Device', 'mouse = computer, small touch screen = phone (also sideways), big touch screen = tablet', () => pickDevice({ short: 900, fine: true, hover: true }) === 'computer' && pickDevice({ short: 390, fine: false, hover: false }) === 'phone' && pickDevice({ short: 800, fine: false, hover: false }) === 'tablet' && pickDevice({ short: 1200, fine: true, hover: false }) === 'tablet');

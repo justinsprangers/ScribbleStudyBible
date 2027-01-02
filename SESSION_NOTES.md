@@ -16,6 +16,8 @@
 
 ## Next steps
 - Key server hourly refresh (2027-01-02, user request; deployed 2027-01-02, January count corrected; **not yet seen running:** it waits while over 152 chapters were saved in the last day, so check `/usage` from 2027-01-04: `copies.saved` should pass 2,378): keeps the NIV, CSB and NKJV saved so reading and downloads rarely cost requests. Simulated 100 to 150 days with a fake clock, KV and API.Bible: 4,000 to 4,450 requests a month, oldest copy 25 to 26 days. Also fixed: a part fetched twice in a month was counted once. API.Bible's terms (checked) allow storing text refreshed within 30 days. Later, with many users: `/usage` costs one KV list (1,000 a day free).
+- v163 (2027-01-02, on the **test site**, not on the real site yet; user request): Words shows the stressed syllable for Hebrew too (`hebstress.js`, from the chant marks). Checked over the whole OT: of 255,720 words with two or more syllables it marks about 90%; the rest have no usable mark and stay plain.
+- **Sync fix, designed 2027-01-02, waiting for the user's OK:** keep a small list per record of what was there at the last sync (`_syncbase/`), so a merge can tell deleted from new. Export of notes: dropped by the user. Samsung store: a packaged site runs in Chrome, so no S Pen button; it takes an own WebView app with native Google sign-in, and a seller account that shows name, phone and address publicly.
 - v162 (2027-01-02, live; user request): starting layouts with drawings (phone; tablet and computer Simple / Study), a list of what will change and Undo; icons in *Pick buttons…*; Settings has *Device & layout* first, and the touch settings are in *Writing & touch*. Checked in the preview: all five apply and undo exactly, at tablet, computer and phone size, light and dark.
 - v161 (2027-01-02, live; user request): docked pen tools are a full-height pane that the page, Study and notes stop beside (replaces v158's sideways swipe, removed); Search, Reading and My stuff hide it while open on its side; ⋯ folds it to a thin strip. Also fixed: an open note covered part of the page when the scroll strip showed. Checked in the preview at computer, tablet (both ways up) and phone size, both sides; **to check on the tablet.**
 - v160 (2027-01-02, live; user request): highlights snap to whole words with a pen and mouse too, not only on a phone. A pen may stray half a letter into the next word (`SLACK` in ink.js), and a pen tap still marks nothing. The *Highlights snap to whole words* switch was never connected; now it is. Simulated pen, mouse and finger only; **to check on the tablet:** how it feels.
@@ -52,7 +54,6 @@
 - On real devices, check v117–v122: phone toolbar in 2 rows + short book names; Copy verses (Share… on phone, editable box for partial verses); square highlighter ends; My Stuff passages with only the highlighted words colored; that the startup highlight update ran (restore point "Before updating highlights").
 - User imports the sermon file (49 sermons: photo backlog + BibleNotes' 8; kept outside the repo, private) via My Stuff → Sermons → Import… on one device; sync carries it to the rest. Optional later: photo attach + Extract with the user's own API key.
 - Try v112 on the real tablet (should auto-detect Tablet; pen present) and phone (finger highlights, word snap, two-finger scroll, ⋯ More).
-- Ideas offered, not started: export a passage's notes to Markdown; Hebrew stress in the Words pronunciation line.
 - If erased ink ever comes back after sync: make merge.js remember deletions (today it unions strokes, so a delete during a conflict returns once).
 
 ## Decisions
@@ -94,7 +95,6 @@
 - v108 (2026-12-15): Color key in Settings → Writing (meaning per color pair, toast on pick); settings search also matches sub-headings; dark-mode pen no longer pale blue.
 - v107 (2026-12-14): settings search box; "▶ Read today" on plans opens the due chapters in turn (missed first) with a bottom bar to tick and move on.
 - v106 (2026-12-14): plan page: open a plan (Plans tab card or Today heading) for stats, every day past and ahead by month, filters (missed/coming up/done), rename, change start, catch up.
-- v105 (2026-12-14): Study tabs restyled (user's picks): Parallel verse cards, Cross-ref cards, Words two-line interlinear with a computed pronunciation line (stressed syllable in capitals, Greek only).
 - v99 (2026-12-14): My Stuff Notes kind filter (writing, sticky notes, text boxes, underlines, highlights; ib.stuffKinds; Takeaways/All presets); ink pictures now listed.
 - v98 (2026-12-14): Parallel tab shows one row of translation chips (picked ones first) with +N more / Less (ib.parMore).
 - v97 (2026-12-14): My Stuff notes show each notebook's own verse text; the Verse text menu lists only your notebooks' translations.

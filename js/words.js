@@ -5,6 +5,7 @@
 //   texts/lex/<G|H><n/100>.json       definitions: [gloss, html] from STEPBible's TBESG/TBESH (build_lexicon.py)
 //   texts/lxxwords/<BOOK>.json, texts/lxxocc/G<n/100>.json   OT in the Septuagint (build_lxx_words.py): the
 //     Hebrew | LXX switch in OT books. Rahlfs LXX tagging from CATSS/CCAT via Eliran Wong: NON-COMMERCIAL only.
+import { hebSyllables } from './hebstress.js';
 import { B, NT_START, st, esc, refName } from './core.js';
 import { loadBook, shownTranslations, trById, langOf, chapterVerses } from './translations.js';
 import { viaHtml, keptNote } from './apibible.js';
@@ -79,9 +80,9 @@ export async function renderVerseWords(el, f, sel, on) {
   }
   const heb = !lxx && isHeb(words[0]);
   const ordered = words.map((w, i) => [w, i]).sort((a, b) => a[0][1] - b[0][1]);
-  el.innerHTML = sw + `<p class="fine">${lxx ? 'The Septuagint\'s Greek, in its own word order, with a short English gloss for each word.' : heb ? `Hebrew, read right to left, with the ${name}'s English.` : `Greek with the ${name}'s English.`} The middle line is how to say it${heb ? '' : ' (stressed syllable in capitals)'}. Tap a word for its meaning, Strong's number and where else it's used.${kjv ? ' A dash means the KJV\'s word numbers skip that word.' : ''}${words.length > matched ? ` Dashed boxes are KJV words with no match in this ${heb ? 'Hebrew' : 'Greek'} text.` : ''}</p>
+  el.innerHTML = sw + `<p class="fine">${lxx ? 'The Septuagint\'s Greek, in its own word order, with a short English gloss for each word.' : heb ? `Hebrew, read right to left, with the ${name}'s English.` : `Greek with the ${name}'s English.`} The middle line is how to say it (stressed syllable in capitals${heb ? ', where the Hebrew marks it' : ''}). Tap a word for its meaning, Strong's number and where else it's used.${kjv ? ' A dash means the KJV\'s word numbers skip that word.' : ''}${words.length > matched ? ` Dashed boxes are KJV words with no match in this ${heb ? 'Hebrew' : 'Greek'} text.` : ''}</p>
     <div class="ilin${heb ? ' rtl' : ''}">${ordered.map(([w, i]) => `<button class="iw${i >= matched ? ' extra' : ''}${i === sel ? ' on' : ''}" data-i="${i}">
-      <span class="io" lang="${heb ? 'he' : 'grc'}">${esc(w[2] || w[5])}</span><span class="it" title="How to say it${heb ? '' : ' (capitals = the stressed syllable)'}">${heb ? esc(w[3]) : sayGreek(w[2], w[3])}</span>
+      <span class="io" lang="${heb ? 'he' : 'grc'}">${esc(w[2] || w[5])}</span><span class="it" title="How to say it (capitals = the stressed syllable)">${heb ? sayHebrew(w[2], w[3]) : sayGreek(w[2], w[3])}</span>
       <span class="ie">${esc(w[0] || '–')}</span></button>`).join('')}</div>
     <div class="wdetail"></div>`;
   if (lxx) el.insertAdjacentHTML('beforeend', `<p class="fine lcredit">${LXX_CREDIT}</p>`);
@@ -113,6 +114,11 @@ function greekStress(word) {
   }
   const a = groups.findIndex(g => g.acc);
   return a < 0 ? null : { n: groups.length, fromEnd: groups.length - 1 - a };
+}
+// Hebrew: the stress comes from the chant marks in the text (hebstress.js).
+function sayHebrew(word, tr) {
+  const { syl, hit } = hebSyllables(word, tr);
+  return hit < 0 ? esc(tr || '') : syl.map((x, k) => k === hit ? `<b>${esc(x.toUpperCase())}</b>` : esc(x)).join('·');
 }
 function sayGreek(greek, tr) {
   const st = greekStress(greek), t = (tr || '').normalize('NFC');
