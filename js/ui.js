@@ -7,7 +7,7 @@ import { loadMarks, marks, saveMarks } from './marks.js';
 import { loadNotebooks } from './notebooks.js';
 import { closeNote, noteTap } from './notes.js';
 import { undo, redo } from './ink.js';
-import { BUTTONS, placeOf, showAllTools } from './custom.js';
+import { BUTTONS, placeOf, showAllTools, iconOf } from './custom.js';
 import { hasSelection, deleteSelection, clear as clearLasso } from './lasso.js';
 
 // ---- tools
@@ -156,19 +156,19 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
   new MutationObserver(() => { if ($('#results').hidden && body.classList.contains('searching') && document.activeElement !== $('#q')) shut(); }).observe($('#results'), { attributes: true, attributeFilter: ['hidden'] });
   $('#searchForm').addEventListener('submit', () => setTimeout(() => { $('#q').blur(); shut(); }, 0));
   applyDevice(); applyRail();
+  on('setup', () => { applyDevice(); marginUI(); });         // a starting layout was picked (presets.js)
 
   // ⋯ More lists every button you keep there (custom.js BUTTONS). The buttons stay in the page, hidden by CSS; the menu
   // items click them, so every handler keeps working.
   const NAMES = { zoomPct: () => `Fit width (zoom ${$('#zoomPct').textContent})`, fs: () => document.fullscreenElement ? 'Exit full screen' : 'Full screen', imgBtn: () => 'Add a picture',
     nbBtn: () => `Translation: ${$('#nbBtn').firstChild.textContent.trim()}`, menuBtn: () => 'Settings', viewBtn: () => 'View only' };
-  const ICONS = { zoomPct: '⤢', nbBtn: '▾' };
   const menu = document.createElement('div');
   menu.id = 'moreMenu'; menu.className = 'popmenu'; menu.hidden = true; menu.setAttribute('role', 'menu');
   document.body.append(menu);
   const INK = ['pen', 'hl', 'erase', 'lasso', 'text', 'note', 'colors', 'widths', 'undo'];
   let real = [];                                             // the real control behind each menu item
   const item = (b, name) => {
-    const icon = ICONS[b.id] || (b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc((b.querySelector('i') || b.firstChild).textContent.trim()));
+    const icon = b.id === 'nbBtn' ? '▾' : iconOf(b);
     const label = NAMES[b.id] ? NAMES[b.id]() : b.dataset.tool ? name : (b.querySelector('span') || {}).textContent || b.getAttribute('aria-label');
     return `<button role="menuitem" data-more="${real.push(b) - 1}"${b.classList.contains('on') ? ' class="on"' : ''}><i>${icon}</i>${esc(label)}</button>`;
   };

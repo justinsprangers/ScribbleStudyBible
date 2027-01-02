@@ -44,6 +44,8 @@ export const HOWTO = [
 export const STEPS = [
   { title: 'Set up your screen', html: 'How Scribble is set up for this device, and how to change the screen to suit you. Everything is saved on this device and can be changed back any time in Settings.<br><small>Replay it any time from Settings → Help &amp; about.</small>', first: true },
   { sel: [row('device')], set: true, title: 'Tablet, phone or computer', html: d => `Scribble set itself up as a <b>${DEVICE_NAMES[d]}</b>. <b>Tablet</b> has every tool: the pen writes, your finger scrolls. <b>Phone</b>: your finger highlights. <b>Computer</b>: no pen; type your notes. If it guessed wrong, change it here.` },
+  { sel: ['#presetBox'], card: true, set: true, title: 'Starting layouts', html: 'Pick the screen that looks most like what you want. It shows what will change first, and you can undo it or adjust anything after.' },
+  { sel: ['#barPickBtn'], set: true, title: 'Top bar buttons', html: '<b>Pick buttons…</b> chooses which buttons sit in the top bar and which stay in ⋯ More.' },
   // ---- per device
   { sel: ['#tools [data-tool="hl"]'], modes: PHONE, title: 'Highlight with your finger', html: 'Drag along a line of text to highlight it. Highlights snap to the line and to whole words, so a fingertip can’t cut a word in half. To scroll, drag the strip at the side of the page, or use two fingers anywhere.' },
   { sel: ['#moreBtn'], modes: PHONE, title: 'More', html: '<b>⋯ More</b> holds Study, Reading, My Stuff, the margin, full screen, quick layout changes and Settings, so the bar has room for your tools.' },
@@ -51,9 +53,9 @@ export const STEPS = [
   { sel: ['#tools [data-tool="pen"]'], modes: TAB, title: 'Pen and finger', html: 'The pen writes and your finger scrolls (two fingers pinch to zoom). Palm on the screen? Taps from a resting hand are ignored.' },
   { sel: ['#tools [data-tool="text"]'], modes: PC, title: 'Typed notes', html: 'Pick <b>T</b>, then click in the margin and type. Drag over the Bible text with the highlighter to highlight. Notes and ink from your other devices show here too.' },
   { sel: ['#studyBtn'], modes: PC, title: 'Study panel', html: 'On a computer the Study panel opens beside the page. Close it with ✕ and it stays closed until you open it again here.' },
-  // ---- Settings → Layout
+  // ---- Settings → Device &amp; layout
   { sel: [row('lyBarRow'), row('lyAutoHide')], set: true, modes: BIG, title: 'Top bar', html: '<b>One row</b> keeps the bar to a single line by hiding the button labels (it wraps if it still doesn’t fit). <b>Hide the top bar while reading</b> slides it away as you scroll down; scroll up or touch the top edge to bring it back.' },
-  { sel: [row('lyPalette')], set: true, modes: BIG, title: 'Pen tools', html: 'Keep the tools in the top bar, or dock them in a strip beside the page. <b>Away from my writing hand</b> puts the strip where your hand won’t cover it. ⋯ on the strip folds it away.' },
+  { sel: [row('lyPalette')], set: true, modes: BIG, title: 'Pen tools', html: 'Keep the tools in the top bar, or dock them in a pane beside the page. <b>Away from my writing hand</b> puts it where your hand won’t rest. ⋯ folds it to a thin strip.' },
   { sel: [row('lyFitText')], set: true, title: 'Fit text to width', html: 'When you hide the margin (the <b>Margin</b> button), the Bible text grows to fill the screen. Your ink stays on its words, and the margin notes come back when you show it again.' },
   { sel: [row('lyStCompact'), row('lyResetSize')], set: true, modes: BIG, title: 'Study panel size', html: '<b>Compact Study header</b> puts the tabs in one sideways-scrolling row. Drag the panel’s edge to make it wider (or taller at the bottom); double-tap the edge or tap <b>Default size</b> to reset it.' },
   { sel: [row('lyDensity')], set: true, title: 'Density', html: '<b>Compact</b> fits more rows in Parallel, My Stuff, Search and Reading. <b>Comfortable</b> gives bigger, easier targets for a finger.' },
@@ -61,9 +63,8 @@ export const STEPS = [
   { sel: [row('marginSide'), row('paper'), row('ruling')], set: true, title: 'Paper and margin', html: 'Pick the page color, which side the notes margin sits on, and its paper: lines, grid, dots or blank. Your ink never moves.' },
   { sel: [row('hlSnap'), row('hlWords'), row('hlStrength'), row('hlEven'), row('hlStyle')], set: true, title: 'Highlighter', html: '<b>Snaps to the line</b> keeps a straight highlight on the middle of the line. <b>Snap to whole words</b> starts and ends it on word edges. <b>Underline marker</b> draws a thin band under the words instead. Strength and evened colors change how every highlight looks.' },
   { sel: [row('hand'), row('thumbSide'), row('thumbMode')], set: true, modes: TAB, title: 'Left or right hand', html: 'Handedness puts the round thumb eraser under your other hand and the docked tools away from your writing hand. The thumb eraser can switch on with a tap, or erase only while you hold it.' },
-  { sel: [row('hand')], set: true, modes: PHONE, title: 'Left or right hand', html: 'Handedness puts the scroll strip on your writing side (Settings → Device &amp; touch → Scroll strip picks it yourself).' },
+  { sel: [row('hand')], set: true, modes: PHONE, title: 'Left or right hand', html: 'Handedness puts the scroll strip on your writing side (Settings → Writing &amp; touch → Scroll strip picks it yourself).' },
   { sel: ['#keyBox'], card: true, set: true, title: 'What your colors mean', html: 'Give each color pair a meaning (for example blue = questions), or start from a ready-made scheme. Picking a named color then shows its meaning for a moment.' },
-  { sel: ['#barPickBtn'], set: true, title: 'Top bar buttons', html: '<b>Pick buttons…</b> chooses which buttons sit in the top bar and which stay in ⋯ More.' },
   { sel: ['#tourBtn'], set: true, title: 'That’s it', html: 'Replay this any time with <b>Tour: set up my screen</b>, here in Settings → Help &amp; about. <b>How to use Scribble</b> explains every tool.', last: true },
 ];
 

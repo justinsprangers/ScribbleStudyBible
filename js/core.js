@@ -92,6 +92,29 @@ export function simpleStart(get, device) {
   if (device === 'computer') w['ib.stShut'] = '1';
   return w;
 }
+// ---- starting layouts (presets.js has the cards in Settings). hide = buttons moved to ⋯ More. The simple ones and the
+// phone's are the same as simpleStart above (test.html checks that).
+export const PRESETS = [
+  { id: 'phone', device: 'phone', name: 'Phone', about: 'Just the text, ready to read. Tap View to highlight; the rest is in ⋯ More.', hide: SIMPLE.filter(k => k !== 'tabs'), docked: false, study: false, noMargin: true },
+  { id: 'tablet-simple', device: 'tablet', name: 'Simple', about: 'The page and its margin, with a few pen tools in a short top bar.', hide: SIMPLE, docked: false, study: false, noMargin: false },
+  { id: 'tablet-study', device: 'tablet', name: 'Study', about: 'Every pen tool docked beside the page, and Study open.', hide: [], docked: true, study: true, noMargin: false },
+  { id: 'computer-simple', device: 'computer', name: 'Simple', about: 'The page and its margin, with a short top bar. Study stays closed.', hide: SIMPLE, docked: false, study: false, noMargin: false },
+  { id: 'computer-study', device: 'computer', name: 'Study', about: 'Every tool in the top bar, and Study open beside the page.', hide: [], docked: false, study: true, noMargin: false },
+];
+const listAt = (get, k) => { try { return JSON.parse(get(k)) || []; } catch (e) { return []; } };
+// The settings a layout writes (null = removed). get(key) reads localStorage. Your label choice and docked side stay.
+export function presetKeys(p, get) {
+  const hide = [...p.hide, ...listAt(get, 'ib.barHide').filter(k => k === 'labels')], was = get('ib.palette');
+  return { 'ib.barHide': hide.length ? JSON.stringify(hide) : null, 'ib.barAdd': null, 'ib.simple': p.hide.length ? '1' : null,
+    'ib.palette': p.docked ? (was && was !== 'bar' ? was : 'auto') : null, 'ib.stShut': p.study ? null : '1', 'ib.stStart': p.study && p.device === 'tablet' ? '1' : null,
+    ...(p.device === 'phone' ? { 'ib.viewOnly': '1' } : {}) };
+}
+// Is the screen set up like this layout? (Study isn't counted: it opens and closes all the time.)
+export function presetOn(p, get, noMargin) {
+  const hide = listAt(get, 'ib.barHide').filter(k => k !== 'labels').sort().join(), pal = get('ib.palette');
+  return hide === [...p.hide].sort().join() && !listAt(get, 'ib.barAdd').length && !!noMargin === p.noMargin
+    && (p.device === 'phone' ? get('ib.viewOnly') === '1' : (!!pal && pal !== 'bar') === p.docked);
+}
 export const newDevice = (() => {
   if (typeof document === 'undefined' || !document.getElementById('bar') || new URLSearchParams(location.search).has('selftest')) return false;
   try { if (window.frameElement) return false; } catch (e) { return false; }

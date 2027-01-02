@@ -1,4 +1,4 @@
-// Screen layout options (Settings → Layout), all per device in localStorage:
+// Screen layout options (Settings → Device & layout), all per device in localStorage:
 //   ib.barRow     'one' (default): the top bar stays one row (panel captions hidden) when it fits | 'wrap'
 //   ib.autoHide   '1': the top bar slides away while you scroll down the page, back on scroll up / top edge
 //   ib.stCompact  '1' (default): Study header in two short rows (tabs scroll sideways, icon-only buttons)

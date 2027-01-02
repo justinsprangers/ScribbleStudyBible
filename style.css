@@ -1403,3 +1403,21 @@ body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
 .tgedit .mini { border: 1px solid var(--line); border-radius: 14px; padding: 5px 12px; }
 .tgedit select { max-width: 190px; }
 .tgtag > summary { padding: 8px 0; cursor: pointer; }
+
+/* Settings → Device & layout: icons in the button picker, and the starting layouts with their drawings (presets.js) */
+#barPick .set-row > .bkico { flex: none; width: 52px; flex-direction: row; align-items: center; justify-content: center; gap: 3px; font-size: 18px; line-height: 1; white-space: nowrap; overflow: hidden; }
+#barPick .bkico.txt { font-size: 12px; font-weight: 700; color: var(--accent); }
+#barPick .set-row { padding-left: 10px; gap: 10px; }
+.bkico .pdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 46%), 1fr)); gap: 10px; margin: 8px 0; }
+.pcard { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; padding: 10px; border: 1px solid var(--line); border-radius: 12px; white-space: normal; }
+.pcard.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pcard b { font-size: 15px; font-weight: 600; } .pcard small { font-size: 12.5px; line-height: 1.35; opacity: .75; }
+.pnow { font-size: 11px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 9px; padding: 1px 7px; margin-left: 4px; }
+.pask { border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin: 8px 0; font-size: 14px; } .pask ul { margin: 6px 0; padding-left: 20px; } .pask li { margin: 3px 0; }
+.pask.pdone { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .pask.pdone button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; }
+.set-btns > .pgo { background: var(--accent); border-color: var(--accent); color: var(--c-fff); font-weight: 600; }
+.psk { width: 100%; max-height: 150px; display: block; }
+.psk .pp { fill: var(--c-fffdf8); } .psk .pm { fill: var(--c-fbf6ea); } .psk .pb, .psk .ps { fill: var(--bar); } .psk .pf { fill: var(--line); } .psk .pl { fill: var(--line); }
+.psk .pt { fill: var(--c-666); opacity: .55; } .psk .pi { fill: var(--c-666); } .psk .pa { fill: var(--accent); } .psk .ph { fill: var(--c-b8932b); opacity: .55; }
+.psk .pe { fill: none; stroke: var(--c-666); stroke-width: 1.5; } .psk .pw { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; }

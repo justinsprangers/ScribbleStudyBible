@@ -1,7 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, SIMPLE } from './core.js';
+import { PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { mergeRecords } from './merge.js';
@@ -62,6 +62,13 @@ t('Device', 'mouse = computer, small touch screen = phone (also sideways), big t
 t('Device', 'simpler start: only where nothing is saved yet; phones start in View, computers with Study closed', () => {
   const at = (o, d) => simpleStart(k => o[k] ?? null, d), ph = at({}, 'phone'), pc = at({}, 'computer'), tb = at({}, 'tablet');
   return ['ib.tour', 'ib.pos', 'ib.prefs', 'ib.device'].every(k => at({ [k]: '1' }, 'tablet') === null) && ph['ib.viewOnly'] === '1' && pc['ib.stShut'] === '1' && !tb['ib.viewOnly'] && !tb['ib.stShut'] && tb['ib.barHide'] === JSON.stringify(SIMPLE);
+});
+t('Device', 'starting layouts: the simple ones match a new device; buttons, docked side and labels are kept right', () => {
+  const at = o => k => o[k] ?? null, P = id => PRESETS.find(p => p.id === id), on = (id, o, m = false) => presetOn(P(id), at(o), m);
+  const like = (id, d) => { const a = presetKeys(P(id), at({})), b = simpleStart(at({}), d); return Object.keys(b).every(k => a[k] === b[k]); };
+  const ts = presetKeys(P('tablet-study'), at({ 'ib.palette': 'right', 'ib.barHide': '["labels","lasso"]', 'ib.simple': '1' }));
+  return like('phone', 'phone') && like('tablet-simple', 'tablet') && like('computer-simple', 'computer') && ts['ib.palette'] === 'right' && ts['ib.barHide'] === '["labels"]' && ts['ib.simple'] === null && ts['ib.stShut'] === null
+    && PRESETS.every(p => on(p.id, presetKeys(p, at({})), p.noMargin)) && !on('tablet-study', presetKeys(P('tablet-simple'), at({}))) && !on('tablet-simple', { ...presetKeys(P('tablet-simple'), at({})), 'ib.barAdd': '["read"]' });
 });
 const WORDS = [[100, 140], [150, 200], [210, 260], [270, 300]];
 t('Highlighters', 'phone word snap: ends go out to whole words', () => eq(snapSpan(WORDS, 160, 230), [150, 260]) && eq(snapSpan(WORDS, 155, 158), [150, 200]));

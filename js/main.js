@@ -13,7 +13,7 @@
 //   lasso.js     lasso select: move, resize, recolor, copy, delete ink
 //   transfer.js  lasso "To notebook…": move or copy the selection to another notebook
 //   sermons.js   sermon pages, markers beside their passages
-//   pen.js       pen pressure matching between tablets, pen thickness (Settings → Writing)
+//   pen.js       pen pressure matching between tablets, pen thickness (Settings → Writing & touch)
 //   ink.js       pen/highlighter/eraser input, finger gestures, undo
 //   erasering.js the circle that shows where the eraser reaches
 //   search.js    references, Words / Topics / Ink / Mine search
@@ -28,7 +28,8 @@
 //   reading.js   reading plans, daily reading log, streak, progress, auto check-off
 //   sync.js      Google sign-in + Firebase sync across devices (firebase-config.js)
 //   ui.js        toolbar, menu, picker, keys, backup
-//   layout.js    screen layout options (Settings → Layout, top bar Layout menu)
+//   layout.js    screen layout options (Settings → Device & layout, top bar Layout menu)
+//   presets.js   starting layouts with drawings (Settings → Device & layout)
 //   tabs.js      tabs: several places in the Bible and full-screen sermon pages to flip between
 //   tour.js      the two tours: how to use it (first run) and set up my screen (Settings → Help & about)
 //   feedback.js  Send feedback window (goes to the key server; Settings → Help & about)
@@ -50,6 +51,7 @@ import './backup.js';
 import './custom.js';
 import { setTool, applySide } from './ui.js';
 import './layout.js';
+import './presets.js';
 import './tour.js';
 import './feedback.js';
 import './showbibles.js';
@@ -64,7 +66,7 @@ Promise.all([pageFonts, loadNotebooks(), startTarget().catch(() => null)]).then(
   await (t ? open(t.b, t.c, t.v) : open(st.b, st.c));
   window.scribbleUp = true;                          // tells the start-up check in index.html all is well
   const own = await startTabs(!!t).catch(e => console.warn('Tabs', e));   // true: the tab already set its Study panel
-  if (!own && device() === 'computer' && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer: Study beside the page
+  if (!own && (device() === 'computer' || (device() === 'tablet' && localStorage.getItem('ib.stStart') === '1')) && localStorage.getItem('ib.stShut') !== '1') openStudy();   // computer, or a tablet on the Study starting layout
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const sw = navigator.serviceWorker, had = !!sw.controller, t0 = Date.now();

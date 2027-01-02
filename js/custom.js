@@ -65,6 +65,12 @@ export const BUTTONS = [
   ['fs', 'Full screen', '#fs', 'more', 'more'], ['zoom', 'Zoom', '#zoom', 'more', '', ['#zoomPct']], ['img', 'Add a picture', '#imgBtn', 'more', 'more'],
   ['layout', 'Layout', '#layoutBtn', 'more', 'more'], ['settings', 'Settings', '#menuBtn', 'more', 'more'],
 ];
+// The picture on a button: its icon, or the text that stands in for one. Used by the picker and by ⋯ More (ui.js).
+export const iconOf = b => b.id === 'zoomPct' ? '⤢' : b.querySelector('svg') ? b.querySelector('svg').outerHTML : esc((b.querySelector('i') || b.firstChild).textContent.trim());
+// For the picker: both arrows of a pair, your real colors, the three widths.
+const pickIcon = b => b[0] === 'colors' ? [...document.querySelectorAll('#swatches .sw')].slice(0, 4).map(s => `<i class="pdot" style="background:${getComputedStyle(s).backgroundColor}"></i>`).join('')
+  : b[0] === 'widths' ? [3, 6, 9].map(n => `<i class="pdot" style="width:${n}px;height:${n}px;background:currentColor"></i>`).join('')
+  : (b[5] || [b[2]]).map(s => iconOf($(s))).join('');
 const list = k => { try { return JSON.parse(localStorage.getItem('ib.' + k)) || []; } catch (e) { return []; } };
 const starts = (b, phone) => phone ? b[4] : b[3];
 export let showAllTools;
@@ -93,12 +99,13 @@ export const placeOf = (b, phone) => { const d = starts(b, phone); return d && (
   on('tool', marks);
   const render = () => {
     const ph = phone(), pen = document.body.classList.contains('tablet');
-    box.innerHTML = BUTTONS.filter(b => placeOf(b, ph) && (b[0] !== 'pen' || pen)).map(b => `<div class="set-row" data-bk="${b[0]}"><span><b>${esc(b[1])}</b></span><span class="seg small" role="group" aria-label="${esc(b[1])}">${
+    box.innerHTML = BUTTONS.filter(b => placeOf(b, ph) && (b[0] !== 'pen' || pen)).map(b => `<div class="set-row" data-bk="${b[0]}"><span class="bkico${b[0] === 'nb' ? ' txt' : ''}" aria-hidden="true">${pickIcon(b)}</span><span><b>${esc(b[1])}</b></span><span class="seg small" role="group" aria-label="${esc(b[1])}">${
       [['bar', 'Top bar'], ['more', '⋯ More']].map(([v, n]) => `<button data-to="${v}" class="${placeOf(b, ph) === v ? 'on' : ''}" aria-pressed="${placeOf(b, ph) === v}">${n}</button>`).join('')}</span></div>`).join('')
       + `<label class="set-row"><span><b>Button labels</b><small>The small words under the icons</small></span><input type="checkbox" class="switch" id="barLabels"${list('barHide').includes('labels') ? '' : ' checked'}></label>`
       + '<div class="set-row"><span></span><button class="mini" id="barReset">Put everything back</button></div>';
   };
-  const changed = () => { apply(); dispatchEvent(new Event('resize')); };   // the bar re-measures itself (layout.js)
+  on('setup', () => { apply(); if (!box.hidden) render(); });       // a starting layout was picked (presets.js)
+  const changed = () => { apply(); dispatchEvent(new Event('resize')); emit('buttons'); };   // the bar re-measures itself (layout.js)
   const move = (k, v) => {
     const b = BUTTONS.find(x => x[0] === k), rest = n => list(n).filter(x => x !== k), same = starts(b, phone()) === v;
     save('barHide', same || v === 'bar' ? rest('barHide') : [...rest('barHide'), k]);

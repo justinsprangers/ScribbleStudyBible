@@ -1,5 +1,5 @@
 // Pens report pressure differently, so the same width setting can come out thin on one tablet and thick on another.
-// Settings → Writing → Match my pens: the good tablet's pen is measured as the model (record "_pen", synced), and the
+// Settings → Writing & touch → Match my pens: the good tablet's pen is measured as the model (record "_pen", synced), and the
 // other tablet's pen is measured against it. From then on that tablet's pressure is corrected as it's written, so the
 // ink itself is right on every device. Also the Pen thickness slider (this tablet only).
 //   ib.penMatch = {q: this pen's profile, m: the model's profile}   ib.penModel = when this tablet became the model
