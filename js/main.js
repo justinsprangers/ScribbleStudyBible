@@ -31,7 +31,7 @@
 //   merge.js     combining what two devices changed (pure); asks.js + review.js: the "which one do you want to keep?" window
 //   ui.js        toolbar, menu, picker, keys, backup
 //   layout.js    screen layout options (Settings → Device & layout, top bar Layout menu)
-//   presets.js   starting layouts with drawings (Settings → Device & layout)
+//   presets.js   starting layouts with drawings (Settings → Device & layout), and your own saved ones (mylayouts.js)
 //   tabs.js      tabs: several places in the Bible and full-screen sermon pages to flip between
 //   tour.js      the two tours: how to use it (first run) and set up my screen (Settings → Help & about)
 //   feedback.js  Send feedback window (goes to the key server; Settings → Help & about)

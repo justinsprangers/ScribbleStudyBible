@@ -6,6 +6,7 @@
 // devices changed differently waits in "_ask/<key>" for the user to pick (asks.js, review.js).
 // The Firebase SDK loads from gstatic (pinned version, cached by sw.js) only once you've signed in.
 import { $, toast, ask, emit } from './core.js';
+import { loadLayouts } from './mylayouts.js';
 import { writeHooks, allRecords, idb, rawPut, rawDelete, remoteBase, getMeta, putMeta } from './store.js';
 import { reload, pages } from './viewer.js';
 import { loadMarks } from './marks.js';
@@ -187,6 +188,7 @@ for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => down
 async function refresh(keys) {
   emit('synced', keys);
   if (keys.includes('_marks')) await loadMarks();
+  if (keys.includes('_layouts')) await loadLayouts();
   if (keys.includes('_notebooks')) await loadNotebooks();
   if (keys.some(k => k.startsWith('_sermon/'))) {
     while (down) await new Promise(r => setTimeout(r, 300));   // not under a stroke: an open sermon may be redrawn

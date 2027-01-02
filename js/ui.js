@@ -220,6 +220,7 @@ $('#lockZoom').onchange = () => setLock($('#lockZoom').checked);
   const def = matchMedia('(pointer: coarse)').matches ? 'left' : 'off';
   const place = () => { const v = localStorage.getItem('ib.thumb') || def; sel.value = v; btn.hidden = v === 'off'; btn.classList.toggle('right', v === 'right'); };
   sel.onchange = () => { localStorage.setItem('ib.thumb', sel.value); place(); };
+  on('thumbplace', place);                                   // a saved layout was picked (presets.js)
   place();
   const mode = () => localStorage.getItem('ib.thumbMode') || 'toggle';
   modeSel.value = mode();

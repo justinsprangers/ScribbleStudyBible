@@ -7,7 +7,7 @@
 // Without a base (first sign-in, "Download everything again") nothing counts as removed: everything from both is kept.
 // Pure functions, no DOM: test.html checks them. What to ask is returned in `asks`, never decided silently.
 //   chapter pages, sermons: every stroke, and each part of a text box / note / picture / sermon, on its own
-//   _notebooks, _marks, _tags: entry by entry (never asks; a setting changed on both: the newer one)
+//   _notebooks, _marks, _tags, _layouts: entry by entry (never asks; a setting changed on both: the newer one)
 //   anything else (reading plans...): null = the newer copy wins
 
 const stable = x => x === undefined || x === null ? '' : typeof x !== 'object' ? JSON.stringify(x) : Array.isArray(x) ? '[' + x.map(stable).join() + ']'
@@ -102,7 +102,7 @@ export function digest(key, rec) {
     return d;
   }
   if (sermon(key)) return rec ? itemBase('sermon', rec) : undefined;
-  return ['_notebooks', '_marks', '_tags'].includes(key) || key.startsWith('_ask/') ? rec : undefined;
+  return ['_notebooks', '_marks', '_tags', '_layouts'].includes(key) || key.startsWith('_ask/') ? rec : undefined;
 }
 
 // Entry by entry, by key. pick(mine, theirs, base) when both have it.
@@ -146,12 +146,13 @@ export function merge3(key, base, mine, theirs, newer = true) {
     const items = entries(base && base.items, mine && mine.items, theirs && theirs.items, x => x.id, a => a);
     return { v: items.length ? { ...(theirs || mine), items } : undefined, asks };
   }
-  if (!['_notebooks', '_marks', '_tags'].includes(key)) return null;
+  if (!['_notebooks', '_marks', '_tags', '_layouts'].includes(key)) return null;
   if (!mine || !theirs) return { v: mine || theirs, asks };
   if (key === '_notebooks') {
     const noUse = ({ used, ...n }) => n;
     return { v: entries(base, mine, theirs, n => n.id, (m, t, b) => ({ ...fields(b && noUse(b), noUse(m), noUse(t), newer), ...(m.used || t.used ? { used: Math.max(m.used || 0, t.used || 0) } : {}) }), (a, b) => same(noUse(a), noUse(b))), asks };
   }
+  if (key === '_layouts') return { v: entries(base, mine, theirs, l => l.id, latest), asks };
   if (key === '_tags') {
     const v = {}, b = base || {};
     for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {

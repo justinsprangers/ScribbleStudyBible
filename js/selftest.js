@@ -1,6 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
+import { snapshot, diff, inUse, keysOf, freeName } from './mylayouts.js';
 import { penState, penButton, hoverButton, airClick, PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
@@ -94,6 +95,18 @@ t('Sync merge', 'a sermon edited in two places merges; the same part on both ask
   const s = (o = {}) => ({ id: 's', title: 'T', text: 'o', t: 'n', s: [], h: 9, updated: 1, ...o }), K = '_sermon/s';
   const r = sync3(s(), s({ title: 'A' }), s({ t: 'B' }), true, K), q = sync3(s(), s({ t: 'A' }), s({ t: 'B' }), false, K);
   return r.v.title === 'A' && r.v.t === 'B' && !r.asks.length && q.v.t === 'B' && q.asks[0].other.t === 'A';
+});
+
+t('Sync merge', 'saved layouts: added on both stay, deleted stays deleted', () => {
+  const l = (id, at = 1) => ({ id, name: id, at });
+  return eq(sync3([l('a'), l('b')], [l('a'), l('c')], [l('a', 5), l('b'), l('d')], true, '_layouts').v.map(x => x.id + x.at).sort(), ['a5', 'c1', 'd1']);
+});
+t('Device', 'a saved layout remembers the screen and nothing else', () => {
+  const o = { 'ib.barHide': '["labels","lasso"]', 'ib.palette': 'left', 'ib.stW': '500', 'ib.key': 'secret', 'ib.theme': 'dark' }, at = x => k => x[k] ?? null;
+  const now = { device: 'tablet', side: 'left', noMargin: false, study: true }, l = snapshot(at(o), now), d = diff(l, at({}));
+  return inUse(l, at(o), now) && !inUse(l, at({}), now) && !('ib.key' in l.set) && !('ib.theme' in l.set) && l.set['ib.stStart'] === '1'
+    && d.map(x => x[0]).join() === 'ib.barHide,ib.palette,ib.stW' && keysOf(l)['ib.density'] === null && inUse(l, at({ ...o, 'ib.barHide': '["lasso","labels"]', 'ib.autoHide': '0' }), now)
+    && freeName('A', [{ name: 'a' }, { name: 'A 2' }]) === 'A 3';
 });
 
 // ---- pen button

@@ -1451,3 +1451,5 @@ body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
 #mdBar button { color: inherit; border: 1px solid currentColor; border-radius: 16px; }
 body.markdrag #stuff { opacity: 0; pointer-events: none; }
 body.markdrag { cursor: grabbing; }
+.psave { border-style: dashed; justify-content: center; align-items: center; text-align: center; min-height: 150px; } .psave i { font: 300 40px/1 system-ui, sans-serif; color: var(--accent); }
+.pown { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); } .pown button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
