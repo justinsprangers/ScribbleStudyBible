@@ -14,7 +14,9 @@ export const hoverButton = e => e.pointerType === 'pen' && !penState.down && !e.
 // Android browsers keep a touch to themselves if the button is already down (they select text with it), so there the
 // button works in the air: a double-click (or one click: Settings, ib.penClick = 'single') switches to the eraser, the next one back (ui.js).
 // airClick gets every pen event while it isn't touching, and says true when the click or double-click is complete.
-export const ANDROID = /Android/.test(navigator.userAgent), CLICK_MS = 800, GAP_MS = 800;   // longest press, longest pause between the two
+// Tablet browsers often ask for desktop sites and then call themselves "X11; Linux": with a touch screen, that's Android too.
+export const isAndroid = (ua, touch) => /Android/.test(ua) || (/X11; Linux/.test(ua) && touch > 0);
+export const ANDROID = isAndroid(navigator.userAgent, navigator.maxTouchPoints), CLICK_MS = 800, GAP_MS = 800;   // longest press, longest pause between the two
 export function airClick(e, single = localStorage.getItem('ib.penClick') === 'single') {
   if (e.buttons && e.type !== 'pointerup') { if (penState.pressed < 0) penState.pressed = e.timeStamp; return false; }
   const from = penState.pressed, click = from >= 0 && e.timeStamp - from < CLICK_MS; penState.pressed = -1;

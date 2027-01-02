@@ -29,7 +29,7 @@ $('#redLetter').onchange = e => { st.red = e.target.checked; localStorage.setIte
 applyTheme(false);
 
 if (/SamsungBrowser/.test(navigator.userAgent)) {
-  const how = 'When your device is in dark mode, Samsung Internet can recolor pages its own way, so Scribble may not match your other devices. To stop that, open the browser’s Settings → Labs and turn on “Use website dark theme”. If it isn’t there, look for dark mode in the browser’s settings.';
+  const how = 'When your device is in dark mode, Samsung Internet can recolor pages its own way, so Scribble may not match your other devices. To stop that, open the browser’s Settings → Labs and turn on “Use website dark theme”. Some versions have it under Settings → Webpage view → Dark mode instead: turn off “Force Dark mode for web content”.';
   const p = document.createElement('p'); p.className = 'fine'; p.id = 'samsungTip'; p.textContent = 'Colors look different here? ' + how;
   $('#theme').closest('.set-card').after(p);
   // Once, and never on top of the first tour.

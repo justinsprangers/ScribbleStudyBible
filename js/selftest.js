@@ -2,7 +2,7 @@
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
 import { snapshot, diff, inUse, keysOf, freeName } from './mylayouts.js';
-import { penState, penButton, hoverButton, airClick, PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
+import { penState, penButton, hoverButton, airClick, isAndroid, PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { merge3, digest, withIds } from './merge.js';
@@ -121,6 +121,10 @@ t('Pen', 'the side button counts while hovering, and a plain touch still writes'
   const touching = !hoverButton(ev('pointermove', 1, 0, 40));  // a feather-light touch isn't the button
   Object.assign(penState, was);
   return plain && soon && touching;
+});
+t('Pen', 'an Android tablet that asks for desktop sites still counts as Android; Windows, Mac and a Linux computer do not', () => {
+  const x = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/159.0.0.0 Safari/537.36';
+  return isAndroid('Mozilla/5.0 (Linux; Android 14)', 5) && isAndroid(x, 5) && !isAndroid(x, 0) && !isAndroid('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 10) && !isAndroid('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5);
 });
 t('Pen', 'a double-click of the side button in the air counts once; single, slow or held clicks never', () => {
   const ev = (buttons, timeStamp) => ({ pointerType: 'pen', type: 'pointermove', buttons, pressure: 0, timeStamp }), was = { ...penState };

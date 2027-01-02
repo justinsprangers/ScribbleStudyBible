@@ -1,7 +1,7 @@
 // Send feedback (Settings → Help & about → #fbBtn): the message goes to the key server (worker.js, POST /feedback),
 // which keeps it for the developer. Sent with it: the app version, device mode, screen size and browser. If it can't
 // be sent, the text stays in the window and can be copied.
-import { $, device, show, toast } from './core.js';
+import { isAndroid, $, device, show, toast } from './core.js';
 import { SHARED } from './apibible.js';
 
 // The version is the newest app cache (sw.js names it); a first visit may not have one yet.
@@ -16,7 +16,7 @@ function browser() {
   const hit = /(Edg|SamsungBrowser)\/(\d+)/.exec(u) || m.exec(u) || [];
   const name = { Edg: 'Edge', SamsungBrowser: 'Samsung Internet', CriOS: 'Chrome', FxiOS: 'Firefox', Version: 'Safari' }[hit[1]] || hit[1] || 'Unknown browser';
   // iPads say they are Macs; only iPads have a touch screen.
-  const os = /Android/.test(u) ? 'Android' : /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Mac/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'ChromeOS' : 'other system';
+  const os = isAndroid(u, navigator.maxTouchPoints) ? 'Android' : /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Mac/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'ChromeOS' : 'other system';
   return `${name} ${hit[2] || ''}`.trim() + ' on ' + os;
 }
 
