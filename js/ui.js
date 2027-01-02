@@ -114,6 +114,7 @@ $('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() 
 export function applySide() {
   document.body.classList.toggle('side-right', st.side === 'right');
   for (const p of pages) { p.placeAll(); for (const t of p.texts) styleText(p, t); }
+  emit('side');
 }
 $('#marginSide').value = st.side;
 $('#marginSide').onchange = () => {

@@ -2,7 +2,7 @@
 // Two modes: 'scroll' keeps a few chapters loaded around where you are and adds the next/previous one
 // as you near an edge; 'page' shows one chapter at a time.
 import { $, B, st, PAGE_W, MAX_W, GAP, prefs, on, emit, neighbor, refName, refShort, marginHidden } from './core.js';
-import { ChapterPage } from './page.js';
+import { ChapterPage, overlay } from './page.js';
 import { readLine } from './readline.js';
 
 export const scroller = $('#scroll');
@@ -21,7 +21,7 @@ export function layout() {
   const fitW = side ? innerWidth - beside() - (scroller.offsetWidth - scroller.clientWidth) : scroller.clientWidth;
   // Margin hidden (top bar button): only the text column is shown, so it fills the width. Never larger than
   // the biggest normal scale, so a wide desktop doesn't get giant text.
-  const hideM = marginHidden(), visW = hideM ? PAGE_W - 400 : PAGE_W;
+  const hideM = marginHidden(), visW = hideM ? PAGE_W - 400 : PAGE_W, xw = hideM ? 0 : st.xw || 0;   // xw: other notebooks' margins beside the page (others.js)
   document.body.classList.toggle('nomargin', hideM);
   // Settings → Device & layout → Fit text to width (ib.fitText): with the margin hidden, no size cap.
   const cap = hideM && localStorage.getItem('ib.fitText') === '1' ? Infinity : MAX_W / PAGE_W;
@@ -29,7 +29,10 @@ export function layout() {
   st.k = fit * (st.lock ? 1 : st.zoom);
   doc.style.transform = `scale(${st.k})`;
   doc.style.setProperty('--ico', Math.max(40, 30 / st.k) + 'px');   // sticky notes stay tappable when zoomed out
-  sizer.style.width = visW * st.k + 'px';
+  sizer.style.width = (visW + xw) * st.k + 'px';
+  st.slide = !st.lock || xw > 0;                               // may the page be moved sideways?
+  st.slideLine = xw > 0 && visW * st.k <= scroller.clientWidth + 2;   // only to see those margins: reading shouldn't drift sideways (ink.js)
+  scroller.classList.toggle('xcols', xw > 0);
   sizer.style.height = doc.offsetHeight * st.k + 'px';
   if (oldK !== st.k && pages.length) scroller.scrollTop = top * st.k / oldK;   // keep your place when the scale changes
   scroller.classList.toggle('locked', st.lock);
@@ -68,11 +71,12 @@ on('dirty', () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveAll, 400
 export function saveAll() { clearTimeout(saveTimer); return Promise.all(pages.map(p => p.save())); }
 
 // ---- pages
-async function makePage(b, c) { const p = new ChapterPage(b, c); await p.load(); return p; }
+async function makePage(b, c) { const p = new ChapterPage(b, c); await p.load(); if (overlay.load) await overlay.load(p); return p; }
 function insert(p, atStart) {
   const before = doc.offsetHeight;
   if (atStart) { doc.prepend(p.el); pages.unshift(p); } else { doc.append(p.el); pages.push(p); }
   p.render();
+  if (overlay.draw) overlay.draw(p);
   layout();
   if (atStart) scroller.scrollTop += (doc.offsetHeight - before) * st.k;
 }

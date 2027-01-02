@@ -16,7 +16,7 @@ const isEmpty = n => !n.t.trim() && !n.s.length;
 
 // The icon in the note's color: the outline, fold and lines are darker shades of it.
 const shade = (c, k) => { let h = c.slice(1); if (h.length === 3) h = [...h].map(x => x + x).join(''); return '#' + [0, 2, 4].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join(''); };
-const iconSvg = c => c ? ICON_SVG.replace('#f7d66b', c).replace('#e5bf48', shade(c, 0.88)).replaceAll('#b8932b', shade(c, 0.6)).replace('#a07f24', shade(c, 0.5)) : ICON_SVG;
+export const iconSvg = c => c ? ICON_SVG.replace('#f7d66b', c).replace('#e5bf48', shade(c, 0.88)).replaceAll('#b8932b', shade(c, 0.6)).replace('#a07f24', shade(c, 0.5)) : ICON_SVG;
 const ICON_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 4h32v22L26 36H4Z" fill="#f7d66b" stroke="#b8932b" stroke-width="2" stroke-linejoin="round"/><path d="M36 26H26v10" fill="#e5bf48" stroke="#b8932b" stroke-width="2" stroke-linejoin="round"/><path d="M10 13h20M10 19h20M10 25h11" stroke="#a07f24" stroke-width="2" stroke-linecap="round" class="lines"/></svg>`;
 
 // Note tool: tap the page to put a note there, then it opens.

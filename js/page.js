@@ -21,6 +21,9 @@ const XSTEPS = [[XLINE * 5, '5 lines'], [XLINE * 10, '10 lines'], [XPAGE / 2, 'Â
 // A stroke's covered words (s.q) are missing or from v120 (no word positions yet).
 export const needsWords = s => !s.q || s.q.some(x => x.length < 4);
 
+// Other notebooks shown on the page (others.js sets these): load(page) before it is drawn, draw(page) after.
+export const overlay = { load: null, draw: null };
+
 export class ChapterPage {
   constructor(b, c) {
     this.b = b; this.c = c; this.nb = st.nb; this.tr = st.nbTr; this.key = inkKey(st.nb, b, c); this.ro = !!st.readOnly;
@@ -119,6 +122,7 @@ export class ChapterPage {
     for (const t of this.texts) bottom = Math.max(bottom, t.y + this.dyOf(t) + t.s * 1.3 * (t.t.split('\n').length + 1));
     for (const n of this.notes) bottom = Math.max(bottom, n.y + this.dyOf(n) + ICON);
     if (this.imgs.length) bottom = Math.max(bottom, imgsBottom(this));
+    if (this.needH) bottom = Math.max(bottom, this.needH);      // other notebooks' margin notes
     // Added writing space ("+ Writing space" at the end of the chapter): ruled lines across the whole page.
     const ts = getComputedStyle(this.text);
     this.textEnd = Math.round(this.text.offsetTop + this.text.offsetHeight - parseFloat(ts.paddingBottom) + 30);

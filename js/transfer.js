@@ -62,6 +62,18 @@ function putBack(page, x) {
   page.changed(); page.fit();
 }
 
+// From another notebook onto this page (others.js): copies with ids of their own, one undo step.
+export async function copyHere(page, x) {
+  const p = pack(x, true, true); for (const t of p.texts) t.id = newId();
+  const pics = async () => { for (const [from, to] of p.pics) { const d = await getMeta('_img/' + from); if (d) await putMeta('_img/' + to, d); } };
+  await pics(); putBack(page, p);
+  emit('undoPush', { page, run: {
+    undo: () => { lift(page, p); if (p.pics.length) deleteKeys(p.pics.map(([, to]) => '_img/' + to)); },
+    redo: async () => { await pics(); putBack(page, p); },
+  } });
+  toast(`Copied ${allText(p)} here`);
+}
+
 let queue = Promise.resolve();                              // undo and redo pressed quickly run one after the other
 const later = fn => queue = queue.then(fn).catch(() => toast("Couldn't update the other notebook"));
 async function send(page, x, nb, copy) {

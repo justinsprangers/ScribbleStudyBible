@@ -8,10 +8,25 @@ import { translations, shownTranslations, trById, addApiTranslation, removeApiTr
 import { OFFLINE, wantsOffline } from './offline.js';
 import { saveAll, reload } from './viewer.js';
 import { toTrash } from './trash.js';
+import { badges } from './othermath.js';
 
 export let notebooks = [{ id: 'main', name: 'My notes', tr: 'bsb' }];
 export const nbById = id => notebooks.find(n => n.id === id);
 const label = n => `${trById(n.tr).name} · ${n.name}`;
+export const nbLabel = label;
+
+// Notebooks shown together (ib.others, this device only): a set that includes the one you were in when you ticked the
+// first, so switching between them keeps showing the rest. others.js draws them.
+const shownIds = () => { try { return (JSON.parse(localStorage.getItem('ib.others')) || []).filter(nbById); } catch (e) { return []; } };
+export const shownNbs = () => { const ids = shownIds(); return st.readOnly ? [] : notebooks.filter(n => n.id !== st.nb && ids.includes(n.id)); };
+export function toggleShown(id, on) {
+  const s = new Set(shownIds());
+  if (on) { s.add(id); s.add(st.nb); } else s.delete(id);
+  if (![...s].some(x => x !== st.nb)) s.clear();
+  if (s.size) localStorage.setItem('ib.others', JSON.stringify([...s])); else localStorage.removeItem('ib.others');
+  emit('others');
+}
+export const nbMark = id => badges(notebooks.map(n => ({ id: n.id, tr: trById(n.tr).name, name: n.name })))[id];
 
 function applyCurrent() {
   setReadUI(false);
@@ -99,6 +114,9 @@ function render() {
     ${rows || `<p class="fine">No ${esc(t.name)} notebooks yet.</p>`}
     <div class="nbacts"><button class="add" id="nbNew">+ New ${esc(t.name)} notebook</button>
       <button class="add" id="nbRead" title="Read the ${esc(t.full)} without making a notebook; writing is off">${st.readOnly && st.nbTr === pickTr ? 'Just reading this now' : `Just read ${esc(t.name)}`}</button></div>
+    ${st.readOnly || notebooks.length < 2 ? '' : `<div class="othpick"><b>Show with ${esc(label(nbById(st.nb) || notebooks[0]))}</b>
+      <p class="fine">See other notebooks' marks on the page, view only: highlights are dimmer and margin notes sit beside the page.</p>
+      ${notebooks.filter(n => n.id !== st.nb).map(n => { const m = nbMark(n.id); return `<label class="chk"><input type="checkbox" data-oth="${esc(n.id)}"${shownNbs().includes(n) ? ' checked' : ''}><span class="obadge nbc${m.c}">${esc(m.l)}</span><span>${esc(label(n))}</span></label>`; }).join('')}</div>`}
     ${!LIVE.includes(t.src) ? '' : t.ownKey && !localStorage.getItem('ib.key') ? `<p class="fine">The ${esc(t.name)} needs a free API.Bible key of your own that includes it (Settings ⚙ → Bibles &amp; keys).</p>` : OFFLINE[t.id] ? `<p class="fine">${wantsOffline(t.id) ? `The ${esc(t.name)} is set to work offline on this device (Settings ⚙ → Bibles &amp; keys).` : `The ${esc(t.name)} needs internet, unless you download it in Settings ⚙ → Bibles &amp; keys.`}</p>` : `<p class="fine">The ${esc(t.name)} needs internet; its text is never saved, only your notes.</p>`}
     <p class="fine">Each notebook has its own ink, text boxes and sticky notes. Bookmarks, ribbons and history are shared, and My Stuff searches all notebooks.</p>
     <details class="nbapi"><summary class="fine">Other translations from API.Bible (needs your own key)</summary>
@@ -110,6 +128,7 @@ function render() {
   if ($('#trMore')) $('#trMore').onchange = e => { if (e.target.value) { pickTr = e.target.value; menuFor = null; render(); } };
   B.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { show('nbSheet', false); switchTo(notebooks[+el.dataset.i].id); });
   B.querySelectorAll('[data-menu]').forEach(el => el.onclick = () => { menuFor = menuFor === +el.dataset.menu ? null : +el.dataset.menu; render(); });
+  B.querySelectorAll('[data-oth]').forEach(el => el.onchange = () => toggleShown(el.dataset.oth, el.checked));
   $('#nbNew').onclick = () => create(pickTr);
   $('#nbRead').onclick = () => { show('nbSheet', false); justRead(pickTr); };
   B.querySelectorAll('[data-fresh]').forEach(el => el.onclick = () => { const n = notebooks[+el.dataset.fresh]; create(n.tr, `${new Date().getFullYear()} read-through`); });

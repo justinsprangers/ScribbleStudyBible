@@ -9,9 +9,27 @@ import { merge3, digest, withIds } from './merge.js';
 import { answer } from './asks.js';
 import { hebSyllables } from './hebstress.js';
 import { kjvRows, kjvRowAt } from './wordmatch.js';
+import { badges, placePhrase, stack, SCALE } from './othermath.js';
 
 const tests = [], t = (sec, name, fn) => tests.push({ sec, name, fn });
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+t('Other notebooks', 'every notebook gets its own letter, and keeps it when another is added', () => {
+  const a = [{ id: 'main', tr: 'BSB', name: 'My notes' }, { id: 'x', tr: 'BSB', name: '2026' }, { id: 'y', tr: 'NIV', name: 'My notes' }];
+  const m = badges(a), m2 = badges([...a, { id: 'z', tr: 'NIV', name: 'New' }]);
+  return m.main.l === 'B' && m.x.l === '2' && m.y.l === 'N' && new Set(Object.values(m2).map(x => x.l)).size === 4 && a.every(n => eq(m[n.id], m2[n.id]));
+});
+t('Other notebooks', 'a highlight is found in another wording only when most of its words are there', () => {
+  const w = s => s.split(' '), kjv = w('The quick brown fox, he jumped over the lazy dogs and the fox slept');
+  return eq(placePhrase(kjv, w('brown fox')), [2, 3]) && eq(placePhrase(kjv, w('the'), 11), [11, 11])
+    && eq(placePhrase(kjv, w('brown fox jumps over the lazy dog')), [2, 9]) && placePhrase(kjv, w('red fox')) === null
+    && placePhrase(kjv, w('a slow green turtle walked under the busy bridge')) === null && placePhrase([], w('the')) === null;
+});
+t('Other notebooks', 'margin notes stay beside their verse and only move down when they would cover each other', () => {
+  const g = (y, t, b, s) => ({ y, t, b, s });
+  return eq(stack([g(100, 0, 40, 100), g(200, 0, 40, 200)]), [100, 200])
+    && eq(stack([g(100, 0, 100, 100), g(120, 0, 40, 220)]), [100, 100 + 100 * SCALE]) && eq(stack([g(100, 0, 100, 100), g(120, 0, 40, 120)]), [100, 120]);
+});
 
 // ---- helpers to make strokes
 const pts = xy => xy.flatMap(([x, y]) => [x, y, 0.5]);

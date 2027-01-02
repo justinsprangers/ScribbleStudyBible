@@ -1454,3 +1454,41 @@ body.markdrag #stuff { opacity: 0; pointer-events: none; }
 body.markdrag { cursor: grabbing; }
 .psave { border-style: dashed; justify-content: center; align-items: center; text-align: center; min-height: 150px; } .psave i { font: 300 40px/1 system-ui, sans-serif; color: var(--accent); }
 .pown { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); } .pown button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+
+/* ---- Other notebooks on the page (others.js): view only. --nbN = a notebook's color, --nbT = the letter on it. */
+:root { --nb0: #1f6f6b; --nb1: #6a3fa0; --nb2: #2b5fa8; --nb3: #a3491f; --nb4: #3f7228; --nb5: #9b2d6b; --nbT: #ffffff; }
+:root[data-theme="dark"] { --nb0: #6cc5c0; --nb1: #b79be6; --nb2: #8cb4ee; --nb3: #e59a72; --nb4: #9ccc80; --nb5: #e58fbf; --nbT: #1c1a17; }
+.nbc0 { --nb: var(--nb0); } .nbc1 { --nb: var(--nb1); } .nbc2 { --nb: var(--nb2); } .nbc3 { --nb: var(--nb3); } .nbc4 { --nb: var(--nb4); } .nbc5 { --nb: var(--nb5); }
+.obadge { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 6px;
+  background: var(--nb); color: var(--nbT); font: 700 12px/1 system-ui, sans-serif; }
+button.obadge { cursor: pointer; } button.obadge:hover { background: var(--nb); filter: brightness(1.15); }
+.ogut { position: absolute; width: 18px; height: 18px; left: calc(401px + var(--i, 0) * 19px); z-index: 5; }
+.ogut::after, .ocol > .obadge::after { content: ""; position: absolute; inset: -7px -1px; }   /* easier to tap */
+body.side-right .ogut { left: calc(641px + var(--i, 0) * 19px); }
+body.simple .ogut { height: 32px; width: 36px; font-size: 21px; border-radius: 9px; } body.simple .ogut.two { width: 18px; font-size: 16px; }   /* the page is about half size on a phone */
+body.simple .ogut::after { inset: -2px -4px -2px -6px; }
+body:not(.nomargin) .ogut.only { display: none; }
+.obar { position: absolute; left: calc(437px - var(--i, 0) * 4px); width: 2.5px; border-radius: 2px; background: var(--nb); opacity: .55; z-index: 1; pointer-events: none; }
+body.side-right .obar { left: calc(36px - var(--i, 0) * 4px); }
+.ohlL { z-index: 1; opacity: .6; } .ohlL path, .ohlL rect { opacity: .55; } :root[data-theme="dark"] .ohlL { opacity: .6; }
+.openL { z-index: 3; opacity: .45; }
+.oboxes { position: absolute; inset: 0; pointer-events: none; opacity: .5; z-index: 3; }
+.otb { position: absolute; white-space: pre-wrap; overflow-wrap: break-word; font-family: 'Times New Roman', Times, serif; line-height: 1.3; padding: 2px 3px; }
+.ocol { position: absolute; top: 0; bottom: 0; background: var(--paperM, var(--c-fbf6ea)); border-left: 1px solid var(--c-e6dcc8); box-shadow: 0 1px 6px #0002; z-index: 4; }
+body.nomargin .ocol { display: none; }
+.ohead { position: absolute; top: 8px; left: 4px; right: 4px; display: flex; align-items: center; gap: 6px; font: 600 13px system-ui, sans-serif; color: var(--c-666); white-space: nowrap; overflow: hidden; }
+.ocol > .obadge { position: absolute; left: 2px; width: 18px; height: 18px; }
+.ogrp { position: absolute; width: 400px; height: 0; transform-origin: 0 0; }
+.ohl { opacity: .55; }
+.onote { position: absolute; width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.ogrp .oimg { position: absolute; border-radius: 4px; }
+#scroll.locked.xcols { overflow-x: auto; }
+#othTitle { display: flex; align-items: center; gap: 8px; }
+.olist { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+.oquote { border-left: 4px solid var(--q); padding: 2px 10px; } .oquote:not(.pen) { background: color-mix(in srgb, var(--q) 30%, transparent); }
+.osketch { max-width: 100%; max-height: 320px; align-self: flex-start; }
+.otext { white-space: pre-wrap; overflow-wrap: break-word; }
+.ocard { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.olist .oimg { max-width: 100%; border-radius: 6px; }
+#othBody > .add { width: 100%; margin-top: 8px; }
+.othpick { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; } .othpick .chk { align-items: center; padding: 7px 2px; cursor: pointer; }

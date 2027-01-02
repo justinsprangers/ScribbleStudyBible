@@ -1,7 +1,7 @@
 // Input on the pages: pen/mouse draws, highlights, erases; fingers scroll, pan and pinch-zoom
 // (unless "draw with finger" is on). Undo/redo works across chapters while they stay loaded.
 import { wordAtPoint } from './words.js';
-import { $, st, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState, hoverButton, airClick, ANDROID } from './core.js';
+import { $, st, PAGE_W, toast, r1, r2, ZONE, offX, zoneAtScreen, zoneAt, zoneOf, clampX, on, emit, els, penButton, penState, hoverButton, airClick, ANDROID } from './core.js';
 import { strokeD, bbox, HOLD_MS, pathLength, lineTo, scribbleHits, segDist, scribbleMode, snapSpan, tinyHl, HL_MIN } from './geometry.js';
 import { textTap } from './textboxes.js';
 import { noteTap } from './notes.js';
@@ -28,7 +28,7 @@ on('undoPush', op => { undoStack.push(op); redoStack.length = 0; });
 
 const SLACK = 5;                         // word snap: a pen may stray this far (about half a letter) into the next word
 scroller.addEventListener('pointerdown', e => {
-  if (e.target.closest('.tb, .sticky, .lsel, .smark')) return;            // text boxes and sticky notes handle themselves
+  if (e.target.closest('.tb, .sticky, .lsel, .smark, .othtap')) return;            // text boxes and sticky notes handle themselves
   if (st.readOnly || viewOnly()) { if (e.pointerType === 'touch') fingerDown(e); return; }   // "Just read" or the phone's View button: no marking
   if (e.pointerType === 'touch' && !fingerDraws()) return fingerDown(e);
   // Phone: a second finger while the first one highlights means scrolling, not ink. The stroke so far is
@@ -45,8 +45,9 @@ scroller.addEventListener('pointerdown', e => {
   const page = pageAtPoint(e.clientY);
   if (!page) return;
   e.preventDefault();
-  scroller.setPointerCapture(e.pointerId);
   const [x, y] = page.toPage(e);
+  if (st.xw && x > PAGE_W) { if (e.target.closest('.ocol')) toast('That margin is from another notebook (view only). Tap its badge to open or copy it.'); return; }
+  scroller.setPointerCapture(e.pointerId);
   // Pen side button, eraser end or the thumb eraser erase, whatever tool is picked.
   if (st.tool === 'erase' || penButton(e)) { startErase(e); return; }
   if (st.tool === 'text') return textTap(page, x, y);
@@ -352,6 +353,7 @@ const center = () => { const v = [...touches.values()]; return [(v[0].x + v[1].x
 const spread = () => { const v = [...touches.values()]; return Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); };
 
 // Scroll strip (shown while the finger highlights): dragging it scrolls the page like a finger normally does.
+let line = null;                         // a finger's direction while the page slides only to show other margins
 const rail = $('#scrollRail'), railIds = new Set();
 rail.addEventListener('pointerdown', e => { e.preventDefault(); railIds.add(e.pointerId); fingerDown(e); tap = null; });
 rail.addEventListener('contextmenu', e => e.preventDefault());
@@ -367,17 +369,22 @@ function fingerDown(e) {
   scroller.setPointerCapture(e.pointerId);
   cancelAnimationFrame(fling);
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  vel = { x: 0, y: 0 };
+  vel = { x: 0, y: 0 }; line = st.slideLine ? { x: 0, y: 0 } : null;
   tap = touches.size === 1 && !palmLike(e) ? { x: e.clientX, y: e.clientY, t: e.timeStamp, sup: supAt(e) } : null;
   if (touches.size === 2) { const [cx, cy] = center(); pinch = { cx, cy, d: spread() }; }
 }
 function fingerMove(e) {
   const f = touches.get(e.pointerId);
-  const dx = e.clientX - f.x, dy = e.clientY - f.y;
+  let dx = e.clientX - f.x, dy = e.clientY - f.y;
   f.x = e.clientX; f.y = e.clientY;
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null;
   if (touches.size === 1) {
-    if (!st.lock && !railIds.has(e.pointerId)) scroller.scrollLeft -= dx;
+    if (line) {                                              // up and down or sideways, whichever the finger starts with
+      line.x += Math.abs(dx); line.y += Math.abs(dy);
+      if (!line.go && Math.max(line.x, line.y) > 6) line.go = line.x > line.y * 1.5 ? 'x' : 'y';
+      if (line.go === 'x') dy = 0; else dx = 0;
+    }
+    if (st.slide && !railIds.has(e.pointerId)) scroller.scrollLeft -= dx;
     scroller.scrollTop -= dy;
     const dt = Math.max(1, e.timeStamp - lastMove);
     vel = { x: 0.7 * dx / dt * 16 + 0.3 * vel.x, y: 0.7 * dy / dt * 16 + 0.3 * vel.y };
@@ -386,7 +393,7 @@ function fingerMove(e) {
     const [cx, cy] = center(), d = spread();
     const sr = scroller.getBoundingClientRect();
     if (!st.lock && pinch.d > 0) setZoom(st.zoom * d / pinch.d, cx - sr.left, cy - sr.top);
-    if (!st.lock) scroller.scrollLeft -= cx - pinch.cx;
+    if (st.slide) scroller.scrollLeft -= cx - pinch.cx;
     scroller.scrollTop -= cy - pinch.cy;
     pinch = { cx, cy, d };
   }
@@ -417,7 +424,7 @@ function fingerUp(e) {
   let { x: vx, y: vy } = vel;
   const go = () => {
     if (Math.abs(vx) < 0.3 && Math.abs(vy) < 0.3) return;
-    if (!st.lock) scroller.scrollLeft -= vx;
+    if (st.slide) scroller.scrollLeft -= vx;
     scroller.scrollTop -= vy;
     vx *= 0.95; vy *= 0.95;
     fling = requestAnimationFrame(go);
