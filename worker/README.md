@@ -26,12 +26,23 @@ so the first month reads low. Free KV allows 1,000 writes a day, far above what 
 Without the binding chapters still load, but without counts, the cache or feedback.
 
 **Shared cache** (`ch:<bible>:<chapter>`, and `pk:<bible>:<book>.<n>` = ten chapters at once for offline downloads): API.Bible allows cached text if it is refreshed at least every 30 days
-([their rule](https://care.api.bible/article/401-caching-content), checked 2027-01-01). Each NIV/CSB/NKJV chapter is kept 29 days, then fetched again
-the next time someone opens it. All three Bibles are 3,567 chapters, so 5,000 requests a month are enough for any
+([their rule](https://care.api.bible/article/401-caching-content), checked 2027-01-01). Each NIV/CSB/NKJV chapter is kept 29 days at most; the hourly refresh
+(below) replaces it before that, and a missing one is fetched when someone opens it. All three Bibles are 3,567 chapters, so 5,000 requests a month are enough for any
 number of people. Never lengthen `KEEP` past 30 days. The ESV (500 verses at most) and YouVersion text must not be kept this way.
-Downloads are counted from the saved `pk:` keys, not one by one. They stop at 4,500 requests in a month, so reading never runs out because of them.
+Downloads are counted from the saved `pk:` keys (`spent` = what a part has cost this month), not one by one. They stop at 4,500 requests in a month, so reading never runs out because of them.
 If API.Bible or a publisher asks for a correction or removal, set `STALE_BEFORE` (or take the Bible out of `BIBLES`) at the top
 of `worker.js` and Deploy: devices drop their copies within half a day of being opened online.
+
+## Hourly refresh (keeps all three Bibles saved)
+Without it, a chapter can cost two requests: one when somebody reads it, one when somebody downloads that Bible. With it, the
+Worker fetches the missing or oldest ten chapters once an hour (`refresh()` in `worker.js`, at most `A_DAY` = 152 chapters a day), so every copy is
+replaced about every 25 days and reading and downloading come from the saved copies. It uses 4,000 to 4,500 requests a month however many
+people use the app, and stops at 4,500. There's no room for a fourth Bible.
+1. Paste the current `worker.js` (**Edit code** → **Deploy**).
+2. The Worker's **Settings** → **Triggers** (or **Trigger Events**) → **Add** → **Cron Trigger**: `0 * * * *` (once an hour). It can take 15 minutes to start.
+3. Check `/usage` the next day: `copies.lastDay` should be about 130 to 150. After the first full round `copies.saved` is 3567 and `copies.oldestDays` stays under 27.
+
+A part that fails waits a day (`skip:` keys). To stop the refresh, delete the Cron Trigger; everything else keeps working.
 
 **Feedback** (`feedback:<time>`): messages from *Send feedback* in the app. To read them: dash.cloudflare.com →
 **Storage & Databases** → **KV** → `scribble-usage` → **KV Pairs**, and search for the prefix `feedback:`. Kept a year; at most 100 a day.

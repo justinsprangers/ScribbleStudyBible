@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- Key server hourly refresh (2027-01-02, user request; **built, not deployed: the user pastes worker.js and adds the Cron Trigger**, steps in `worker/README.md`): keeps the NIV, CSB and NKJV saved so reading and downloads rarely cost requests. Simulated 100 to 150 days with a fake clock, KV and API.Bible: 4,000 to 4,450 requests a month, oldest copy 25 to 26 days. Also fixed: a part fetched twice in a month was counted once. API.Bible's terms (checked) allow storing text refreshed within 30 days. Later, with many users: `/usage` costs one KV list (1,000 a day free).
 - v160 (2027-01-02, on the **test site**, not on the real site yet; user request): highlights snap to whole words with a pen and mouse too, not only on a phone. A pen may stray half a letter into the next word (`SLACK` in ink.js), and a pen tap still marks nothing. The *Highlights snap to whole words* switch was never connected; now it is. Simulated pen, mouse and finger only; **to check on the tablet:** how it feels.
 - v159 (2027-01-02, live; user request): Calvin's and Luther's passage notes are split by verse (`versesplit.js`). Checked over every chapter: no text lost; 2,240 of Calvin's 3,721 passage notes split, the rest (mostly the prophets and Genesis) have no verse marks inside. Henry, Keil & Delitzsch, Burkitt and the Catena run on without verse marks, so they stay whole.
 - v158 (2027-01-02, live; user request): with the pen tools docked, a sideways swipe slides the page out from under them and it stays there (`slide`, `slideTo`, `settle` in viewer.js; `ib.slid`). Simulated swipes checked at tablet size; **to check on the tablet:** how the swipe feels.
@@ -94,7 +95,6 @@
 - v105 (2026-12-14): Study tabs restyled (user's picks): Parallel verse cards, Cross-ref cards, Words two-line interlinear with a computed pronunciation line (stressed syllable in capitals, Greek only).
 - v104 (2026-12-14): custom reading plan: book grid popup with group quick-picks; pace by total days or chapters a day, the other calculated (plus end date). Hidden Straight/text-size slot collapses everywhere (gap before undo).
 - v103 (2026-12-14): floating pen tools 'auto' = side away from the writing hand (ib.hand); Write preset uses it.
-- v102 (2026-12-14): one-row bar fixes: round color dots, no empty Straight/text-size slot, refits when the tools change width (ResizeObserver).
 - v99 (2026-12-14): My Stuff Notes kind filter (writing, sticky notes, text boxes, underlines, highlights; ib.stuffKinds; Takeaways/All presets); ink pictures now listed.
 - v98 (2026-12-14): Parallel tab shows one row of translation chips (picked ones first) with +N more / Less (ib.parMore).
 - v97 (2026-12-14): My Stuff notes show each notebook's own verse text; the Verse text menu lists only your notebooks' translations.
