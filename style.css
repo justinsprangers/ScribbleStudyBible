@@ -549,6 +549,17 @@ img.ipic { max-width: 240px; max-height: 90px; object-fit: contain; }
 .cnote p { margin: 4px 0; }
 .cnote.here { border-left-color: var(--accent); background: var(--c-fdf8ec); }
 .cref { font: 600 13px system-ui, sans-serif; color: var(--accent); padding: 2px 0; min-height: 0; }
+.cgroup { margin: 10px 0 14px; }                     /* verses a commentator takes together, split by verse */
+.cgh { font: 12.5px/1.4 system-ui, sans-serif; color: var(--c-666); border-top: 1px solid var(--line); padding: 7px 6px 3px; }
+.cwhole { padding: 2px 6px; border-left: 3px solid transparent; font: 14.5px/1.5 Georgia, serif; }
+.cwhole.here { border-left-color: var(--accent); background: var(--c-fdf8ec); }
+.cwhole summary { cursor: pointer; color: var(--accent); font: 600 13px system-ui, sans-serif; padding: 4px 0; }
+.cwhole h5 { margin: 8px 0 2px; font: 600 12.5px system-ui, sans-serif; color: var(--c-666); }
+.cwhole p { margin: 4px 0; }
+.cq { font-style: italic; color: var(--c-666); } .cq b { font-style: normal; font-size: 11px; }
+.cpar { margin-left: 8px; font: 12.5px system-ui, sans-serif; color: var(--c-666); } .cpar:first-child { margin-left: 0; font-weight: 600; }
+.cup { float: right; font: 12.5px system-ui, sans-serif; color: var(--accent); padding: 2px 4px; min-height: 0; }
+.cfn { font-size: 12.5px; color: var(--c-666); border-top: 1px dotted var(--line); margin-top: 6px; }
 /* Gospels tab */
 .gphead { display: flex; align-items: center; gap: 8px; }
 .gphead > div { flex: 1; text-align: center; }

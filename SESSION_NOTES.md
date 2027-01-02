@@ -15,6 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
+- v159 (2027-01-02, on the **test site**, not on the real site yet; user request): Calvin's and Luther's passage notes are split by verse (`versesplit.js`). Checked over every chapter: no text lost; 2,240 of Calvin's 3,721 passage notes split, the rest (mostly the prophets and Genesis) have no verse marks inside. Henry, Keil & Delitzsch, Burkitt and the Catena run on without verse marks, so they stay whole.
 - v158 (2027-01-02, live; user request): with the pen tools docked, a sideways swipe slides the page out from under them and it stays there (`slide`, `slideTo`, `settle` in viewer.js; `ib.slid`). Simulated swipes checked at tablet size; **to check on the tablet:** how the swipe feels.
 - v157 (2027-01-02, live): test site support (`publish_test.py`, `js/testsite.js`, `testsite.html`): own notes, settings and offline cache, sync off, TEST in the bar. Checked with both sites at one local address and the offline caches in headless Edge. The repo and Pages are set up. Routine: `publish_test.py`, the user tries it, then push.
 - v156 (2027-01-01, live): the KJV has its own word study (word-by-word line, counts, "The KJV translates it", tapping a word on a KJV page): 98.7% of its tagged words match a word in our Hebrew/Greek; the rest are marked. Also fixed: 4,728 Aramaic words (Daniel, Ezra, Jer 10:11) had no Strong's number and the wrong order, in Words, search and the Hebrew Bible. Checked and rejected (2027-01-01): the WEB and NET files' tags. They have no Strong's number below 1000 at all (love, God, earth, father...), and those words often carry a neighbor's number (Gen 1:1 "God" = H8064, heavens). Don't use them for word study.
@@ -94,8 +95,6 @@
 - v104 (2026-12-14): custom reading plan: book grid popup with group quick-picks; pace by total days or chapters a day, the other calculated (plus end date). Hidden Straight/text-size slot collapses everywhere (gap before undo).
 - v103 (2026-12-14): floating pen tools 'auto' = side away from the writing hand (ib.hand); Write preset uses it.
 - v102 (2026-12-14): one-row bar fixes: round color dots, no empty Straight/text-size slot, refits when the tools change width (ResizeObserver).
-- v101 (2026-12-14): Gospels tab shows columns side by side (auto-fit, 150 px min); "All passages" window always opens in its full layout (list + columns), Full screen only hides the rest.
-- v100 (2026-12-14): Layout options (layout.js): one-row bar, auto-hide bar, compact Study header, drag-resize Study panel, floating pen tools, fit text to width, density, layout presets (Read/Study/Write/own). Next idea (later): an intro tutorial that walks through customization.
 - v99 (2026-12-14): My Stuff Notes kind filter (writing, sticky notes, text boxes, underlines, highlights; ib.stuffKinds; Takeaways/All presets); ink pictures now listed.
 - v98 (2026-12-14): Parallel tab shows one row of translation chips (picked ones first) with +N more / Less (ib.parMore).
 - v97 (2026-12-14): My Stuff notes show each notebook's own verse text; the Verse text menu lists only your notebooks' translations.

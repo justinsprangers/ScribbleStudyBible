@@ -187,6 +187,17 @@ const asyncTests = [
     const rest = ['4. But God, who is rich in mercy. Now follows the second member.', '"Regum timendorum in proprios greges"', 'Amos 1:3-5', 'Footnotes:', '4. Deus autem qui dives est.'];
     return withoutLatin([en[0], en[1], la[0], en[2], la[1], en[3], la[2], ...rest].join('\n\n')) === [...en, ...rest].join('\n\n');
   }],
+  ['Commentary', 'Calvin and Luther are split by verse, with nothing lost', async () => {
+    const { splitNote } = await import('./versesplit.js');
+    const a = splitNote('calvin', ['Ephesians 2:4-7', '4. But God, who is rich in mercy,', '5. Even when we were dead in sins,', '6. And hath raised us up together,', '7. That in the ages to come he might shew',
+      'Paul now turns to grace.', '4. But God, who is rich. [1] Now follows.', 'More on mercy.', '5. Even when we were dead. These words.', '7. That in the ages to come. The cause.', 'Footnotes:', '[1] A note.'].join('\n\n'), 4, 7, 'Ephesians');
+    const m = splitNote('calvin', ['Mark 2:4-5', 'Matthew 9:2', 'Mark 2:4-5', '2. And Jesus seeing their faith, said to the paralytic, Son, be of good courage', '4. And when they could not come nigh, they uncovered the roof', '5. And when Jesus saw their faith, he said to the paralytic, Son, thy sins',
+      'Matthew 9:2. And when Jesus saw their faith. It is God alone.', 'Mark 2:4. They uncovered the roof. A flat one.'].join('\n\n'), 4, 5, 'Mark');
+    const l = splitNote('luther', 'Sermon\nV.12. “We are debtors.”\n4 Because we have been redeemed\nV.13. “For if ye live.”\n5 Here judgment', 12, 17, 'Romans');
+    return a.whole === 'Paul now turns to grace.' && a.parts.map(p => `${p.v}-${p.end}:${p.quote.length}:${p.notes.length}`).join() === '4-4:1:1,5-6:2:0,7-7:1:0' && a.parts[0].text.endsWith('More on mercy.')
+      && m.parts.map(p => p.v + p.ref).join() === '5Matthew 9:2,4' && l.whole === 'Sermon' && l.parts.map(p => p.v).join() === '12,13'
+      && splitNote('calvin', 'Jeremiah 1:4-5\n\n4. Then the word came\n\n5. Before I formed thee\n\nHere Jeremiah explains', 4, 5, 'Jeremiah') === null;
+  }],
   ['Commentary', 'finds who comments on a verse: exact notes, passage notes and the nearest one', async () => {
     const { noteFor, COMMENTARIES, KINDS } = await import('./commlist.js'), l = [1, 90, 14, 300, 20, 10];
     const a = noteFor(l, 16), b = noteFor(l, 16, 'passage'), c = noteFor(l, 14, 'spot');

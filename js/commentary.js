@@ -7,6 +7,7 @@ import { B, esc, refName, on as onEvent } from './core.js';
 import { marks, saveMarks } from './marks.js';
 import { loadBook } from './translations.js';
 import { withoutLatin } from './latin.js';
+import { splitNote, SPLITS } from './versesplit.js';
 import { savedBook } from './commoffline.js';
 import { COMMENTARIES, KINDS, ORDER, commById, noteFor } from './commlist.js';
 
@@ -135,9 +136,25 @@ export async function renderCommentary(el, f, id, on) {
     keys.map((v, i) => {
       const end = i + 1 < keys.length ? keys[i + 1] - 1 : null;
       const label = end && end > v ? `${v}–${end}` : (end == null && i > 0 ? `${v}ff.` : `${v}`);
+      const name = refName(f.b, f.c).replace(/ \d+$/, '').replace('Psalms', 'Psalm');
+      const s = SPLITS[cm.id] && splitNote(SPLITS[cm.id], ch.v[v], v, end ?? 999, name);
+      if (s) return groupHTML(s, `${refName(f.b, f.c)}:`, SPLITS[cm.id] === 'luther' ? 'Luther' : 'Calvin');
       return `<div class="cnote" data-v="${v}" data-end="${end ?? 999}"><button class="cref" data-v="${v}">${refName(f.b, f.c)}:${label}</button>${paras(ch.v[v])}</div>`;
     }).join('');
   body.querySelectorAll('.cref').forEach(b => b.onclick = () => on.go(f.b, f.c, +b.dataset.v));
+  body.querySelectorAll('.cup').forEach(b => b.onclick = () => { const d = b.closest('.cgroup').querySelector('.cwhole'); d.open = true; d.scrollIntoView({ block: 'center' }); });
+}
+// A passage he comments on together, taken apart by verse (versesplit.js): what he says about the passage as a whole first
+// (folded), then each verse with its text and his comment.
+function groupHTML(s, ref, who) {
+  const span = (a, z) => z === 999 ? `${a}ff.` : z > a ? `${a}–${z}` : `${a}`, all = ref + span(s.lo, s.hi);
+  const quotes = l => l.map(q => `<p class="cq"><b>${q[2] ? esc(q[2]) + ' v. ' : ''}${q[0]}</b> ${esc(q[1])}</p>`).join('');
+  const notes = l => l.length ? `<div class="cfn">${paras(l.join('\n\n'))}</div>` : '';
+  const many = s.hi > s.lo, rest = s.whole || s.quote.length || s.notes.length;
+  return `<section class="cgroup">${many ? `<div class="cgh"><b>${all}</b> ${who} takes these verses together</div>` : ''}` +
+    (rest ? `<details class="cwhole" data-v="${s.lo}" data-end="${s.hi}"><summary>${s.whole ? (many ? 'His comment on the passage as a whole' : 'His introduction to the verse') : s.quote.length ? 'The verses without a comment of their own' : 'Footnotes'}</summary>${s.whole ? paras(s.whole) : ''}${s.whole && s.quote.length ? '<h5>The passage</h5>' : ''}${quotes(s.quote)}${notes(s.notes)}</details>` : '') +
+    s.parts.map(p => `<div class="cnote"${p.v ? ` data-v="${p.v}" data-end="${p.end}"` : ''}>${p.v ? `<button class="cref" data-v="${p.v}">${ref}${span(p.v, p.end)}</button>` : ''}${p.ref ? `<span class="cpar">${p.v ? 'his note on ' : ''}${esc(p.ref)}</span>` : ''}` +
+      `${many && s.whole && p.v ? `<button class="cup" title="His comment on ${all} as a whole">on ${span(s.lo, s.hi)} ↑</button>` : ''}${quotes(p.quote)}${paras(p.text)}${notes(p.notes)}</div>`).join('') + '</section>';
 }
 // Mark (and scroll to) the note that covers verse v.
 export function commFocus(el, v, scroll) {
@@ -147,6 +164,12 @@ export function commFocus(el, v, scroll) {
     const on = +n.dataset.v <= v && v <= +n.dataset.end;
     n.classList.toggle('here', on);
     if (on && !hit) hit = n;
+  }
+  // no comment of its own: what he says about the passage it's in
+  for (const d of el.querySelectorAll('.cwhole')) {
+    const on = !hit && +d.dataset.v <= v && v <= +d.dataset.end;
+    d.classList.toggle('here', on);
+    if (on) { d.open = true; hit = d; }
   }
   if (hit && scroll && !picking) { const bar = el.querySelector('.cfavs'); el.scrollTop = hit.offsetTop - 8 - (bar ? bar.offsetHeight : 0); }      // below the pinned favorites
 }
