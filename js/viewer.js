@@ -11,6 +11,47 @@ export const pages = [];                 // loaded pages, top to bottom
 const KEEP = 5;                          // most chapters kept loaded in scroll mode
 let current = null, gen = 0, extending = false;
 
+// Docked pen tools (layout.js, #floatTools) cover the page's edge. The page gets that much extra room on their side, so
+// it can slide out from under them. When it otherwise fits the screen it rests in one of two places: at the edge
+// (tools over it) or clear of them (ib.slid = '1', kept on this device). Zoomed in, it moves freely as always.
+export const slide = { side: '', room: 0, fits: false, key: '' };
+const slid = () => localStorage.getItem('ib.slid') === '1';
+const restX = on => slide.side === 'left' ? (on ? 0 : slide.room) : (on ? slide.room : 0);
+// Put the page's left edge x pixels left of the screen's (0 = at the edge, or clear of the tools if that's where it rests).
+export function slideTo(x) { scroller.scrollLeft = slide.fits ? restX(slid()) : slide.side === 'left' ? (x || !slid() ? slide.room + x : 0) : x; }
+// A sideways swipe of dx ended: settle in the place it was heading for.
+export function settle(dx) {
+  const on = Math.abs(dx) > 30 ? (dx > 0) === (slide.side === 'left') : Math.abs(scroller.scrollLeft - restX(true)) < slide.room / 2;
+  localStorage.setItem('ib.slid', on ? '1' : '0');
+  scroller.scrollTo({ left: restX(on), behavior: 'smooth' });
+}
+// Slid with a mouse, touchpad or the scrollbar: remember the nearer place.
+let slideT = 0, lastX = 0;
+scroller.addEventListener('scroll', () => {
+  if (!slide.fits || scroller.scrollLeft === lastX) return;
+  lastX = scroller.scrollLeft; clearTimeout(slideT);
+  slideT = setTimeout(() => { if (slide.fits) localStorage.setItem('ib.slid', Math.abs(lastX - restX(true)) < slide.room / 2 ? '1' : '0'); }, 250);
+}, { passive: true });
+function makeRoom(w) {
+  const ft = $('#floatTools'), s = scroller.getBoundingClientRect(), cw = scroller.clientWidth, spare = Math.max(0, (cw - w) / 2);
+  let side = '', room = 0;
+  if (ft && !ft.hidden) {
+    const r = ft.getBoundingClientRect();
+    side = ft.classList.contains('left') ? 'left' : 'right';
+    room = Math.round(Math.max(0, (side === 'left' ? r.right - s.left : s.left + cw - r.left) + 8 - spare));
+  }
+  const x = scroller.scrollLeft - (slide.side === 'left' ? slide.room : 0);      // where the page was, without the room
+  const key = [side, room, Math.round(w), cw].join();
+  if (key === slide.key) return;
+  Object.assign(slide, { side: room ? side : '', room, fits: room > 0 && w <= cw + 2, key });
+  // Left room is a margin; right room a clear border (a right margin doesn't count toward scrolling everywhere).
+  sizer.style.marginLeft = room ? spare + (side === 'left' ? room : 0) + 'px' : '';
+  sizer.style.borderRight = room ? `${spare + (side === 'right' ? room : 0)}px solid transparent` : '';
+  scroller.classList.toggle('slides', slide.fits);
+  if (slide.fits) slideTo(0);
+  else scroller.scrollLeft = x + (side === 'left' ? room : 0);
+}
+
 export function layout() {
   // With a panel docked beside the page (Study, an open note), keep the size the text had before, so opening
   // one doesn't shrink everything: the page just scrolls sideways in the narrower space.
@@ -28,6 +69,7 @@ export function layout() {
   doc.style.setProperty('--ico', Math.max(40, 30 / st.k) + 'px');   // sticky notes stay tappable when zoomed out
   sizer.style.width = visW * st.k + 'px';
   sizer.style.height = doc.offsetHeight * st.k + 'px';
+  makeRoom(visW * st.k);
   if (oldK !== st.k && pages.length) scroller.scrollTop = top * st.k / oldK;   // keep your place when the scale changes
   scroller.classList.toggle('locked', st.lock);
   $('#zoomPct').textContent = Math.round((st.lock ? 1 : st.zoom) * 100) + '%';
@@ -56,7 +98,7 @@ export function setZoom(z, cx = scroller.clientWidth / 2, cy = scroller.clientHe
 export function setLock(lock) {
   const top = scroller.scrollTop / st.k;
   st.lock = lock; prefs();
-  layout(); scroller.scrollLeft = 0; scroller.scrollTop = top * st.k;
+  layout(); slideTo(0); scroller.scrollTop = top * st.k;
 }
 
 // ---- saving (pages mark themselves dirty; saved together shortly after)

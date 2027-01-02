@@ -235,7 +235,8 @@ body.simple #toolExtra > [style*="hidden"] { display: none; }   /* phone: no emp
 #scroll { position: absolute; inset: 0; overflow: auto; touch-action: none; overscroll-behavior: contain; }
 #scroll.locked { overflow-x: hidden; }
 body.docked #scroll.locked, body.notedock #scroll.locked { overflow-x: auto; }   /* page keeps its size beside a panel: allow sideways */
-#sizer { margin: 0 auto; position: relative; }
+#sizer { margin: 0 auto; position: relative; box-sizing: content-box; }
+#scroll.locked.slides { overflow-x: auto; }        /* docked pen tools: the page can still slide out from under them */
 .swgap { visibility: hidden; }
 #zoom { display: flex; align-items: center; }
 #zoomPct { font-size: 12px; min-width: 48px; padding: 6px 2px; }
