@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2027-01-01, v156 live on GitHub Pages)
+## Status (2027-01-02, v157 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -15,7 +15,7 @@
 - **Not yet verified on real devices:** v107–v110 (settings search, Read today, Color key/schemes/recolor, writing-space amounts + full width below text, margin long-press menu, undo reveal, hold-to-straighten fix), real printing.
 
 ## Next steps
-- v157 (2027-01-02, live on the **test site** only; real site still v156): test site support (`publish_test.py`, `js/testsite.js`, `testsite.html`): own notes, settings and offline cache, sync off, TEST in the bar. Checked with both sites at one local address and the offline caches in headless Edge. The repo and Pages are set up. Routine: `publish_test.py`, the user tries it, then push.
+- v157 (2027-01-02, live): test site support (`publish_test.py`, `js/testsite.js`, `testsite.html`): own notes, settings and offline cache, sync off, TEST in the bar. Checked with both sites at one local address and the offline caches in headless Edge. The repo and Pages are set up. Routine: `publish_test.py`, the user tries it, then push.
 - v156 (2027-01-01, live): the KJV has its own word study (word-by-word line, counts, "The KJV translates it", tapping a word on a KJV page): 98.7% of its tagged words match a word in our Hebrew/Greek; the rest are marked. Also fixed: 4,728 Aramaic words (Daniel, Ezra, Jer 10:11) had no Strong's number and the wrong order, in Words, search and the Hebrew Bible. Checked and rejected (2027-01-01): the WEB and NET files' tags. They have no Strong's number below 1000 at all (love, God, earth, father...), and those words often carry a neighbor's number (Gen 1:1 "God" = H8064, heavens). Don't use them for word study.
 - v155 (2027-01-01, live): Reading and My stuff share one header (title, tabs, Full, ✕ inside the pane's top right corner; tabs on their own row when narrow), Esc closes both, and their buttons light up while open, like Study's. Checked in the preview at computer and phone size.
 - v154 (2027-01-01, live): simpler start, only where nothing was saved before (`simpleStart` in core.js): New tab, Lasso, Sticky note and widths start in ⋯ More with a one-time *Show all tools*; Study starts closed on a computer; a phone starts in View with the margin hidden; the tour matches. Tested in the preview as a brand-new computer and phone, and with a used profile (unchanged). The tablet start is covered by a self-test only.
