@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2027-01-02, v159 live on GitHub Pages)
+## Status (2027-01-02, v160 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,7 +16,7 @@
 
 ## Next steps
 - Key server hourly refresh (2027-01-02, user request; deployed 2027-01-02, January count corrected; **not yet seen running:** it waits while over 152 chapters were saved in the last day, so check `/usage` from 2027-01-04: `copies.saved` should pass 2,378): keeps the NIV, CSB and NKJV saved so reading and downloads rarely cost requests. Simulated 100 to 150 days with a fake clock, KV and API.Bible: 4,000 to 4,450 requests a month, oldest copy 25 to 26 days. Also fixed: a part fetched twice in a month was counted once. API.Bible's terms (checked) allow storing text refreshed within 30 days. Later, with many users: `/usage` costs one KV list (1,000 a day free).
-- v160 (2027-01-02, on the **test site**, not on the real site yet; user request): highlights snap to whole words with a pen and mouse too, not only on a phone. A pen may stray half a letter into the next word (`SLACK` in ink.js), and a pen tap still marks nothing. The *Highlights snap to whole words* switch was never connected; now it is. Simulated pen, mouse and finger only; **to check on the tablet:** how it feels.
+- v160 (2027-01-02, live; user request): highlights snap to whole words with a pen and mouse too, not only on a phone. A pen may stray half a letter into the next word (`SLACK` in ink.js), and a pen tap still marks nothing. The *Highlights snap to whole words* switch was never connected; now it is. Simulated pen, mouse and finger only; **to check on the tablet:** how it feels.
 - v159 (2027-01-02, live; user request): Calvin's and Luther's passage notes are split by verse (`versesplit.js`). Checked over every chapter: no text lost; 2,240 of Calvin's 3,721 passage notes split, the rest (mostly the prophets and Genesis) have no verse marks inside. Henry, Keil & Delitzsch, Burkitt and the Catena run on without verse marks, so they stay whole.
 - v158 (2027-01-02, live; user request): with the pen tools docked, a sideways swipe slides the page out from under them and it stays there (`slide`, `slideTo`, `settle` in viewer.js; `ib.slid`). Simulated swipes checked at tablet size; **to check on the tablet:** how the swipe feels.
 - v157 (2027-01-02, live): test site support (`publish_test.py`, `js/testsite.js`, `testsite.html`): own notes, settings and offline cache, sync off, TEST in the bar. Checked with both sites at one local address and the offline caches in headless Edge. The repo and Pages are set up. Routine: `publish_test.py`, the user tries it, then push.
