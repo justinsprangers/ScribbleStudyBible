@@ -1,5 +1,5 @@
 // Toolbar, menu, book picker, keyboard shortcuts, backup export/import.
-import { $, B, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc, pickDevice, simpleOn, DEVICE_NAMES, ABBR } from './core.js';
+import { $, B, ANDROID, NT_START, st, prefs, marginHidden, ask, on, emit, inkColor, PEN_COLORS, HL_COLORS, DEFAULT_PEN, DEFAULT_HL, WIDTHS, HL_WIDTHS, SPLIT, show, toast, thumb, refName, esc, pickDevice, simpleOn, DEVICE_NAMES, ABBR } from './core.js';
 import { styleText, editActive, textTap } from './textboxes.js';
 import { allRecords, putRecords } from './store.js';
 import { open, step, setZoom, setLock, setMode, pages, saveAll, back, forward, pageAtPoint, scroller } from './viewer.js';
@@ -32,7 +32,10 @@ export function setTool(t) {
   renderSwatches();
   emit('tool', t);
 }
-// Double-click of the pen's button in the air (ink.js): the eraser, and back to the tool before it.
+$('#penClick').value = localStorage.getItem('ib.penClick') || 'double';
+$('#penClick').onchange = e => localStorage.setItem('ib.penClick', e.target.value);
+$('#penClickRow').hidden = !ANDROID;                          // other systems: holding the button erases
+// Click or double-click of the pen's button in the air (ink.js): the eraser, and back to the tool before it.
 const TOOL_NAMES = { pen: 'Pen', hl: 'Highlighter', lasso: 'Lasso', text: 'Text box', note: 'Sticky note' };
 let before = null;
 on('tool', t => { if (t !== 'erase') before = t; });

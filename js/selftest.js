@@ -124,11 +124,13 @@ t('Pen', 'the side button counts while hovering, and a plain touch still writes'
 });
 t('Pen', 'a double-click of the side button in the air counts once; single, slow or held clicks never', () => {
   const ev = (buttons, timeStamp) => ({ pointerType: 'pen', type: 'pointermove', buttons, pressure: 0, timeStamp }), was = { ...penState };
-  const run = (...times) => { Object.assign(penState, { down: false, pressed: -1, clicked: -1e9 }); return times.map(([a, b]) => { airClick(ev(1, a)); return airClick(ev(0, b)) ? 1 : 0; }).join(''); };
+  let single = false;
+  const run = (...times) => { Object.assign(penState, { down: false, pressed: -1, clicked: -1e9 }); return times.map(([a, b]) => { airClick(ev(1, a), single); return airClick(ev(0, b), single) ? 1 : 0; }).join(''); };
   const ok = run([100, 200]) === '0' && run([100, 200], [500, 600]) === '01' && run([100, 200], [500, 600], [900, 1000], [1200, 1300]) === '0101'
     && run([100, 200], [1500, 1600]) === '00' && run([100, 1200], [1300, 1400]) === '00';
+  single = true; const one = run([100, 200], [500, 600]) === '11' && run([100, 1200]) === '0';     // the single-click setting
   Object.assign(penState, was);
-  return ok;
+  return ok && one;
 });
 
 // ---- Hebrew stress

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>Color check: Scribble</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="js/testsite.js"></script>
+<style>
+  :root { color-scheme: only light; }
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 760px; margin: 14px auto; padding: 0 14px; color: #222222; background: #ffffff; }
+  h1 { font-size: 20px; margin: 0 0 6px; } p { margin: 6px 0; } a { color: #7a5520; }
+  table { border-collapse: collapse; width: 100%; } td, th { padding: 2px; text-align: left; font-size: 13px; font-weight: 400; }
+  td div, td img, td svg { display: block; width: 100%; height: 30px; }
+  pre { white-space: pre-wrap; background: #ffffff; border: 1px solid #888888; padding: 8px; font-size: 12px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>Color check</h1>
+<p>Open this page in both browsers and take a screenshot of each. Every row should be one even color from left to right.</p>
+<table><thead><tr><th>Color</th><th>Page</th><th>Picture</th><th>Drawing</th></tr></thead><tbody id="rows"></tbody></table>
+<pre id="info"></pre>
+<p><a href="./">Back to Scribble</a></p>
+<script>
+  // Known colors three ways (a browser's dark mode or filter often changes one kind and not another), and what this
+  // browser says about itself. Nothing is saved or sent.
+  const ROWS = [['White', '#ffffff'], ['Paper', '#fffdf8'], ['Margin', '#fbf6ea'], ['Gray', '#808080'], ['Accent', '#8a5a2b'], ['Red letter', '#b22222'], ['Blue', '#1e6fd9'], ['Yellow', '#ffe15a'], ['Dark paper', '#1c1a17'], ['Black', '#000000']];
+  const shot = c => { const k = document.createElement('canvas'); k.width = k.height = 4; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 4, 4); return k.toDataURL(); };
+  document.querySelector('#rows').innerHTML = ROWS.map(([n, c]) => `<tr><td>${n}<br>${c}</td><td><div style="background:${c}"></div></td><td><img alt="" src="${shot(c)}"></td><td><svg viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="${c}"/></svg></td></tr>`).join('');
+  const mq = q => matchMedia(q).matches, get = k => localStorage.getItem('ib.' + k) ?? '(not set)';
+  const probe = document.createElement('div'); probe.style.cssText = 'color-scheme:light;background-color:canvas;display:none'; document.body.append(probe);
+  const line = (k, v) => `${k}: ${v}`;
+  document.querySelector('#info').textContent = [
+    line('Browser', navigator.userAgent),
+    line('Device asks for dark', mq('(prefers-color-scheme: dark)')), line('Plain white becomes', getComputedStyle(probe).backgroundColor),
+    line('Wide color screen', mq('(color-gamut: p3)')), line('High contrast', mq('(forced-colors: active)') || mq('(prefers-contrast: more)')), line('Inverted', mq('(inverted-colors: inverted)')),
+    '', 'Scribble settings in this browser:',
+    ...[['theme', 'Theme'], ['paper', 'Paper'], ['hlStrength', 'Highlighter strength'], ['hlEven', 'Even highlighters'], ['wj', 'Red-letter color'], ['red', 'Red letter on']].map(([k, n]) => line('  ' + n, get(k))),
+  ].join('\n');
+</script>
+</body>
+</html>

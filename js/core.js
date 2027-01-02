@@ -12,13 +12,13 @@ export const hoverButton = e => e.pointerType === 'pen' && !penState.down && !e.
 // Erase instead of draw: thumb eraser held, or a pen side button / eraser end (some devices only report the
 // button while hovering, so a hover with it held counts for the next touch).
 // Android browsers keep a touch to themselves if the button is already down (they select text with it), so there the
-// button works in the air: a double-click switches to the eraser, another one back to the tool before (ui.js).
-// airClick gets every pen event while it isn't touching, and says true when a double-click is complete.
+// button works in the air: a double-click (or one click: Settings, ib.penClick = 'single') switches to the eraser, the next one back (ui.js).
+// airClick gets every pen event while it isn't touching, and says true when the click or double-click is complete.
 export const ANDROID = /Android/.test(navigator.userAgent), CLICK_MS = 800, GAP_MS = 800;   // longest press, longest pause between the two
-export function airClick(e) {
+export function airClick(e, single = localStorage.getItem('ib.penClick') === 'single') {
   if (e.buttons && e.type !== 'pointerup') { if (penState.pressed < 0) penState.pressed = e.timeStamp; return false; }
   const from = penState.pressed, click = from >= 0 && e.timeStamp - from < CLICK_MS; penState.pressed = -1;
-  if (!click) return false;
+  if (!click || single) return click;
   const twice = from - penState.clicked < GAP_MS;
   penState.clicked = twice ? -1e9 : e.timeStamp;
   return twice;

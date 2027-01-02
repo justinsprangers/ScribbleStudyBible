@@ -925,7 +925,7 @@ body[data-tool="lasso"] .pimg { pointer-events: auto; cursor: move; touch-action
 .set-row small { font-size: 12.5px; opacity: .7; line-height: 1.35; }
 .set-row select, .set-field input { padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--c-fff); color: inherit; }
 .set-row select { max-width: 45%; }
-body:not(.tablet) #penSet { display: none; }                      /* only tablets have the pen (pen.js) */
+body:not(.tablet) #penSet, body:not(.tablet) #penClickRow, #penClickRow[hidden] { display: none; }                      /* only tablets have the pen (pen.js) */
 .penpad { display: block; width: 100%; height: 120px; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; touch-action: none; }
 .penpad.still { height: 90px; touch-action: auto; } #penSample { height: 44px; }
 .penrow { display: flex; align-items: center; gap: 12px; } .penrow input { flex: 1; min-width: 0; accent-color: var(--accent); } .penrow output { min-width: 44px; text-align: right; }
