@@ -106,7 +106,7 @@ function download(text, name) {
 }
 
 // ---- backup files
-export const canFolder = () => 'showDirectoryPicker' in window;
+export const canFolder = () => 'showDirectoryPicker' in window && !window.SCRIBBLE_TEST;   // the test site must not write over real backup files
 export async function pickFolder() {
   const dir = await showDirectoryPicker({ id: 'scribble-backups', mode: 'readwrite', startIn: 'documents' });
   await setMeta('dir', dir);

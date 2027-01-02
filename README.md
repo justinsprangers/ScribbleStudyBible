@@ -96,6 +96,23 @@ A small bar asks whether you finished a chapter once you've scrolled nearly all 
 - **Updates:** after a new version is pushed, reopen the app; it picks up the new version on the next load.
 - **On the PC (local):** run `python -m http.server 8820` in this folder and open http://localhost:8820.
 
+## Test site
+New versions can go to https://justinsprangers.github.io/ScribbleStudyBible-test/ first, and to the real site once they've been tried.
+
+- **It can't touch real notes.** It keeps its own notes, settings and offline files, sync and the daily backup folder are off, and it says TEST in the top bar (orange icon when installed).
+- **Tap TEST** to copy your real notes there (from the real Scribble in the same browser) or to start over as a new user. Nothing is copied back.
+- **Two things are shared:** Bible downloads count toward the same monthly API.Bible limit, and feedback goes to the same place (marked TEST SITE).
+
+To publish:
+1. Commit, then run `python publish_test.py`. That updates only the test site.
+2. Try it on your devices.
+3. When it's good, push as usual (GitHub Desktop → Push origin). That updates the real site.
+
+First-time setup, once:
+1. On github.com, create a **public**, empty repository named `ScribbleStudyBible-test` (no README or license).
+2. Run `python publish_test.py`.
+3. In the new repository: Settings → Pages → Branch: `main`, folder `/ (root)` → Save.
+
 ## Sync (Firebase)
 
 Sign-in and sync use a free Firebase project (`scribble-study-bible`, Spark plan, no card). Its web config is in `js/firebase-config.js`; that config is public by design. What keeps each person's notes private is the Firestore rules below. Paste them in the Firebase console → Firestore Database → **Rules** → **Publish**:

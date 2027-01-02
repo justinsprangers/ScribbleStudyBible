@@ -30,6 +30,7 @@ let fb = null, auth, db, user = null, unsub = null, state = null, lastSync = 0, 
 const saveState = () => user && localStorage.setItem('ib.sync.' + user.uid, JSON.stringify(state));
 
 async function load() {
+  if (window.SCRIBBLE_TEST) throw new Error('Sync is off on the test site.');   // it must never reach the real notes in the cloud
   if (fb) return fb;
   const [app, au, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(CDN + f)));
   const a = app.initializeApp(firebaseConfig);
@@ -242,7 +243,8 @@ async function deleteCloud() {
 function render() {
   const n = Object.keys(dirty).length;
   const time = lastSync ? new Date(lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  $('#syncStatus').textContent = !user
+  $('#syncIn').disabled = !!window.SCRIBBLE_TEST;
+  $('#syncStatus').textContent = window.SCRIBBLE_TEST ? 'Sync is off on the test site, so nothing here can change your real notes.' : !user
     ? 'Sign in to keep your notes on all your devices. Without it, everything stays on this device only.'
     : `Signed in as ${user.email}. ` + (err ? `Sync problem: ${err}` : pushing ? 'Syncing…'
       : !navigator.onLine ? `Offline: ${n} change(s) will sync when you're back online.`
@@ -256,4 +258,4 @@ $('#syncOut').onclick = signOut;
 $('#syncDel').onclick = deleteCloud;
 $('#syncAgain').onclick = redownload;
 render();
-if (localStorage.getItem('ib.syncOn')) load().catch(e => { err = e.message; render(); });
+if (localStorage.getItem('ib.syncOn') && !window.SCRIBBLE_TEST) load().catch(e => { err = e.message; render(); });

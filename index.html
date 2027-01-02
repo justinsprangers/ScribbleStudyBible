@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#f6f3ec">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="js/testsite.js"></script>
 <link rel="stylesheet" href="style.css">
 <script>
 // Start-up check: if the app doesn't come up (say, a broken update), fetch every file fresh and try again once; if it
@@ -22,7 +23,7 @@
   async function repair() {
     try {
       if (navigator.serviceWorker) for (var r of await navigator.serviceWorker.getRegistrations()) if (location.href.indexOf(r.scope) === 0) await r.unregister();
-      if (window.caches) for (var k of await caches.keys()) if (k.indexOf('scribble-v') === 0) await caches.delete(k);
+      if (window.caches) for (var k of await caches.keys()) if (k.indexOf((window.SCRIBBLE_TEST ? 'test-' : '') + 'scribble-v') === 0) await caches.delete(k);
       var urls = [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (x) { return x.name; }).filter(function (u) { return u.indexOf(location.origin) === 0 && /\.(js|css)$/.test(u.split('?')[0]); }));
       await Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () { }); }));
     } catch (e) { }

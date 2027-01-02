@@ -445,6 +445,7 @@ body #study.full, body.docked #study.full, body.docked-bottom #study.full { posi
 .wd i { display: block; border-radius: 50%; background: var(--ink); }
 
 /* Notebooks */
+#testPill { font: 700 11px system-ui, sans-serif; letter-spacing: .04em; padding: 5px 8px; border-radius: 999px; background: var(--accent); color: var(--c-fff); text-decoration: none; }
 #nbBtn { font-weight: 700; font-size: 13px; color: var(--accent); border: 1px solid var(--line); padding: 4px 8px; white-space: nowrap; }
 #nbBtn .caret { font-size: 10px; }
 .page .title small { font-size: 15px; font-weight: 500; color: var(--c-8a7a62); margin-left: 10px; font-family: system-ui, sans-serif; }

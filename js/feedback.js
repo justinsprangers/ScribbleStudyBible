@@ -7,7 +7,7 @@ import { SHARED } from './apibible.js';
 // The version is the newest app cache (sw.js names it); a first visit may not have one yet.
 async function version() {
   const keys = window.caches ? await caches.keys().catch(() => []) : [];
-  const n = Math.max(0, ...keys.map(k => +(/^scribble-v(\d+)$/.exec(k) || [])[1] || 0));
+  const n = Math.max(0, ...keys.map(k => +((window.SCRIBBLE_TEST ? /^test-scribble-v(\d+)$/ : /^scribble-v(\d+)$/).exec(k) || [])[1] || 0));
   return n ? 'v' + n : 'version unknown';
 }
 // "Chrome 141 on Android", not the whole browser string.
@@ -24,7 +24,7 @@ const text = $('#fbText'), msg = $('#fbMsg'), send = $('#fbSend'), copy = $('#fb
 let info = '';
 $('#fbBtn').onclick = async () => {
   msg.textContent = ''; copy.hidden = true;
-  info = `Scribble ${await version()}, ${device()} mode, ${innerWidth}×${innerHeight} screen, ${browser()}`;
+  info = `Scribble ${window.SCRIBBLE_TEST ? 'TEST SITE ' : ''}${await version()}, ${device()} mode, ${innerWidth}×${innerHeight} screen, ${browser()}`;
   $('#fbInfo').textContent = info;
   show('feedback');
   text.focus();

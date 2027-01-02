@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scribble test site</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="js/testsite.js"></script>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 620px; margin: 24px auto; padding: 0 16px; color: #222; background: #fbf8f1; }
+  h1 { font-size: 21px; margin: 0 0 8px; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; margin: 4px 8px 4px 0; border: 1px solid #c9b894; border-radius: 10px; background: #fff; color: #222; cursor: pointer; }
+  button.main { background: #7a5520; border-color: #7a5520; color: #fff; } button:disabled { opacity: .55; }
+  #msg { min-height: 1.5em; font-weight: 600; } a { color: #7a5520; }
+</style>
+</head>
+<body>
+<h1>Scribble test site</h1>
+<div id="test" hidden>
+  <p>New versions of Scribble are tried out here first. It keeps its own notes and settings: <b>nothing you do here changes your real notes</b>, and sync is off.</p>
+  <p><button id="copy" class="main">Copy my real notes here</button><button id="fresh">Start as a new user</button></p>
+  <p>Copying reads the notes and settings saved by the real Scribble in this browser, and replaces whatever is on the test site. Nothing is ever copied back. Close other test site tabs first.</p>
+  <p id="msg" role="status"></p>
+  <p><a href="./">Back to the test site</a></p>
+</div>
+<div id="real" hidden><p>This page is only used on the test site. Your notes are fine.</p><p><a href="./">Back to Scribble</a></p></div>
+<script type="module">
+const T = window.SCRIBBLE_TEST, $ = s => document.querySelector(s), msg = t => $('#msg').textContent = t;
+$(T ? '#test' : '#real').hidden = false;
+const wait = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+// The real database, read-only; null when this browser has none (never creates one).
+async function realRows() {
+  const r = T.openReal();
+  r.onupgradeneeded = () => r.transaction.abort();
+  const d = await wait(r).catch(() => null);
+  if (!d) return null;
+  try {
+    if (!d.objectStoreNames.contains('ink')) return null;
+    const s = d.transaction('ink', 'readonly').objectStore('ink');
+    const [keys, vals] = await Promise.all([wait(s.getAllKeys()), wait(s.getAll())]);
+    return keys.map((k, i) => [k, vals[i]]).filter(([k]) => !k.startsWith('_sync'));
+  } finally { d.close(); }
+}
+// Replace everything in the test database and settings.
+async function replace(rows, settings) {
+  const r = indexedDB.open('scribble', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('ink');
+  const d = await wait(r);
+  await new Promise((res, rej) => {
+    const tx = d.transaction('ink', 'readwrite'), s = tx.objectStore('ink');
+    s.clear(); for (const [k, v] of rows) s.put(v, k);
+    tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+  d.close();
+  for (const k of T.ownSettings()) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(settings)) localStorage.setItem(k, v);
+}
+const run = fn => async () => {
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  try { msg(await fn()); } catch (e) { msg('That didn’t work: ' + (e && e.message || e)); }
+  document.querySelectorAll('button').forEach(b => b.disabled = false);
+};
+$('#copy').onclick = run(async () => {
+  msg('Copying…');
+  const rows = await realRows();
+  if (!rows || !rows.length) return 'The real Scribble has no notes in this browser. Open it here once, then try again.';
+  await replace(rows, T.realSettings());
+  return `Copied ${rows.length} item(s). Your real notes are unchanged.`;
+});
+let sure = false;
+$('#fresh').onclick = run(async () => {
+  if (!sure) { sure = true; $('#fresh').textContent = 'Yes, clear the test site'; return 'This clears the notes and settings on the test site only. Tap again to do it.'; }
+  sure = false; $('#fresh').textContent = 'Start as a new user';
+  await replace([], {});
+  return 'Cleared. Scribble opens here as it would for someone new.';
+});
+</script>
+</body>
+</html>

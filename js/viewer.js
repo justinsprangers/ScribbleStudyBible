@@ -91,7 +91,7 @@ function setCurrent(p) {
   st.b = p.b; st.c = p.c;
   localStorage.setItem('ib.pos', JSON.stringify({ b: p.b, c: p.c }));
   $('#nav').innerHTML = `<span class="full">${refName(p.b, p.c)}</span><span class="short">${refShort(p.b, p.c)}</span>`;
-  document.title = `${refName(p.b, p.c)} · Scribble`;
+  document.title = `${window.SCRIBBLE_TEST ? 'TEST · ' : ''}${refName(p.b, p.c)} · Scribble`;
   emit('chapter', p);
 }
 export const currentPage = () => current;

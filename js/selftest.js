@@ -28,6 +28,15 @@ t('Page layout', 'old items without a column get one from their middle', () => z
 t('Page layout', 'below the text is one full-width area that never shifts', () => { const s = st.side, pg = { textEnd: 500 }; let ok = zoneAt(pg, 50, 600) === 'x' && zoneAt(pg, 50, 400) !== 'x' && ZONE.x[1] <= PAGE_W; for (const sd of ['left', 'right']) { st.side = sd; ok = ok && offX('x') === 0; } st.side = s; return ok; });
 t('Page layout', 'the column split on screen sits between margin and text', () => { const s = st.side; st.side = 'left'; const r = zoneAtScreen(410) === 'm' && zoneAtScreen(430) === 't'; st.side = s; return r; });
 
+// ---- test site
+t('Test site', 'the real site uses the real storage, the test site its own', () => {
+  const k = 'ib.selftest'; let real = false;
+  sessionStorage.setItem(k, '1');
+  for (let i = 0; i < sessionStorage.length; i++) if (sessionStorage.key(i) === k) real = true;
+  sessionStorage.removeItem(k);
+  return real === !/-test\//i.test(location.pathname) && real === !window.SCRIBBLE_TEST;
+});
+
 // ---- KJV word study
 t('KJV word study', 'KJV words sit on the right Greek words', async () => {
   const at = async (d, b, c, v) => (await (await fetch(`texts/${d}/${b}.json`)).json())[c - 1][v] || [];
