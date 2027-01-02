@@ -167,7 +167,7 @@ let trBooks = new Map();   // 'tr:b' -> book
 // A verse with only the words you marked colored in (s.q from page.js: [v, words, firstIndex, lastIndex]).
 // Returns null when that can't be shown exactly (strokes not measured yet, or the list shows another
 // translation than the one you marked), and the caller colors the whole verse as before.
-function markedVerse(text, v, onText, sameTr, hl) {
+export function markedVerse(text, v, onText, sameTr, hl) {
   if (!sameTr || onText.some(s => !s.q || s.q.some(x => x.length < 4))) return null;
   const parts = String(text).split(/([^\s\u2014]+)/), words = parts.filter((_, i) => i % 2);
   const bg = new Array(words.length).fill(null), ul = new Array(words.length).fill(null);
@@ -201,7 +201,7 @@ writeHooks.push(() => { recs = null; });
 // while the drawer is open (cleared with the records), never stored.
 const liveText = new Map();   // 'tr.b.c' -> Promise<{verses: {v: plain}, copyright, src}>
 const plainV = h => { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('sup').forEach(x => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); };
-function liveChapter(tr, b, c) {
+export function liveChapter(tr, b, c) {
   const k = `${tr}.${b}.${c}`;
   if (!liveText.has(k)) liveText.set(k, chapterVerses(tr, b, c).then(r => ({ ...r, verses: Object.fromEntries(Object.entries(r.verses).map(([v, h]) => [v, plainV(h)])) })).catch(e => { liveText.delete(k); throw e; }));
   return liveText.get(k);

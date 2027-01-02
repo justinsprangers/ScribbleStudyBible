@@ -12,6 +12,9 @@ import { shownNbs, nbMark, nbLabel, toggleShown, switchTo } from './notebooks.js
 import { makePath, bbox } from './geometry.js';
 import { iconSvg, ICON } from './notes.js';
 import { copyHere } from './transfer.js';
+import { markedVerse, liveChapter } from './mystuff.js';
+import { trById, isLive, langOf, isRtl } from './translations.js';
+import { viaHtml, keptNote } from './apibible.js';
 import { SCALE, STRIP, COL, placePhrase, stack } from './othermath.js';
 
 const svgEl = (name, at = {}) => { const e = document.createElementNS(SVGNS, name); for (const k in at) e.setAttribute(k, at[k]); return e; };
@@ -142,17 +145,33 @@ const sketch = list => {
   return e;
 };
 const para = (cls, text) => { const d = div(cls); d.textContent = text; return d; };
+// The marked verses as they read in that notebook: its own translation, with every marked word colored or underlined in
+// place, as My Stuff shows them. Just the marked words if its text can't be loaded (an online Bible without internet).
+function verseBlock(p, o, strokes) {
+  const box = div('everse'), tr = o.nb.tr, vs = [...new Set(strokes.flatMap(s => (s.q || []).map(q => q[0])))].sort((a, b) => a - b);
+  const all = (o.rec.strokes || []).filter(s => zoneOf(s) === 't' && s.q && s.q.length && s.q.every(x => x.length > 3));
+  box.textContent = '…'; box.lang = langOf(tr, p.b); if (isRtl(tr, p.b)) box.dir = 'rtl';
+  liveChapter(tr, p.b, p.c).then(r => {
+    const html = vs.map(v => [v, r.verses[v] && markedVerse(r.verses[v], v, all, true, esc)]);
+    if (html.some(x => !x[1])) throw new Error('no text');
+    box.innerHTML = html.map(([v, h]) => `<sup>${v}</sup>${h}`).join(' ') +
+      (r.notice ? `<p class="fine">${r.notice}</p>` : '') + (isLive(tr) && r.copyright ? `<p class="fine">${esc(trById(tr).name)}: ${esc(r.copyright)} ${viaHtml(r.src || trById(tr).src)} ${keptNote(r)}</p>` : '');
+  }).catch(() => {
+    box.replaceChildren(...strokes.filter(s => s.q && s.q.length).map(s => {
+      const d = para('oquote', s.q.map(q => q[1]).join(' … ')); d.style.setProperty('--q', inkColor(s.c, isHl(s))); d.classList.toggle('pen', !isHl(s)); return d;
+    }));
+  });
+  return box;
+}
 function openCard(p, o, verses) {
   const items = o.items.filter(i => verses.includes(i.v)), body = $('#othBody'), of = k => items.filter(i => i.k === k);
   const strokes = of('stroke'), onText = strokes.filter(i => i.z === 't');
   $('#othTitle').innerHTML = `<span class="obadge nbc${o.mark.c}">${esc(o.mark.l)}</span> ${esc(nbLabel(o.nb))}`;
   const list = div('olist');
   list.append(para('fine', `${refName(p.b, p.c)}:${verses.join(', ')}`));
-  for (const { it } of onText) {
-    const said = (it.q || []).map(q => q[1]).join(' … '); if (!said) continue;
-    const d = para('oquote', said); d.style.setProperty('--q', inkColor(it.c, isHl(it))); d.classList.toggle('pen', !isHl(it)); list.append(d);
-  }
-  for (const set of [strokes.filter(i => i.z === 'm'), strokes.filter(i => i.z === 'x'), onText.filter(i => !isHl(i.it))]) if (set.length) list.append(sketch(set.map(i => i.it)));
+  const onWordsOf = i => (i.it.q || []).length > 0;
+  if (onText.some(onWordsOf)) list.append(verseBlock(p, o, onText.map(i => i.it)));
+  for (const set of [strokes.filter(i => i.z === 'm'), strokes.filter(i => i.z === 'x'), onText.filter(i => !isHl(i.it) && !onWordsOf(i))]) if (set.length) list.append(sketch(set.map(i => i.it)));
   for (const { it } of of('text')) list.append(para('otext', it.t));
   for (const { it } of of('note')) { const d = div('ocard'); if (it.t.trim()) d.append(para('otext', it.t)); if (it.s && it.s.length) d.append(sketch(it.s)); if (d.firstChild) list.append(d); }
   for (const { it } of of('img')) list.append(picture(it, {}));

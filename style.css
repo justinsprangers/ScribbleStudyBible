@@ -1486,6 +1486,8 @@ body.nomargin .ocol { display: none; }
 #othTitle { display: flex; align-items: center; gap: 8px; }
 .olist { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
 .oquote { border-left: 4px solid var(--q); padding: 2px 10px; } .oquote:not(.pen) { background: color-mix(in srgb, var(--q) 30%, transparent); }
+.everse { font-family: 'Scribble Serif', Georgia, serif; font-size: 18px; line-height: 1.6; } .everse sup { font-size: 11px; font-weight: 700; color: var(--accent); margin-right: 2px; }
+.everse .fine { font-family: system-ui, sans-serif; margin: 8px 0 0; } .everse .oquote + .oquote { margin-top: 8px; }
 .osketch { max-width: 100%; max-height: 320px; align-self: flex-start; }
 .otext { white-space: pre-wrap; overflow-wrap: break-word; }
 .ocard { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
