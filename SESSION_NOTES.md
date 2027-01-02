@@ -1,6 +1,6 @@
 # Scribble Study Bible: session notes
 
-## Status (2027-01-02, v171 live on GitHub Pages)
+## Status (2027-01-02, v172 live on GitHub Pages)
 - Pen-annotated BSB Bible PWA. Main pieces:
   - **Writing:** pen, highlighter (snaps to the text line), eraser, lasso, text boxes, sticky notes, pictures, writing space, notebooks per translation, sermon pages (with Import…).
   - **Reading and study:** reading plans (down to parts of chapters), Study panel (Parallel, Words, People & places, Commentary, Gospels, Cross-refs), tags, footnotes.
@@ -16,7 +16,7 @@
 
 ## Next steps
 - Key server hourly refresh (2027-01-02, user request; deployed 2027-01-02, January count corrected; **not yet seen running:** it waits while over 152 chapters were saved in the last day, so check `/usage` from 2027-01-04: `copies.saved` should pass 2,378): keeps the NIV, CSB and NKJV saved so reading and downloads rarely cost requests. Simulated 100 to 150 days with a fake clock, KV and API.Bible: 4,000 to 4,450 requests a month, oldest copy 25 to 26 days. Also fixed: a part fetched twice in a month was counted once. API.Bible's terms (checked) allow storing text refreshed within 30 days. Later, with many users: `/usage` costs one KV list (1,000 a day free).
-- v172 (2027-01-02, test site; user request): a notebook badge's pop-up shows the whole verse in that notebook's translation with every marked word colored in place (`verseBlock` in others.js, using My Stuff's `markedVerse`), not one line per stroke. Pen marks over words show as underlines there, as in My Stuff.
+- v172 (2027-01-02, live; user request): a notebook badge's pop-up shows the whole verse in that notebook's translation with every marked word colored in place (`verseBlock` in others.js, using My Stuff's `markedVerse`), not one line per stroke. Pen marks over words show as underlines there, as in My Stuff.
 - v171 (2027-01-02, live; user request): **several notebooks at once**, view only (details in CLAUDE.md). User agreed to: dimmer highlights, a lettered badge per verse instead of per mark, extra margin columns (max 2, 3/4 size) right of the page, badges only on phones. Tested with made-up notebooks (BSB ×2, KJV) and simulated pen/finger; **to check on the tablet: sliding to the columns, readability at 3/4 size, and real NIV ↔ BSB highlights.**
 - v170 (2027-01-02, live): the user's color check screenshots **confirm Samsung Internet force-darkens the page and ignores `only light`** (page colors, pictures and SVG each changed differently; Edge exact). Only the browser's own setting stops it; note has both known paths. They also showed the tablet's browsers call themselves `X11; Linux` (desktop sites), so v168/v169's `ANDROID` check missed it and the double-click did nothing there: `isAndroid()` also takes that plus a touch screen. With that setting changed the user says the colors match. **To check on the tablet: double-click.**
 - v169 (2027-01-02, live; user request): Settings → Writing & touch: pen button by double-click (default) or single click (`ib.penClick`, Android tablets only). `colorcheck.html` shows known colors as page / picture / drawing plus what the browser reports.
