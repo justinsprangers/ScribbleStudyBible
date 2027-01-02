@@ -7,6 +7,7 @@
 //   footnotes.js a translation's footnotes in a card on the page (notehtml.js splits them from the online text, noterefs.js links the passages in them)
 //   notes.js     sticky notes (icon on the page + panel with typing and handwriting)
 //   marks.js     bookmarks and ribbons
+//   markdrag.js  drag a bookmark or ribbon onto a verse
 //   mystuff.js   My Stuff drawer (bookmarks, notes list, history) and the Back button
 //   tagview.js   My Stuff → Tags: groups, subgroups, editing, sorting file (data in tags.js)
 //   viewer.js    scrolling/zoom, continuous chapters, opening chapters

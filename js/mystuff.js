@@ -5,7 +5,8 @@ import { strokeD } from './geometry.js';
 import { verseText } from './search.js';
 import { allRecords, getMeta, writeHooks } from './store.js';
 import { marks, saveMarks, loadMarks, RIBBON_COLORS, BOOKMARK_COLOR } from './marks.js';
-import { open, here, back, forward, backTo, forwardTo, pageFor, saveAll } from './viewer.js';
+import { grip } from './markdrag.js';
+import { open, reading, back, forward, backTo, forwardTo, pageFor, saveAll } from './viewer.js';
 import { openNote } from './notes.js';
 import { notebooks, nbById, switchTo } from './notebooks.js';
 import { trById, translations, loadBook, chapterVerses, LIVE_SRC } from './translations.js';
@@ -73,36 +74,27 @@ function render() {
 }
 
 function renderMarks() {
-  const h = here();
-  const ribbons = marks.ribbons.map((r, i) => `<div class="srow"><span class="dot" style="background:${r.color}"></span>
+  const ribbons = marks.ribbons.map((r, i) => `<div class="srow"><button class="mkgrip" data-rg="${i}" title="Drag onto a verse, or tap and then tap the verse" aria-label="Move ribbon ${esc(r.name)}"><span class="mktab" style="background:${r.color}"></span></button>
       <button class="sgo" data-r="${i}"><b>${esc(r.name)}</b> <span class="fine">${refOf(r)}</span></button>
-      <button class="mini" data-move="${i}" title="Move this ribbon to where you are">Move here</button>
+      <button class="mini" data-move="${i}" title="Move this ribbon to the verse in the middle of the screen">Move here</button>
       <button class="mini" data-rdel="${i}" title="Remove ribbon" aria-label="Remove ribbon">✕</button></div>`).join('');
   const bms = marks.bookmarks.slice().sort(order);
-  const bmRows = bms.map(m => { const i = marks.bookmarks.indexOf(m); return `<div class="srow"><span class="dot" style="background:${BOOKMARK_COLOR}"></span>
+  const bmRows = bms.map(m => { const i = marks.bookmarks.indexOf(m); return `<div class="srow"><button class="mkgrip" data-bg="${i}" title="Drag onto another verse, or tap and then tap the verse" aria-label="Move bookmark ${refOf(m)}"><span class="mktab" style="background:${BOOKMARK_COLOR}"></span></button>
       <button class="sgo" data-bm="${i}"><b>${refOf(m)}</b> ${m.name ? esc(m.name) : ''}</button>
       <button class="mini" data-ren="${i}" title="Name it">✎ Name</button>
       <button class="mini" data-bdel="${i}" title="Remove bookmark" aria-label="Remove bookmark">✕</button></div>`; }).join('');
-  list.innerHTML = `<h4>Ribbons <span class="fine">reading places you move along (e.g. daily reading)</span></h4>${ribbons || '<p class="fine">None yet.</p>'}
-    <button class="add" id="addRibbon">+ New ribbon at ${h ? refOf(h) : 'this place'}</button>
+  const fresh = (kind, color, text) => `<button class="mkgrip mknew" data-new="${kind}" title="Drag onto a verse, or tap and then tap the verse"><span class="mktab" style="background:${color}"></span>${text}</button>`;
+  list.innerHTML = `<div class="mkrow">${fresh('bookmark', BOOKMARK_COLOR, 'Bookmark')}${fresh('ribbon', RIBBON_COLORS[marks.ribbons.length % RIBBON_COLORS.length], 'New ribbon')}</div>
+    <p class="fine">Drag one onto a verse, or tap it and then tap the verse. Drag the tabs below, or the ones on the page's edge, to move them.</p>
+    <h4>Ribbons <span class="fine">reading places you move along (e.g. daily reading)</span></h4>${ribbons || '<p class="fine">None yet.</p>'}
     <h4>Bookmarks</h4>
-    <button class="add" id="addBm">+ Bookmark ${h ? refOf(h) : 'this place'}</button>
     ${bmRows || '<p class="fine">None yet. Bookmarks show as a brown tab on the page\'s edge.</p>'}`;
-  $('#addBm').onclick = () => {
-    const p = here(); if (!p) return;
-    if (marks.bookmarks.some(m => m.b === p.b && m.c === p.c && m.v === p.v)) return toast('Already bookmarked');
-    marks.bookmarks.push({ ...p, name: '', at: Date.now() }); saveMarks(); toast(`Bookmarked ${refOf(p)}`);
-  };
-  $('#addRibbon').onclick = async () => {
-    const p = here(); if (!p) return;
-    const name = await ask('Ribbon name (e.g. Daily reading):', { input: `Ribbon ${marks.ribbons.length + 1}` });
-    if (!name) return;
-    marks.ribbons.push({ ...p, name: name.trim(), color: RIBBON_COLORS[marks.ribbons.length % RIBBON_COLORS.length], at: Date.now() });
-    saveMarks();
-  };
+  list.querySelectorAll('[data-new]').forEach(el => grip(el, el.dataset.new));
+  list.querySelectorAll('[data-rg]').forEach(el => grip(el, 'ribbon', marks.ribbons[+el.dataset.rg]));
+  list.querySelectorAll('[data-bg]').forEach(el => grip(el, 'bookmark', marks.bookmarks[+el.dataset.bg]));
   list.querySelectorAll('[data-r]').forEach(el => el.onclick = () => { const r = marks.ribbons[+el.dataset.r]; go(r.b, r.c, r.v); });
   list.querySelectorAll('[data-move]').forEach(el => el.onclick = () => {
-    const p = here(); if (!p) return; Object.assign(marks.ribbons[+el.dataset.move], p, { at: Date.now() }); saveMarks(); toast(`Moved to ${refOf(p)}`);
+    const p = reading(); if (!p) return; Object.assign(marks.ribbons[+el.dataset.move], p, { at: Date.now() }); saveMarks(); toast(`Moved to ${refOf(p)}`);
   });
   list.querySelectorAll('[data-rdel]').forEach(el => el.onclick = async () => {
     const r = marks.ribbons[+el.dataset.rdel];

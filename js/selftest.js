@@ -1,7 +1,7 @@
 // Self-test page (test.html, Settings → Run self-test). Read-only checks of the easy-to-break parts:
 // the app starts, every offline file exists, sync merging, scribble detection, layout constants.
 // Add a check with t('section', 'what it checks', () => true/false or throw). Keep it read-only.
-import { penState, penButton, hoverButton, PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
+import { penState, penButton, hoverButton, airClick, PAGE_W, ZONE, SPLIT, st, offX, zoneOf, zoneAtScreen, zoneAt, inkColor, lstar, clearInkColors, DEFAULT_HL, pickDevice, simpleStart, PRESETS, presetKeys, presetOn, SIMPLE } from './core.js';
 import { groupRefs, findPhrase } from './xletters.js';
 import { strokeD, hasScribble, scribbleHits, segDist, bbox, pathLength, snapSpan, tinyHl } from './geometry.js';
 import { merge3, digest, withIds } from './merge.js';
@@ -108,6 +108,16 @@ t('Pen', 'the side button counts while hovering, and a plain touch still writes'
   const touching = !hoverButton(ev('pointermove', 1, 0, 40));  // a feather-light touch isn't the button
   Object.assign(penState, was);
   return plain && soon && touching;
+});
+t('Pen', 'a click of the side button in the air makes only the next touch erase', () => {
+  const ev = (type, buttons, pressure, timeStamp, button = type === 'pointerdown' ? 0 : -1) => ({ pointerType: 'pen', type, buttons, pressure, timeStamp, button });
+  const was = { ...penState }, set = () => Object.assign(penState, { hover: false, at: -1e9, down: false, pressed: -1, armed: 0 });
+  const click = (a, b) => { airClick(ev('pointermove', 1, 0, a)); airClick(ev('pointermove', 0, 0, b)); }, down = t => penButton(ev('pointerdown', 1, .3, t));
+  set(); click(100, 250); const next = down(900) && !down(5000);
+  click(1000, 1100); const off = !down(1500);               // a second click calls it off
+  set(); click(100, 1500); const long = !down(1700);        // held long: not a click
+  Object.assign(penState, was);
+  return next && off && long;
 });
 
 // ---- Hebrew stress

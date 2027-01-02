@@ -7,12 +7,21 @@ export const thumb = { held: false, used: false };   // the on-screen thumb eras
 // Side button while the pen hovers (kept by ink.js): hover = held now, at = when it was last seen held, down = the pen is
 // touching, erasing = this touch erases. On a Galaxy tablet with the button's Air command turned off, Chrome reports the
 // held button as buttons 1 while hovering, and on the glass that same 1 just means "touching".
-export const penState = { hover: false, at: -1e9, down: false, erasing: false };
+export const penState = { hover: false, at: -1e9, down: false, erasing: false, pressed: -1, armed: 0 };
 export const hoverButton = e => e.pointerType === 'pen' && !penState.down && !e.pressure && !!e.buttons;
 // Erase instead of draw: thumb eraser held, or a pen side button / eraser end (some devices only report the
 // button while hovering, so a hover with it held counts for the next touch).
+// Android browsers keep a touch to themselves if the button is already down (they select text with it), so there the
+// button is clicked in the air and let go: the next touch within ARM_MS erases. A second click calls it off.
+export const ARM_MS = 4000, CLICK_MS = 800;
+export const penArmed = e => e.timeStamp < penState.armed;
+export function airClick(e) {                            // every pen event while it isn't touching
+  if (e.buttons && e.type !== 'pointerup') { if (penState.pressed < 0) penState.pressed = e.timeStamp; return; }
+  if (penState.pressed >= 0 && e.timeStamp - penState.pressed < CLICK_MS) penState.armed = penArmed(e) ? 0 : e.timeStamp + ARM_MS;
+  penState.pressed = -1;
+}
 export const penButton = e => (thumb.held && e.pointerType !== 'touch' && (thumb.used = true)) ||
-  (e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && (penState.hover || e.timeStamp - penState.at < 120))));
+  (e.pointerType === 'pen' && (!!(e.buttons & 34) || e.button === 2 || e.button === 5 || (e.type === 'pointerdown' && (penState.hover || e.timeStamp - penState.at < 120 || penArmed(e)))));
 export const MAX_W = 1150;               // at 100 % zoom, don't scale the page past this width
 export const GAP = 36;                   // space between chapter pages when scrolling through chapters (page units)
 export const LAYOUT = 2;                 // 1 = margin on the right (old), 2 = margin on the left

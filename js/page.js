@@ -150,7 +150,7 @@ export class ChapterPage {
       d.className = 'bm' + (m.ribbon ? ' ribbon' : '');
       d.dataset.v = m.v || 1;
       d.style.background = m.color;
-      d.title = m.label;
+      d.title = m.label + ' (drag to another verse)'; d._mark = m;
       d.style.top = ((this.vy[m.v || 1] ?? 40) - 4) + 'px';
       this.el.append(d);
     }

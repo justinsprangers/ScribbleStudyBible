@@ -1435,3 +1435,19 @@ body.docked-bottom .astab:not(#study) { bottom: var(--stH, 45vh) !important; }
 .rvtext { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rvcard .main { border: 0; border-radius: 8px; padding: 10px; min-height: 44px; font-weight: 600; background: var(--accent); color: var(--c-fff); cursor: pointer; }
 @media (max-width: 560px) { .rvtwo { grid-template-columns: 1fr; } .rvbox { max-height: 24vh; } .rvbox svg, .rvbox img { max-height: 18vh; } }
+
+/* Dragging a bookmark or ribbon onto a verse (markdrag.js) */
+#scroll .bm { pointer-events: auto; cursor: grab; touch-action: none; }
+.mktab { display: inline-block; flex: none; width: 16px; height: 25px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.mkgrip { touch-action: none; cursor: grab; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 44px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mkrow { display: flex; gap: 8px; margin: 12px 0 4px; }
+.mknew { flex: 1; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; }
+#markDrag { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+#markDrag[hidden], #markDrag [hidden] { display: none; }
+#mdHits i { position: fixed; border-radius: 4px; background: color-mix(in srgb, var(--accent) 26%, transparent); }
+#mdTab { position: fixed; left: 0; top: 0; width: 22px; height: 34px; }
+#mdLabel { position: fixed; left: 0; top: 0; padding: 6px 12px; border-radius: 16px; background: var(--c-333); color: var(--c-fff); font-weight: 600; white-space: nowrap; }
+#mdBar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 18px; max-width: calc(100vw - 24px); box-sizing: border-box; border-radius: 24px; background: var(--c-333); color: var(--c-fff); pointer-events: auto; }
+#mdBar button { color: inherit; border: 1px solid currentColor; border-radius: 16px; }
+body.markdrag #stuff { opacity: 0; pointer-events: none; }
+body.markdrag { cursor: grabbing; }

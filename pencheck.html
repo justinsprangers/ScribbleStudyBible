@@ -17,7 +17,7 @@
 </head>
 <body>
 <h1>Pen check</h1>
-<p>In the box below: <b>1.</b> hover the pen without touching. <b>2.</b> Hover with the side button held. <b>3.</b> Keep it held and draw a line. <b>4.</b> Let go and draw a line without it. Then tap <i>Copy</i>.</p>
+<p>In the box below: <b>1.</b> hover the pen without touching. <b>2.</b> Hover with the side button held. <b>3.</b> Click the button in the air, let go, then draw a line. <b>4.</b> Draw another line without the button. Then tap <i>Copy</i>.</p>
 <div id="pad"><div id="now" role="status">Bring the pen here</div></div>
 <p><button id="copy">Copy</button><button id="clear">Start over</button></p>
 <pre id="log"></pre>
@@ -25,7 +25,8 @@
 <script>
   // Shows what the browser says about the pen. Nothing is saved or sent.
   const $ = s => document.querySelector(s), pad = $('#pad'), lines = [];
-  let last = '', n = 0;
+  let last = '', pressed = -1, armed = 0;      // the same rule as airClick() in js/core.js
+  let wiping = false;
   const show = () => { $('#log').textContent = lines.map(l => l.n > 1 ? `${l.t}  ×${l.n}` : l.t).join('\n'); };
   function log(e) {
     const touching = e.pressure > 0, t = `${e.type} ${e.pointerType || '-'} button=${e.button} buttons=${e.buttons} pressure=${touching ? 'yes' : '0'}`;
@@ -33,7 +34,13 @@
     last = t; show();
     const held = e.pointerType === 'pen' && !touching && e.buttons;
     pad.classList.toggle('hover', !!held); pad.classList.toggle('down', touching);
-    $('#now').textContent = e.pointerType !== 'pen' ? 'That was a ' + (e.pointerType || 'menu signal') : held ? 'Button seen while hovering ✓' : touching ? (e.buttons & 34 ? 'Touching, with the button ✓' : 'Touching') : 'Hovering, no button';
+    let erase = false;
+    if (e.pointerType === 'pen' && !touching && e.type !== 'pointerleave') {
+      if (e.buttons && e.type !== 'pointerup') { if (pressed < 0) pressed = e.timeStamp; }
+      else { if (pressed >= 0 && e.timeStamp - pressed < 800) armed = e.timeStamp + 4000; pressed = -1; }
+    }
+    if (touching && e.type === 'pointerdown') { erase = e.timeStamp < armed; if (erase) { lines.push({ t: '=> THIS STROKE ERASES', n: 1 }); last = ''; show(); } armed = 0; wiping = erase; }
+    $('#now').textContent = touching && wiping ? 'Erasing ✓' : !touching && e.timeStamp < armed ? 'Clicked: the next stroke erases ✓' : e.pointerType !== 'pen' ? 'That was a ' + (e.pointerType || 'menu signal') : held ? 'Button seen while hovering ✓' : touching ? (e.buttons & 34 ? 'Touching, with the button ✓' : 'Touching') : 'Hovering, no button';
   }
   for (const t of ['pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'pointerleave', 'contextmenu'])
     pad.addEventListener(t, e => { if (t === 'contextmenu' || t === 'pointerdown') e.preventDefault(); log(e); });

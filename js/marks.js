@@ -29,7 +29,7 @@ export const markSources = [];
 export function marksIn(b, c) {
   const out = [];
   for (const f of markSources) out.push(...f(b, c));
-  for (const m of marks.bookmarks) if (m.b === b && m.c === c) out.push({ v: m.v, color: BOOKMARK_COLOR, label: 'Bookmark' + (m.name ? ': ' + m.name : '') });
-  for (const r of marks.ribbons) if (r.b === b && r.c === c) out.push({ v: r.v, color: r.color, ribbon: true, label: 'Ribbon: ' + r.name });
+  for (const m of marks.bookmarks) if (m.b === b && m.c === c) out.push({ v: m.v, color: BOOKMARK_COLOR, mark: m, label: 'Bookmark' + (m.name ? ': ' + m.name : '') });
+  for (const r of marks.ribbons) if (r.b === b && r.c === c) out.push({ v: r.v, color: r.color, ribbon: true, mark: r, label: 'Ribbon: ' + r.name });
   return out;
 }
